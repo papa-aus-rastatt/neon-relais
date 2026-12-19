@@ -55,13 +55,11 @@ dialog.duel { width: min(850px, calc(100% - 14px)); }
 .side-choices [aria-pressed="true"] { border-color: var(--player); color: var(--player); }
 .ammo { display: block; font: bold 12px ui-monospace, monospace; letter-spacing: .04em; overflow-wrap: anywhere; min-height: 1.2em; }
 .duel-phase { align-self: center; font: 700 clamp(10px, 2vw, 14px) ui-monospace, monospace; text-transform: uppercase; letter-spacing: .03em; color: var(--text); }
-.board { position: relative; display: grid; grid-template-columns: 13px minmax(36px, 15%) 1fr minmax(36px, 15%) 13px; gap: 4px; padding: 5px; background: #09141b; border: 1px solid var(--edge); border-radius: 8px; }
+.board { position: relative; display: grid; grid-template-columns: minmax(36px, 15%) 1fr minmax(36px, 15%); gap: 4px; padding: 5px; background: #09141b; border: 1px solid var(--edge); border-radius: 8px; }
 #circuit { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); pointer-events: none; }
-.duel-meter { display: flex; flex-direction: column-reverse; gap: 3px; align-items: center; justify-content: space-evenly; z-index: 1; }
-.duel-meter span { width: 7px; height: 7px; border-radius: 50%; background: #29473f; }
+.duel-meter { position: absolute; z-index: 2; top: 5px; bottom: 5px; left: 50%; width: 13px; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 1px; align-items: center; justify-content: space-evenly; background: #0c2027; border: 1px solid #37515a; border-radius: 6px; pointer-events: none; }
+.duel-meter span { width: 5px; height: 5px; border-radius: 50%; background: #29473f; }
 .duel-meter span.lit { background: var(--player); box-shadow: 0 0 5px #71edcaaa; }
-.duel-meter.enemy-meter span { background: #59382f; }
-.duel-meter.enemy-meter span.lit { background: var(--enemy); box-shadow: 0 0 5px #ff9a79aa; }
 .ports { display: grid; grid-template-rows: repeat(12, 1fr); gap: 2px; z-index: 1; }
 .port { display: block; min-height: clamp(22px, 3.8vh, 32px); padding: 1px 3px; font: 700 clamp(10px, 2vw, 13px) ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .port.live.player-side { opacity: 1; background: #163d34; border-color: var(--player); }

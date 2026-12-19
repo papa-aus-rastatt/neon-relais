@@ -21,7 +21,7 @@ Ein Gegner wechselt nur in den Angriffsmodus, wenn sich der Spieler in seinem Si
 
 ## Platinenkampf
 
-Der Spieler startet die Übernahme aus kurzer Distanz. Er ist immer links, die KI immer rechts. Die Leitungen beider Seiten führen zu gemeinsamen Kontrollfeldern. Zeige die Platine frontal und mache aktive Signalwege, Bauteile, Schussmarker und die Zugehörigkeit der Felder gut ablesbar.
+Der Spieler startet die Übernahme aus kurzer Distanz. Er ist immer links, die KI immer rechts. Die Leitungen beider Seiten führen ohne Kreuzungen zu gemeinsamen Kontrollfeldern. Zeige die Platine frontal und mache aktive Signalwege, Bauteile, Schussmarker und die Zugehörigkeit der Felder gut ablesbar.
 
 ### Orientierung
 

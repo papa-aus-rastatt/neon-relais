@@ -325,10 +325,11 @@ const components = {
   invert: {symbol:'⇄', name:'Umkehrer (Converter)'},
   open: {symbol:'×', name:'Blindkontakt'}
 };
+// Each circuit stays within its own consecutive rows, including empty branch rows.
 const portLayouts = {
   boost: [
-    ['coil', [0]], ['open', []], ['split', [2,3,4]], ['damp', [3]],
-    ['join', [5], 5], ['join', [5], 4], ['split', [6,7]], ['invert', [7]],
+    ['coil', [0]], ['damp', [1]], ['split', [2,3,4]], ['open', []],
+    ['open', []], ['join', [5], 6], ['join', [5], 5], ['invert', [7]],
     ['split', [8,9]], ['open', []], ['coil', [10]], ['coil', [11]]
   ],
   standard: [
@@ -555,8 +556,6 @@ function chooseSide(game, playerSide, now = performance.now()) {
     team.role.textContent = own ? 'Du' : 'KI';
     drawDroidBadge(team.portrait, type, side === 'left' ? 1 : -1);
     team.choice.setAttribute('aria-pressed', String(own));
-    team.meter.classList.toggle('enemy-meter', !own);
-    team.meter.setAttribute('aria-hidden', String(!own));
     team.buttons.forEach((button, row) => {
       button.className = 'port ' + sideClass(game, side);
       button.classList.toggle('disconnected', !team.ports[row].fields.length);
@@ -590,7 +589,19 @@ function openDuel() {
   game.canvas = document.createElement('canvas');
   game.canvas.id = 'circuit';
   game.canvas.setAttribute('aria-hidden', 'true');
-  board.append(game.canvas);
+  game.meter = document.createElement('div');
+  game.meter.className = 'duel-meter';
+  game.meter.setAttribute('role', 'progressbar');
+  game.meter.setAttribute('aria-label', 'Zeitskala');
+  game.meter.setAttribute('aria-valuemin', '0');
+  game.meter.setAttribute('aria-valuemax', String(TIMER_LIGHTS));
+  game.lights = Array.from({length: TIMER_LIGHTS}, () => {
+    const light = document.createElement('span');
+    light.setAttribute('aria-hidden', 'true');
+    game.meter.append(light);
+    return light;
+  });
+  board.append(game.canvas, game.meter);
 
   for (const side of sides) {
     const team = game[side];
@@ -616,19 +627,6 @@ function openDuel() {
     head.append(team.header);
     const label = isLeft ? 'Links' : 'Rechts';
     team.choice = dialogButton(label + (team.boosted ? ' · Dreifachabzweig + Spule' : ''), () => chooseSide(game, side), choices);
-    team.meter = document.createElement('div');
-    team.meter.className = 'duel-meter';
-    team.meter.setAttribute('role', 'progressbar');
-    team.meter.setAttribute('aria-label', 'Zeitskala');
-    team.meter.setAttribute('aria-valuemin', '0');
-    team.meter.setAttribute('aria-valuemax', String(TIMER_LIGHTS));
-    team.lights = Array.from({length: TIMER_LIGHTS}, () => {
-      const light = document.createElement('span');
-      light.setAttribute('aria-hidden', 'true');
-      team.meter.append(light);
-      return light;
-    });
-    if (isLeft) board.append(team.meter);
     const ports = document.createElement('div');
     ports.className = 'ports';
     team.contacts = ports;
@@ -656,7 +654,6 @@ function openDuel() {
       return control;
     });
     board.append(ports);
-    if (!isLeft) board.append(team.meter);
   }
   chooseSide(game, 'left', game.started);
   const legend = document.createElement('div');
@@ -765,7 +762,7 @@ function drawCircuit(game, fields, time) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const step = height / FIELD_COUNT;
-  const middle = width / 2;
+  const middle = width / 2 + 11;
   const y = row => step * (row + .5);
   const lamp = clamp(step * .68, 11, 22);
   const canvasLeft = canvas.getBoundingClientRect().left;
@@ -888,11 +885,11 @@ function tickDuel(now) {
 
   const fraction = preparing ? (time + ORIENTATION) / ORIENTATION : (FIRING_TIME - time) / FIRING_TIME;
   const lit = clamp(Math.ceil(TIMER_LIGHTS * fraction), 0, TIMER_LIGHTS);
+  game.meter.setAttribute('aria-valuenow', String(lit));
+  game.lights.forEach((light, index) => light.classList.toggle('lit', index < lit));
   let chargeRemaining = false;
   for (const side of sides) {
     const team = game[side];
-    team.meter.setAttribute('aria-valuenow', String(lit));
-    team.lights.forEach((light, index) => light.classList.toggle('lit', index < lit));
     team.ammoElement.textContent = '▸'.repeat(team.ammo) + ' ' + team.ammo;
     team.ammoElement.setAttribute('aria-label', team.ammo + ' Impulse');
     team.buttons.forEach((button, row) => {
