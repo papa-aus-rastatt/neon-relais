@@ -2,9 +2,25 @@
 
 Ein Browserspiel über die Erkundung eines Raumschiffs und die Übernahme feindlicher Droiden.
 
-Der aktuelle Prototyp lässt sich lokal öffnen. Lade [neon-relais.html](neon-relais.html) herunter und öffne die Datei im Browser.
+## Spielen
 
-Der [Prompt für das geplante 3D-Update](PROMPT.md) beschreibt den nächsten Entwicklungsstand. Das Update ist noch nicht umgesetzt.
+Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Alle drei Spieldateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
+
+| Eingabe | Aktion |
+| --- | --- |
+| WASD oder Pfeile | Relativ zur Kamera bewegen |
+| Leertaste | Feuern |
+| E | Droiden in der Nähe übernehmen |
+| F | Fahrstuhl benutzen |
+| Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
+| Q / R | Kamera drehen |
+| Esc | Pause |
+
+Die Kameratasten funktionieren auch per Touch. Auf Geräten mit Touch-Eingabe erscheinen Tasten für Bewegung und Aktionen.
+
+Beim Platinenkampf zeigen die Marker am Rand den Schussvorrat. Wähle nach der Orientierung links einen Kontakt. Die Mehrheit der versorgten, unumkämpften Felder bei Ablauf der Zeit entscheidet.
+
+Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
 ## Referenzen
 

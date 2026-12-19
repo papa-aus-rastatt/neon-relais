@@ -39,10 +39,10 @@ Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impuls
 
 Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Führe die Schlusswertung bei null Sekunden aus, bevor Impulse entfernt werden, die exakt zu diesem Zeitpunkt ablaufen. Der Spieler übernimmt den Zieldroiden, wenn er mehr Felder kontrolliert. Gleichstand gilt als Niederlage.
 
-### Regelvorschläge aus dem Vergleich mit FreedroidClassic
+### Detailregeln aus dem Vergleich mit FreedroidClassic
 
 - **Schussstaffel:** Beide Seiten erhalten drei Schüsse plus ihr eigenes Level geteilt durch 100 und abgerundet. Beispiele sind drei Schüsse bei Level 1, acht bei Level 500 und zwölf bei Level 999.
 - **Konkurrierende Signale:** Ein von beiden Seiten gespeistes Feld ist sichtbar umkämpft und zählt für keine Seite. Sobald nur noch eine Seite Strom liefert, zählt es wieder für diese Seite.
 - **Niederlage:** Der Spieler verliert sein Wirtschassis und fällt auf den Servicedroiden zurück. Scheitert er bereits als Servicedroide, endet der Einsatz. Der Zieldroide bleibt aktiv.
 
-Die genaue Bewegung und das Feuerverhalten während einer Drehung stehen noch zur Entscheidung. Dieser Prompt beschreibt den Entwurf. Das Update ist noch nicht umgesetzt.
+Wachposten höherer Level drehen schneller. Während einer größeren Richtungsänderung drosseln sie die Fahrt bis zum Stillstand. Sie feuern erst, wenn sie den Spieler sehen und weitgehend auf ihn ausgerichtet sind.

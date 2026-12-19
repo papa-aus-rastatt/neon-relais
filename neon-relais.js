@@ -1,0 +1,913 @@
+'use strict';
+
+const $ = selector => document.querySelector(selector);
+const world = $('#world');
+const modal = $('#modal');
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const levels = [
+  { level: 1, name: 'Funke', hp: 82, speed: 5.4, damage: 21, reload: .36, color: '#71edca' },
+  { level: 145, name: 'Späher', hp: 92, speed: 5.9, damage: 24, reload: .32, color: '#d9ac68' },
+  { level: 368, name: 'Wächter', hp: 116, speed: 4.9, damage: 32, reload: .43, color: '#ff9878' },
+  { level: 640, name: 'Bastion', hp: 145, speed: 4.3, damage: 43, reload: .56, color: '#c4a0f4' },
+  { level: 999, name: 'Kommando', hp: 172, speed: 5.1, damage: 51, reload: .48, color: '#ff789f' }
+];
+const decks = [
+  { name: 'Hangar', rooms: ['Frachthalle', 'Wartung', 'Andockkontrolle', 'Lager'], roster: [[1,1],[2,1],[3,2]], color: '#25434a' },
+  { name: 'Maschinendeck', rooms: ['Kühlwerk', 'Reaktorkammer', 'Pumpenraum', 'Werkstatt'], roster: [[0,1],[1,3],[2,2],[3,2]], color: '#3b3546' },
+  { name: 'Kommandodeck', rooms: ['Messe', 'Navigation', 'Bereitschaft', 'Brücke'], roster: [[0,2],[1,3],[2,2],[3,4]], color: '#293f54' }
+];
+const centers = [[-6.5,-5.5],[6.5,-5.5],[-6.5,5.5],[6.5,5.5]];
+const lifts = centers.map(([x,z], room) => ({ x: x + (x < 0 ? -3.1 : 3.1), z: z - 2.8, room }));
+const doorways = [
+  { x: 0, z: -5.5, w: .34, d: 2.8 }, { x: 0, z: 5.5, w: .34, d: 2.8 },
+  { x: -6.5, z: 0, w: 2.8, d: .34 }, { x: 6.5, z: 0, w: 2.8, d: .34 }
+];
+const walls = [
+  { x: -13.1,z: 0,w: .35,d: 22.4 }, { x: 13.1,z: 0,w: .35,d: 22.4 },
+  { x: 0,z: -11.1,w: 26.4,d: .35 }, { x: 0,z: 11.1,w: 26.4,d: .35 },
+  { x: 0,z: -8.95,w: .34,d: 4.1 }, { x: 0,z: 0,w: .34,d: 8.2 }, { x: 0,z: 8.95,w: .34,d: 4.1 },
+  { x: -10.45,z: 0,w: 5.1,d: .34 }, { x: 0,z: 0,w: 10.2,d: .34 }, { x: 10.45,z: 0,w: 5.1,d: .34 }
+];
+const furniture = [
+  [[-6.5,-8.7,2.1,1.3,'cargo'],[6.5,-8.7,2.5,1.1,'machinery'],[-6.5,8.5,2.3,1.1,'console'],[6.5,8.5,2.6,1.3,'cargo']],
+  [[-6.5,-8.7,2.5,1.2,'machinery'],[6.5,-5.5,2.2,2.2,'reactor'],[-6.5,8.5,2.5,1.3,'machinery'],[6.5,8.5,2.5,1.2,'console']],
+  [[-6.5,-5.5,2.7,1.2,'table'],[6.5,-8.7,2.8,1.2,'console'],[-6.5,8.5,2.5,1.2,'cargo'],[6.5,8.5,3.8,1.3,'console']]
+].map(deck => deck.map(([x,z,w,d,kind]) => ({x,z,w,d,kind})));
+
+const player = { x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, cooldown: 0 };
+const camera = { yaw: 0, pitch: 1.02, zoom: 16 };
+const keys = new Set();
+const shots = [];
+let deckIndex = 0;
+let state = 'intro';
+let duel = null;
+let doors = [];
+let noticeTime = 0;
+
+function levelOf(body) { return levels[body.type]; }
+function foes() { return decks[deckIndex].foes; }
+function roomAt(body) { return Number(body.x >= 0) + 2 * Number(body.z >= 0); }
+function secured(deck) { return deck.foes.length === 0; }
+
+function resetRun() {
+  deckIndex = 0;
+  Object.assign(player, {x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, cooldown: 0});
+  decks.forEach(deck => {
+    deck.foes = deck.roster.map(([room,type], index) => {
+      const [x,z] = centers[room];
+      return { x: x + 2.2, z: z - .4, home: room, type, hp: levels[type].hp,
+        heading: index * 1.7, cooldown: .5 + index * .2, waypoint: index % 4, attacking: false };
+    });
+  });
+  resetDeck();
+}
+
+function resetDeck() {
+  doors = doorways.map(door => ({ ...door, open: false }));
+  shots.length = 0;
+  hud();
+}
+
+function hud() {
+  const level = levelOf(player);
+  $('#deck').textContent = (deckIndex + 1) + ' · ' + decks[deckIndex].name;
+  $('#chassis').textContent = level.name + ' · ' + level.level;
+  $('#health').textContent = Math.max(0, player.hp) + ' / ' + level.hp;
+  $('#hostiles').textContent = foes().length + ' hier · ' + decks.filter(secured).length + '/' + decks.length + ' Decks gesichert';
+  $('#room').textContent = decks[deckIndex].rooms[roomAt(player)];
+}
+
+function notice(message) {
+  $('#notice').textContent = message;
+  noticeTime = 4;
+}
+
+function blocked(x, z, radius = .34) {
+  function intersects(rect) {
+    return Math.abs(x - rect.x) < rect.w / 2 + radius && Math.abs(z - rect.z) < rect.d / 2 + radius;
+  }
+  return walls.some(intersects) || furniture[deckIndex].some(intersects) ||
+    doors.some(door => !door.open && intersects(door));
+}
+
+function visible(from, to) {
+  const steps = Math.ceil(distance(from, to) / .12);
+  for (let step = 1; step < steps; step++) {
+    const fraction = step / steps;
+    if (blocked(from.x + (to.x - from.x) * fraction, from.z + (to.z - from.z) * fraction, 0)) return false;
+  }
+  return true;
+}
+
+function move(body, dx, dz) {
+  if (!blocked(body.x + dx, body.z)) body.x += dx;
+  if (!blocked(body.x, body.z + dz)) body.z += dz;
+}
+
+function turn(body, target, step) {
+  const delta = angleDelta(body.heading, target);
+  body.heading = angleDelta(0, body.heading + clamp(delta, -step, step));
+  return Math.abs(angleDelta(body.heading, target));
+}
+
+function nearestLift() { return lifts.find(lift => distance(player, lift) < 1.65); }
+
+function nearestFoe(range) {
+  let nearest = null;
+  let best = range;
+  for (const foe of foes()) {
+    const gap = distance(foe, player);
+    if (gap < best && visible(player, foe)) {
+      nearest = foe;
+      best = gap;
+    }
+  }
+  return nearest;
+}
+
+function fire(body, angle, friendly) {
+  if (body.cooldown > 0) return;
+  const type = levelOf(body);
+  body.cooldown = friendly ? type.reload : 1.05 - type.level * .00033;
+  shots.push({x: body.x, z: body.z, angle, friendly, damage: friendly ? type.damage : 6 + Math.floor(type.level / 95), life: .85});
+}
+
+function removeFoe(foe) {
+  foes().splice(foes().indexOf(foe), 1);
+  hud();
+  if (decks.every(secured)) {
+    finish(true);
+  } else if (secured(decks[deckIndex])) {
+    notice('Deck gesichert. Wähle im Fahrstuhl ein weiteres Deck.');
+  }
+}
+
+function aimAt(from, to) { return Math.atan2(to.x - from.x, to.z - from.z); }
+
+function seesPlayer(foe) {
+  return distance(foe, player) < 8.5 &&
+    Math.abs(angleDelta(foe.heading, aimAt(foe, player))) <= Math.PI * .35 &&
+    visible(foe, player);
+}
+
+function tickShip(dt) {
+  if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('#notice').textContent = '';
+  for (const door of doors) {
+    door.open = [player, ...foes()].some(body => distance(body, door) < 1.45);
+  }
+  let x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+  let z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp'));
+  const length = Math.hypot(x, z);
+  if (length) {
+    const side = x / length, forward = z / length;
+    x = Math.cos(camera.yaw) * side + Math.sin(camera.yaw) * forward;
+    z = -Math.sin(camera.yaw) * side + Math.cos(camera.yaw) * forward;
+    player.heading = Math.atan2(x, z);
+    move(player, x * levelOf(player).speed * dt, z * levelOf(player).speed * dt);
+  }
+  player.cooldown -= dt;
+  if (keys.has('Space')) {
+    const target = nearestFoe(8.5);
+    fire(player, target ? aimAt(player, target) : player.heading, true);
+  }
+  for (const foe of foes()) {
+    const type = levelOf(foe);
+    foe.cooldown -= dt;
+    foe.attacking = seesPlayer(foe);
+    const [centerX, centerZ] = centers[foe.home];
+    const corners = [[2.3,-1.7],[2.3,1.7],[-2.3,1.7],[-2.3,-1.7]];
+    const [dx,dz] = corners[foe.waypoint];
+    const goal = foe.attacking ? player : {x: centerX + dx, z: centerZ + dz};
+    const gap = distance(foe, goal);
+    if (!foe.attacking && gap < .42) {
+      foe.waypoint = (foe.waypoint + 1) % corners.length;
+      continue;
+    }
+    const error = turn(foe, aimAt(foe, goal), (1.3 + type.level * .0014) * dt);
+    if (error < .55 && (!foe.attacking || gap > 2.8)) {
+      const pace = type.speed * (foe.attacking ? .61 : .39) * dt;
+      const before = {x: foe.x, z: foe.z};
+      move(foe, Math.sin(foe.heading) * pace, Math.cos(foe.heading) * pace);
+      if (!foe.attacking && distance(foe, before) < pace * .1) foe.waypoint = (foe.waypoint + 1) % corners.length;
+    }
+    if (foe.attacking && error < .15 && seesPlayer(foe)) fire(foe, aimAt(foe, player), false);
+  }
+  for (let index = shots.length - 1; index >= 0; index--) {
+    const shot = shots[index];
+    shot.life -= dt;
+    const stride = (shot.friendly ? 19 : 12) * dt;
+    const steps = Math.ceil(stride / .15);
+    let expired = shot.life <= 0;
+    for (let step = 0; step < steps && !expired; step++) {
+      shot.x += Math.sin(shot.angle) * stride / steps;
+      shot.z += Math.cos(shot.angle) * stride / steps;
+      if (blocked(shot.x, shot.z, .04)) {
+        expired = true;
+        break;
+      }
+      const hit = shot.friendly ? foes().find(foe => distance(shot, foe) < .44) : distance(shot, player) < .42 ? player : null;
+      if (!hit) continue;
+      expired = true;
+      hit.hp -= shot.damage;
+      if (hit.hp <= 0) {
+        if (hit === player) finish(false);
+        else removeFoe(hit);
+      }
+    }
+    if (expired) shots.splice(index, 1);
+    if (state !== 'play') break;
+  }
+  hud();
+  const context = $('#context');
+  const target = nearestFoe(2.15);
+  const lift = nearestLift();
+  context.hidden = !target && !lift;
+  context.textContent = [target && 'E · ' + levelOf(target).name + ' übernehmen', lift && 'F · Fahrstuhl'].filter(Boolean).join('   /   ');
+}
+
+function show(next, title) {
+  state = next;
+  keys.clear();
+  modal.className = next === 'duel' ? 'duel' : '';
+  modal.replaceChildren();
+  const heading = document.createElement('h2');
+  heading.id = 'modal-title';
+  heading.textContent = title;
+  modal.append(heading);
+  if (!modal.open) modal.showModal();
+}
+
+function paragraph(content) {
+  const paragraph = document.createElement('p');
+  paragraph.textContent = content;
+  modal.append(paragraph);
+}
+
+function dialogButton(label, action, parent = modal) {
+  const button = document.createElement('button');
+  button.textContent = label;
+  button.addEventListener('click', action);
+  parent.append(button);
+  return button;
+}
+
+function resume() {
+  state = 'play';
+  keys.clear();
+  modal.close();
+  $('#pause').blur();
+}
+
+function start() {
+  resetRun();
+  resume();
+  notice('Sichere die drei Decks. In jedem Raum findest du einen Fahrstuhl.');
+}
+
+function finish(win) {
+  duel = null;
+  show('end', win ? 'Raumschiff gesichert' : 'Signal verloren');
+  paragraph(win ? 'Auf allen Decks sind die Feinddroiden neutralisiert.' : 'Dein Servicedroide ist ausgefallen.');
+  dialogButton('Neuer Einsatz', start).className = 'primary';
+}
+
+function pause() {
+  show('pause', 'Einsatz pausiert');
+  dialogButton('Weiterspielen', resume).className = 'primary';
+}
+
+function useLift() {
+  const lift = nearestLift();
+  if (!lift) {
+    notice('Geh zur leuchtenden Fahrstuhlplattform.');
+    return;
+  }
+  show('lift', 'Schiffsübersicht');
+  paragraph(decks[deckIndex].name + ' · ' + decks[deckIndex].rooms[lift.room]);
+  const list = document.createElement('div');
+  list.className = 'lift-list';
+  decks.forEach((deck, index) => {
+    const status = secured(deck) ? 'gesichert' : deck.foes.length + ' Feinddroiden';
+    const button = dialogButton('0' + (index + 1) + ' · ' + deck.name + ' · ' + status, () => {
+      deckIndex = index;
+      player.x = lift.x;
+      player.z = lift.z + 1;
+      resetDeck();
+      resume();
+      notice(deck.name);
+    }, list);
+    if (index === deckIndex) {
+      button.disabled = true;
+      button.textContent += ' · Hier';
+    }
+  });
+  modal.append(list);
+  dialogButton('Schließen', resume);
+}
+
+const FIELD_COUNT = 12;
+const ROUND = 20;
+const UNFIRED = -Infinity;
+const orientationTime = level => 15 - level / 100;
+const charges = level => 3 + Math.floor(level / 100);
+const components = {
+  direct: {symbol:'—', name:'Leitung'},
+  damp: {symbol:'½', name:'Drossel'},
+  coil: {symbol:'∞', name:'Spule'},
+  split: {symbol:'⑂', name:'Verzweigung'},
+  join: {symbol:'&', name:'Zusammenführung'}
+};
+const portLayout = [
+  ['coil', [0]], ['direct', [1]], ['split', [2,3]], ['damp', [3]],
+  ['join', [4]], ['join', [4]], ['direct', [6]], ['coil', [7]],
+  ['split', [8,9]], ['damp', [9]], ['direct', [10]], ['direct', [11]]
+];
+
+function makeSide(level, flip) {
+  return {
+    ammo: charges(level),
+    ports: Array.from({length: FIELD_COUNT}, (_, row) => {
+      const [component, fields] = portLayout[flip ? FIELD_COUNT - 1 - row : row];
+      return {
+        component, fields: fields.map(field => flip ? FIELD_COUNT - 1 - field : field),
+        mate: component === 'join' ? (flip ? 13 - row : 9 - row) : null,
+        fired: UNFIRED
+      };
+    })
+  };
+}
+
+function portPowered(port, time) {
+  const life = port.component === 'damp' ? ROUND / 2 : ROUND;
+  return port.fired <= time && port.fired !== UNFIRED &&
+    (port.component === 'coil' || time - port.fired <= life);
+}
+
+function portOutput(side, row, time) {
+  const port = side.ports[row];
+  return portPowered(port, time) && (port.mate === null || portPowered(side.ports[port.mate], time));
+}
+
+function coverage(side, time) {
+  const fields = new Set();
+  side.ports.forEach((port, row) => {
+    if (portOutput(side, row, time)) port.fields.forEach(field => fields.add(field));
+  });
+  return fields;
+}
+
+function ownership(left, right) {
+  return Array.from({length: FIELD_COUNT}, (_, field) => {
+    const a = left.has(field), b = right.has(field);
+    return a && b ? 'contested' : a ? 'left' : b ? 'right' : 'neutral';
+  });
+}
+
+function pulse(side, row, time) {
+  const port = side.ports[row];
+  if (!port || !side.ammo || time < 0 || time >= ROUND || portPowered(port, time)) return false;
+  port.fired = time;
+  side.ammo--;
+  return true;
+}
+
+function planEnemy(game, time) {
+  if (game.right.ammo <= 0 || time < game.nextShot) return;
+  const mine = coverage(game.right, time);
+  const theirs = coverage(game.left, time);
+  let bestRow = -1;
+  let bestScore = -Infinity;
+  game.right.ports.forEach((port, row) => {
+    if (portPowered(port, time)) return;
+    if (port.component === 'damp' && time < 10) return;
+    let score = port.fields.reduce((sum, field) => sum + (mine.has(field) ? 0 : theirs.has(field) ? 1.6 : 1), 0);
+    if (port.component === 'join' && !portPowered(game.right.ports[port.mate], time)) {
+      if (game.right.ammo < 2) return;
+      score *= .32;
+    }
+    const skill = levelOf(game.target).level / 999;
+    score += Math.random() * (.85 - .7 * skill);
+    if (score > bestScore) {
+      bestScore = score;
+      bestRow = row;
+    }
+  });
+  if (bestRow >= 0) pulse(game.right, bestRow, time);
+  const timeLeft = ROUND - time;
+  game.nextShot = time + clamp(timeLeft / (game.right.ammo + 1) * .79, .37, 4);
+}
+
+function settle(game, fields) {
+  const left = fields.filter(field => field === 'left').length;
+  const right = fields.filter(field => field === 'right').length;
+  const summary = left + ' : ' + right;
+  duel = null;
+  if (left > right) {
+    if (player.type === 0) player.coreHp = player.hp;
+    player.type = game.target.type;
+    player.hp = Math.max(1, game.target.hp);
+    player.x = game.target.x;
+    player.z = game.target.z;
+    player.cooldown = 0;
+    resume();
+    removeFoe(game.target);
+    if (state === 'play') notice(summary + ' · ' + levelOf(player).name + ' übernommen.');
+  } else if (player.type !== 0) {
+    player.type = 0;
+    player.hp = player.coreHp;
+    player.cooldown = 0;
+    resume();
+    hud();
+    notice(summary + ' · Übernahme verloren. Du steuerst wieder Funke.');
+  } else {
+    finish(false);
+    paragraph(summary + ' · Platinenkampf verloren.');
+  }
+}
+
+function openDuel() {
+  const target = nearestFoe(2.15);
+  if (!target) {
+    notice('Geh in Sichtweite näher an einen Feinddroiden heran.');
+    return;
+  }
+  show('duel', 'Platinenkampf');
+  const duration = orientationTime(levelOf(target).level);
+  const flip = Math.random() < .5;
+  duel = {
+    target, duration, started: performance.now(), nextShot: 1.2,
+    left: makeSide(levelOf(player).level, flip), right: makeSide(levelOf(target).level, !flip),
+    renderedPhase: null
+  };
+  const game = duel;
+  const labels = [['left', levelOf(player).name], ['right', levelOf(target).name]];
+  const head = document.createElement('div');
+  head.className = 'duel-head';
+  labels.forEach(([side, name], index) => {
+    if (index) {
+      game.clock = document.createElement('span');
+      game.clock.id = 'clock';
+      head.append(game.clock);
+    }
+    const wrapper = document.createElement('div');
+    wrapper.className = side + '-side';
+    const title = document.createElement('strong');
+    title.textContent = name;
+    const ammo = document.createElement('span');
+    ammo.className = 'ammo';
+    wrapper.append(title, ammo);
+    head.append(wrapper);
+    game[side].ammoElement = ammo;
+  });
+  const board = document.createElement('div');
+  board.className = 'board';
+  game.canvas = document.createElement('canvas');
+  game.canvas.id = 'circuit';
+  game.canvas.setAttribute('aria-hidden', 'true');
+  board.append(game.canvas);
+  labels.forEach(([side], index) => {
+    if (index) board.append(document.createElement('div'));
+    const ports = document.createElement('div');
+    ports.className = 'ports';
+    game[side].buttons = game[side].ports.map((port, row) => {
+      const component = components[port.component];
+      const label = (row + 1) + ' ' + component.symbol;
+      let control;
+      if (side === 'left') {
+        control = document.createElement('button');
+        control.addEventListener('click', () => {
+          const time = (performance.now() - game.started) / 1000 - game.duration;
+          if (duel === game) pulse(game.left, row, time);
+        });
+      } else {
+        control = document.createElement('div');
+        control.setAttribute('aria-hidden', 'true');
+      }
+      control.textContent = label;
+      control.className = 'port ' + side + '-side';
+      const target = port.fields.map(field => field + 1).join(' und ');
+      control.title = 'Kontakt ' + (row + 1) + ' · ' + component.name + ' · Feld ' + target;
+      if (side === 'left') control.setAttribute('aria-label', control.title);
+      ports.append(control);
+      return control;
+    });
+    board.append(ports);
+  });
+  const legend = document.createElement('div');
+  legend.className = 'legend';
+  Object.values(components).forEach(({symbol,name}) => {
+    const item = document.createElement('span');
+    item.textContent = symbol + ' ' + name;
+    legend.append(item);
+  });
+  game.status = document.createElement('p');
+  game.status.className = 'duel-status';
+  game.status.setAttribute('role', 'status');
+  modal.append(head, board, legend, game.status);
+  tickDuel(game.started);
+}
+
+function drawCircuit(game, fields, time) {
+  const canvas = game.canvas;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const step = height / FIELD_COUNT;
+  const middle = width / 2;
+  const y = row => step * (row + .5);
+  const lamp = clamp(step * .68, 11, 22);
+  for (const [side, sign, color] of [['left', -1, '#71edca'], ['right', 1, '#ff9a79']]) {
+    const team = game[side];
+    const startX = middle + sign * (middle - clamp(width * .17, 36, width * .26));
+    const endX = middle + sign * lamp * .72;
+    const componentX = startX + (endX - startX) * .4;
+    team.ports.forEach((port, row) => {
+      const active = portOutput(team, row, time);
+      ctx.strokeStyle = active ? color : side === 'left' ? '#315951' : '#65443d';
+      ctx.lineWidth = active ? 2 : 1;
+      port.fields.forEach(field => {
+        ctx.beginPath();
+        ctx.moveTo(startX, y(row));
+        ctx.lineTo(componentX, y(row));
+        ctx.lineTo(endX + sign * (Math.abs(field - row) ? 12 : 0), y(field));
+        ctx.lineTo(endX, y(field));
+        ctx.stroke();
+      });
+      if (port.component !== 'direct') {
+        ctx.fillStyle = '#09141b';
+        ctx.fillRect(componentX - 6, y(row) - 6, 12, 12);
+        ctx.fillStyle = active ? color : '#a9b5b5';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(components[port.component].symbol, componentX, y(row));
+      }
+    });
+  }
+  const palette = {left:'#71edca',right:'#ff9a79',contested:'#e0bd79',neutral:'#314853'};
+  fields.forEach((field, row) => {
+    ctx.fillStyle = palette[field];
+    ctx.fillRect(middle - lamp * .65, y(row) - lamp / 2, lamp * 1.3, lamp);
+    ctx.fillStyle = field === 'neutral' ? '#deecec' : '#10232a';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(field === 'contested' ? '×' : row + 1, middle, y(row));
+  });
+}
+
+function tickDuel(now) {
+  const game = duel;
+  if (!game) return;
+  const time = (now - game.started) / 1000 - game.duration;
+  if (time >= 0 && time < ROUND) planEnemy(game, time);
+  const sample = Math.min(time, ROUND);
+  const fields = ownership(coverage(game.left, sample), coverage(game.right, sample));
+  if (time >= ROUND) {
+    settle(game, fields);
+    return;
+  }
+  const preparing = time < 0;
+  if (game.renderedPhase !== preparing) {
+    game.renderedPhase = preparing;
+    game.status.textContent = preparing ? 'Orientierung · Prüfe die Signalwege auf deiner linken Seite.' :
+      'Duell · Wähle einen Kontakt links. Umkämpfte Felder sind mit × markiert.';
+  }
+  game.clock.textContent = (preparing ? -time : ROUND - time).toFixed(1).replace('.', ',');
+  for (const side of [game.left, game.right]) {
+    side.ammoElement.textContent = '▸'.repeat(side.ammo) + ' ' + side.ammo;
+    side.ammoElement.setAttribute('aria-label', side.ammo + ' Impulse');
+    side.buttons.forEach((button, row) => {
+      const active = portPowered(side.ports[row], time);
+      button.classList.toggle('live', active);
+      if (side === game.left) button.disabled = preparing || !side.ammo || active;
+    });
+  }
+  drawCircuit(game, fields, time);
+}
+
+function makeRenderer() {
+  const gl = world.getContext('webgl', {alpha:false, antialias:true});
+  if (!gl) throw new Error('WebGL ist in diesem Browser nicht verfügbar.');
+  function compile(kind, source) {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, `
+    attribute vec3 position;
+    attribute vec3 color;
+    uniform mat4 viewProjection;
+    varying vec3 shade;
+    varying float depth;
+    void main() {
+      gl_Position = viewProjection * vec4(position, 1.0);
+      depth = gl_Position.w;
+      shade = color;
+    }
+  `));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    varying vec3 shade;
+    varying float depth;
+    void main() {
+      float haze = smoothstep(13.0, 42.0, depth) * 0.58;
+      gl_FragColor = vec4(mix(shade, vec3(0.037, 0.062, 0.083), haze), 1.0);
+    }
+  `));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(.027,.047,.063,1);
+  const position = gl.getAttribLocation(program, 'position');
+  const color = gl.getAttribLocation(program, 'color');
+  const projection = gl.getUniformLocation(program, 'viewProjection');
+  const dynamicBuffer = gl.createBuffer();
+  const cachedColors = new Map();
+
+  function rgb(hex) {
+    if (!cachedColors.has(hex)) {
+      const num = Number.parseInt(hex.slice(1), 16);
+      cachedColors.set(hex, [(num >> 16) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255]);
+    }
+    return cachedColors.get(hex);
+  }
+
+  function triangle(mesh, a, b, c, tint, light) {
+    const [r,g,bv] = rgb(tint).map(channel => channel * light);
+    for (const point of [a,b,c]) mesh.push(...point, r,g,bv);
+  }
+
+  function quad(mesh, a, b, c, d, tint, light) {
+    triangle(mesh, a,b,c,tint,light);
+    triangle(mesh, a,c,d,tint,light);
+  }
+
+  function box(mesh, x, y, z, width, height, depth, tint, yaw = 0) {
+    const dx = width / 2, dz = depth / 2;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const corners = [[-dx,-dz],[dx,-dz],[dx,dz],[-dx,dz]];
+    const ring = h => corners.map(([u,v]) => [x + c*u+s*v, h, z-s*u+c*v]);
+    const low = ring(y), high = ring(y + height);
+    quad(mesh, high[0],high[1],high[2],high[3],tint,1);
+    for (let side = 0; side < 4; side++) {
+      const next = (side + 1) % 4;
+      quad(mesh, low[side],low[next],high[next],high[side],tint,[.68,.78,.57,.84][side]);
+    }
+  }
+
+  function prism(mesh, x, y, z, radius, height, tint, segments = 8, yaw = 0, upperRadius = radius) {
+    for (let side = 0; side < segments; side++) {
+      const a = yaw + side / segments * Math.PI * 2;
+      const b = yaw + (side + 1) / segments * Math.PI * 2;
+      const point = (angle, r, h) => [x + Math.sin(angle)*r, h, z+Math.cos(angle)*r];
+      const topA = point(a, upperRadius, y+height), topB = point(b, upperRadius, y+height);
+      triangle(mesh, [x,y+height,z], topA, topB, tint, 1);
+      quad(mesh, point(a,radius,y), point(b,radius,y), topB, topA, tint, .72 + .15*Math.sin(a));
+    }
+  }
+
+  function architecture(deck, index) {
+    const mesh = [];
+    box(mesh,0,-.17,0,26.4,.15,22.4,'#102029');
+    for (let col = 0; col < 26; col++) {
+      for (let row = 0; row < 22; row++) {
+        const color = (col + row * 3) % 11 === 0 ? '#334e54' : deck.color;
+        box(mesh,col-12.5,-.02,row-10.5,.974,.02,.974,color);
+      }
+    }
+    walls.forEach(({x,z,w,d}) => {
+      box(mesh,x,0,z,w,1.27,d,'#40535c');
+      box(mesh,x,1.27,z,w+.07,.11,d+.07,'#647982');
+    });
+    doorways.forEach(({x,z,w,d}) => {
+      box(mesh,x,.01,z,w+.20,.025,d+.20,'#598677');
+      const vertical = w < d;
+      for (const offset of [-1,1]) {
+        const px = x + (vertical ? 0 : offset * 1.44);
+        const pz = z + (vertical ? offset * 1.44 : 0);
+        box(mesh,px,0,pz,.45,1.42,.45,'#70888d');
+        box(mesh,px,1.42,pz,.27,.12,.27,'#86ddbb');
+      }
+    });
+    for (const lift of lifts) {
+      prism(mesh,lift.x,.015,lift.z,1.12,.10,'#4e8c82');
+      prism(mesh,lift.x,.115,lift.z,.90,.04,'#71edca');
+      prism(mesh,lift.x,.155,lift.z,.77,.03,'#224c4a');
+      box(mesh,lift.x,.19,lift.z,.75,.03,.13,'#9bffe7');
+      box(mesh,lift.x,.19,lift.z,.13,.03,.75,'#9bffe7');
+    }
+    for (const {x,z,w,d,kind} of furniture[index]) {
+      if (kind === 'reactor') {
+        prism(mesh,x,0,z,1.08,.32,'#6d7890');
+        prism(mesh,x,.32,z,.78,1.34,'#7fadda',8,0,.62);
+        prism(mesh,x,1.10,z,.85,.13,'#a5e1f6');
+      } else if (kind === 'table') {
+        box(mesh,x,0,z,1.7,.47,.44,'#526368');
+        box(mesh,x,.47,z,w,.16,d,'#b38763');
+        for (const u of [-.85,0,.85]) {
+          box(mesh,x+u,0,z-1,.52,.33,.51,'#6c5348');
+          box(mesh,x+u,0,z+1,.52,.33,.51,'#6c5348');
+        }
+      } else {
+        const outer = kind === 'cargo' ? '#9a7652' : '#647f8d';
+        box(mesh,x,0,z,w,.74,d,outer);
+        for (const u of [-.33,0,.33]) {
+          box(mesh,x+w*u,.74,z,w*.14,.16,d+.05,kind === 'cargo' ? '#c39a6f' : '#87aaa9');
+        }
+        if (kind === 'console') box(mesh,x,.76,z-.24,w*.78,.20,.21,'#73ffe0');
+      }
+    }
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
+    return {buffer, count:mesh.length / 6};
+  }
+
+  function drawBuffer(buffer, count) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(color, 3, gl.FLOAT, false, 24, 12);
+    gl.enableVertexAttribArray(position);
+    gl.enableVertexAttribArray(color);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
+  }
+
+  function vectorCross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
+  function dot(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+  function normalize(vector) {
+    const length = Math.hypot(...vector);
+    return vector.map(value => value / length);
+  }
+
+  function cameraMatrix(aspect) {
+    const target = [player.x,.32,player.z];
+    const horizontal = Math.cos(camera.pitch) * camera.zoom;
+    const eye = [target[0]+Math.sin(camera.yaw)*horizontal,
+      target[1]+Math.sin(camera.pitch)*camera.zoom,target[2]+Math.cos(camera.yaw)*horizontal];
+    const back = normalize(eye.map((value, index) => value - target[index]));
+    const right = normalize(vectorCross([0,1,0],back));
+    const up = vectorCross(back,right);
+    const near = .15, far = 100, focal = 1 / Math.tan(Math.PI / 7);
+    const depth = (far + near) / (near - far);
+    return new Float32Array([
+      right[0]*focal/aspect,up[0]*focal,back[0]*depth,-back[0],
+      right[1]*focal/aspect,up[1]*focal,back[1]*depth,-back[1],
+      right[2]*focal/aspect,up[2]*focal,back[2]*depth,-back[2],
+      -dot(right,eye)*focal/aspect,-dot(up,eye)*focal,
+      -dot(back,eye)*depth + 2*far*near/(near-far),dot(back,eye)
+    ]);
+  }
+
+  function robot(mesh, body, friendly) {
+    const tint = friendly ? '#71edca' : levelOf(body).color;
+    const {x,z,heading} = body;
+    const size = .40 + levelOf(body).level * .00013;
+    prism(mesh,x,.015,z,size+.15,.012,'#13232a');
+    prism(mesh,x,.07,z,size,.31,'#334651',8,heading,.94*size);
+    prism(mesh,x,.38,z,.94*size,.29,tint,8,heading,.59*size);
+    box(mesh,x+Math.sin(heading)*.32,.37,z+Math.cos(heading)*.32,.17,.13,.49,tint,heading);
+    prism(mesh,x,.67,z,.11,.08,friendly ? '#edfff8' : body.attacking ? '#fff1aa' : '#593b51',6);
+    if (!friendly && body.hp < levelOf(body).hp) {
+      const width = .77 * body.hp / levelOf(body).hp;
+      box(mesh,x,.83,z,.80,.058,.10,'#2b3541',camera.yaw);
+      box(mesh,x,.89,z,width,.045,.095,tint,camera.yaw);
+    }
+  }
+
+  const scenery = decks.map(architecture);
+  return function render() {
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(world.clientWidth * scale), h = Math.round(world.clientHeight * scale);
+    if (!w || !h) return;
+    if (world.width !== w || world.height !== h) {
+      world.width = w;
+      world.height = h;
+    }
+    gl.viewport(0,0,w,h);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(projection,false,cameraMatrix(w/h));
+    const scene = scenery[deckIndex];
+    drawBuffer(scene.buffer, scene.count);
+    const mesh = [];
+    doors.filter(door => !door.open).forEach(({x,z,w,d}) => box(mesh,x,.05,z,w,1.12,d,'#647c88'));
+    foes().forEach(foe => robot(mesh,foe,false));
+    if (player.hp > 0) robot(mesh,player,true);
+    shots.forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
+    gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);
+    drawBuffer(dynamicBuffer,mesh.length / 6);
+  };
+}
+
+function adjustCamera(yaw = 0, pitch = 0, zoom = 0) {
+  camera.yaw = angleDelta(0, camera.yaw + yaw);
+  camera.pitch = clamp(camera.pitch + pitch, .36, 1.51);
+  camera.zoom = clamp(camera.zoom + zoom, 6, 31);
+}
+
+const cameraMoves = {
+  left:[-.22,0,0], right:[.22,0,0], up:[0,.13,0],
+  down:[0,-.13,0], near:[0,0,-1.7], far:[0,0,1.7]
+};
+document.querySelectorAll('[data-camera]').forEach(button => {
+  button.onclick = () => adjustCamera(...cameraMoves[button.dataset.camera]);
+});
+let drag = null;
+world.addEventListener('pointerdown', event => {
+  if (state !== 'play' || event.button !== 0 || drag) return;
+  drag = {id:event.pointerId, x:event.clientX, y:event.clientY};
+  world.setPointerCapture(event.pointerId);
+});
+world.addEventListener('pointermove', event => {
+  if (!drag || drag.id !== event.pointerId) return;
+  adjustCamera((event.clientX - drag.x) * .007, (event.clientY - drag.y) * .006);
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+});
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  world.addEventListener(type, event => {
+    if (drag?.id === event.pointerId) drag = null;
+  });
+}
+world.addEventListener('wheel', event => {
+  if (state !== 'play') return;
+  event.preventDefault();
+  adjustCamera(0,0,Math.sign(event.deltaY)*1.3);
+}, {passive:false});
+
+const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
+window.addEventListener('keydown', event => {
+  if (state !== 'play') return;
+  if (movement.has(event.code)) {
+    if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
+    event.preventDefault();
+    keys.add(event.code);
+  } else if (!event.repeat) {
+    if (event.code === 'KeyE') openDuel();
+    if (event.code === 'KeyF') useLift();
+    if (event.code === 'Escape') pause();
+    if (event.code === 'KeyQ') adjustCamera(-.22);
+    if (event.code === 'KeyR') adjustCamera(.22);
+  }
+});
+window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('blur', () => keys.clear());
+modal.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (state === 'pause' || state === 'lift') resume();
+});
+document.querySelectorAll('[data-key]').forEach(button => {
+  button.addEventListener('pointerdown', event => {
+    if (state !== 'play') return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    keys.add(button.dataset.key);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    button.addEventListener(type, () => keys.delete(button.dataset.key));
+  }
+});
+$('#pause').onclick = () => { if (state === 'play') pause(); };
+$('[data-action="transfer"]').onclick = () => { if (state === 'play') openDuel(); };
+$('[data-action="lift"]').onclick = () => { if (state === 'play') useLift(); };
+
+function boot() {
+  resetRun();
+  let render;
+  try {
+    render = makeRenderer();
+  } catch (error) {
+    show('error', '3D-Ansicht nicht verfügbar');
+    paragraph(error.message);
+    return;
+  }
+  show('intro', 'Einsatz an Bord');
+  paragraph('Sichere drei Decks. Neutralisiere Feinddroiden mit der Bordwaffe oder übernimm einen Droiden aus der Nähe im Platinenkampf.');
+  paragraph('WASD oder Pfeile zum Bewegen, Leertaste zum Feuern, E für die Übernahme, F für den Fahrstuhl. Ziehen dreht und neigt die Kamera.');
+  dialogButton('Einsatz starten', start).className = 'primary';
+  let previous = performance.now();
+  function frame(now) {
+    const dt = clamp((now - previous) / 1000, 0, .04);
+    previous = now;
+    if (state === 'play') tickShip(dt);
+    if (state === 'duel') tickDuel(now);
+    render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+boot();
