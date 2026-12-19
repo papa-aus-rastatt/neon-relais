@@ -34,10 +34,10 @@ Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impuls
 - **Normaler Impuls:** Hält 20 Sekunden ab Abschuss.
 - **Drossel:** Halbiert die Dauer eines normalen Impulses. Der Dauerausgang einer aktivierten Spule bleibt bestehen.
 - **Spule:** Ein kleiner Pfeil in Signalrichtung kennzeichnet sie auf der Leiterbahn. Sie liefert nach der ersten Aktivierung ununterbrochen Strom bis zum Rundenende, auch wenn ihre Einspeisung wegfällt.
-- **Verzweigung:** Speist mit einem Impuls zwei oder drei Ausgänge.
-- **Zusammenführung:** Speist ihren Ausgang, solange beide Eingänge gleichzeitig versorgt werden.
+- **Teiler:** Eine Leiterbahn verzweigt sich sichtbar in zwei oder drei Ausgänge, die derselbe Impuls speist.
+- **Verbinder:** Zwei Leiterbahnen laufen sichtbar zusammen. Der gemeinsame Ausgang wird nur versorgt, solange beide Eingänge gleichzeitig Strom führen.
 - **Blindkontakt:** Die Leiterbahn endet kurz nach dem Kontakt an einer sichtbaren Abschlusskante. Der Kontakt bleibt gesperrt und verbraucht keinen Impuls.
-- **Umkehrer:** Wechselt die Signalzugehörigkeit. Ein darüber gespeistes Feld zählt für die Gegenseite, solange es von keiner Leitung der anderen Signalfarbe versorgt wird.
+- **Umkehrer (Converter):** Ein zweifarbiges Zeichen markiert den Farbwechsel direkt auf der Leitung. Ein darüber gespeistes Feld zählt für die Gegenseite, solange es von keiner Leitung der anderen Signalfarbe versorgt wird.
 
 Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Führe die Schlusswertung bei null Sekunden aus, bevor Impulse entfernt werden, die exakt zu diesem Zeitpunkt ablaufen. Der Spieler übernimmt den Zieldroiden, wenn er mehr Felder kontrolliert. Gleichstand gilt als Niederlage.
 
