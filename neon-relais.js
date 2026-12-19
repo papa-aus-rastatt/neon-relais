@@ -321,18 +321,19 @@ const components = {
   coil: {symbol:'∞', name:'Spule'},
   split: {symbol:'⑂', name:'Verzweigung'},
   join: {symbol:'&', name:'Zusammenführung'},
-  invert: {symbol:'⇄', name:'Umkehrer'}
+  invert: {symbol:'⇄', name:'Umkehrer'},
+  open: {symbol:'×', name:'Blindkontakt'}
 };
 const portLayouts = {
   boost: [
-    ['coil', [0]], ['direct', [1]], ['split', [2,3,4]], ['damp', [3]],
+    ['coil', [0]], ['open', []], ['split', [2,3,4]], ['damp', [3]],
     ['join', [5], 5], ['join', [5], 4], ['split', [6,7]], ['invert', [7]],
-    ['split', [8,9]], ['damp', [9]], ['direct', [10]], ['coil', [11]]
+    ['split', [8,9]], ['open', []], ['direct', [10]], ['coil', [11]]
   ],
   standard: [
-    ['coil', [0]], ['direct', [1]], ['split', [2,3]], ['damp', [3]],
+    ['coil', [0]], ['direct', [1]], ['split', [2,3]], ['open', []],
     ['join', [4], 5], ['join', [4], 4], ['direct', [6]], ['invert', [7]],
-    ['direct', [8]], ['damp', [9]], ['direct', [10]], ['coil', [11]]
+    ['open', []], ['damp', [9]], ['direct', [10]], ['coil', [11]]
   ]
 };
 
@@ -378,7 +379,7 @@ function ownership(game, time) {
 
 function pulse(side, row, time) {
   const port = side.ports[row];
-  if (!port || !side.ammo || time < 0 || time >= ROUND || portPowered(port, time)) return false;
+  if (!port?.fields.length || !side.ammo || time < 0 || time >= ROUND || portPowered(port, time)) return false;
   port.fired = time;
   side.ammo--;
   return true;
@@ -395,7 +396,7 @@ function planEnemy(game, time) {
   let bestRow = -1;
   let bestScore = 0;
   team.ports.forEach((port, row) => {
-    if (portPowered(port, time) || (port.component === 'damp' && time < ROUND / 2)) return;
+    if (!port.fields.length || portPowered(port, time) || (port.component === 'damp' && time < ROUND / 2)) return;
     const mate = team.ports[port.mate];
     const needsMate = mate && !portPowered(mate, time);
     if (needsMate && (team.ammo < 2 || time > ROUND - 1)) return;
@@ -493,7 +494,10 @@ function chooseSide(game, playerSide, now = performance.now()) {
     team.choice.setAttribute('aria-pressed', String(own));
     team.meter.classList.toggle('selected', own);
     team.meter.setAttribute('aria-hidden', String(!own));
-    team.buttons.forEach(button => button.className = 'port ' + sideClass(game, side));
+    team.buttons.forEach((button, row) => {
+      button.className = 'port ' + sideClass(game, side);
+      button.classList.toggle('disconnected', !team.ports[row].fields.length);
+    });
   }
 }
 
@@ -574,7 +578,7 @@ function openDuel() {
       control.textContent = (row + 1) + ' ' + (port.fields.length === 3 ? '⑂×3' : component.symbol);
       const fields = port.fields.map(field => field + 1).join(', ');
       control.title = label + ' · Kontakt ' + (row + 1) + ' · ' + component.name +
-        ' · ' + (port.fields.length === 1 ? 'Feld ' : 'Felder ') + fields +
+        (port.fields.length ? ' · ' + (port.fields.length === 1 ? 'Feld ' : 'Felder ') + fields : ' · nicht angeschlossen') +
         (port.component === 'invert' ? ' · speist die Gegenseite' : '');
       control.setAttribute('aria-label', control.title);
       ports.append(control);
@@ -626,8 +630,10 @@ function drawCircuit(game, fields, time) {
     const startX = (side === 'left' ? contacts.right : contacts.left) - canvasLeft;
     const endX = middle + sign * lamp * .72;
     const componentX = startX + (endX - startX) * .4;
-    team.ports.forEach((port, row) => {
-      const active = portOutput(team, row, time);
+    const rows = team.ports.map((port, row) => ({port, row, active:portOutput(team, row, time)}));
+    rows.sort((a, b) => Number(a.active) - Number(b.active));
+    rows.forEach(({port, row, active}) => {
+      if (!port.fields.length) return;
       const outputColor = port.component === 'invert' ? palette[opposite(side)] : color;
       const restColor = side === game.playerSide ? '#315951' : '#65443d';
       ctx.lineWidth = active ? 2 : 1;
@@ -696,7 +702,7 @@ function tickDuel(now) {
     team.buttons.forEach((button, row) => {
       const active = portPowered(team.ports[row], time);
       button.classList.toggle('live', active);
-      button.disabled = preparing || side !== game.playerSide || !team.ammo || active;
+      button.disabled = preparing || side !== game.playerSide || !team.ports[row].fields.length || !team.ammo || active;
     });
   }
   drawCircuit(game, fields, time);

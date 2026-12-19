@@ -36,9 +36,10 @@ Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impuls
 - **Spule:** Liefert nach der ersten Aktivierung ununterbrochen Strom bis zum Rundenende, auch wenn ihre Einspeisung wegfällt.
 - **Verzweigung:** Speist mit einem Impuls zwei oder drei Ausgänge.
 - **Zusammenführung:** Speist ihren Ausgang, solange beide Eingänge gleichzeitig versorgt werden.
+- **Blindkontakt:** Ist mit keinem Kontrollfeld verbunden, bleibt gesperrt und verbraucht keinen Impuls.
 - **Umkehrer:** Wechselt die Signalzugehörigkeit. Ein darüber gespeistes Feld zählt für die Gegenseite, solange es von keiner Leitung der anderen Signalfarbe versorgt wird.
 
-Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Führe die Schlusswertung bei null Sekunden aus, bevor Impulse entfernt werden, die exakt zu diesem Zeitpunkt ablaufen. Der Spieler übernimmt den Zieldroiden, wenn er mehr Felder kontrolliert. Gleichstand gilt als Niederlage.
+Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Führe die Schlusswertung bei null Sekunden aus, bevor Impulse entfernt werden, die exakt zu diesem Zeitpunkt ablaufen. Der Spieler übernimmt den Zieldroiden, wenn er mehr Felder kontrolliert. Gleichstand gilt als Niederlage.
 
 ### Detailregeln aus dem Vergleich mit FreedroidClassic
 

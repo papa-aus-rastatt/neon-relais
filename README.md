@@ -20,7 +20,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 
 Die Kameratasten funktionieren auch per Touch. Auf Geräten mit Touch-Eingabe erscheinen Tasten für Bewegung und Aktionen.
 
-Im Platinenkampf hast du 15 Sekunden zur Seitenwahl. Vergleiche die Leitungen: Der Dreifachabzweig speist drei Felder mit einem Impuls. Die Punkteskala an deiner Seite füllt sich in der Orientierung und leert sich im Duell. Zünde die Kontakte auf deiner grün markierten Seite. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Die Mehrheit der versorgten, unumkämpften Felder entscheidet.
+Im Platinenkampf hast du 15 Sekunden zur Seitenwahl. Vergleiche die Leitungen: Der Dreifachabzweig speist drei Felder mit einem Impuls. Die Punkteskala an deiner Seite füllt sich in der Orientierung und leert sich im Duell. Zünde die angeschlossenen Kontakte auf deiner grün markierten Seite. Blindkontakte sind mit × markiert und gesperrt. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Die Mehrheit der versorgten, unumkämpften Felder entscheidet.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
