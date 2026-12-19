@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e18"><title>Neon-Relais</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--ink:#eef8ff;--muted:#9bb0c4;--mint:#78f3cd;--line:#263b50;--panel:#101c2a} body{margin:0;background:#080e18;color:var(--ink);font:15px system-ui,sans-serif} main{max-width:1190px;padding:24px clamp(12px,4vw,48px);margin:auto} header,.status,.controls,.modalfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap} h1{font-size:clamp(34px,6vw,65px);line-height:1;margin:7px 0 16px;letter-spacing:-.07em} .label,kbd,.status strong{font:700 12px ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase} .label{color:var(--mint)} .status{background:var(--panel);border:1px solid var(--line);border-radius:12px 12px 0 0;padding:12px 16px;color:var(--muted)} .status strong{color:var(--ink);display:block;margin-top:3px} .arena{position:relative;background:#0a1422;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;overflow:hidden} canvas{width:100%;display:block;touch-action:none;aspect-ratio:5/3} .controls{padding-top:12px;color:var(--muted);justify-content:flex-start} button{font:inherit;font-weight:650;color:var(--ink);background:#172a3d;border:1px solid #37526a;border-radius:8px;padding:8px 13px;cursor:pointer;touch-action:none} button:hover,button:focus-visible{border-color:var(--mint)} button:disabled{opacity:.42;cursor:default} .primary{background:var(--mint);color:#08231e;border-color:var(--mint)} .touch{display:none;margin-top:12px;justify-content:space-between;gap:8px;align-items:center}.touch button{min-width:42px;padding:10px 8px}.pad{display:grid;grid-template-columns:repeat(3,auto);gap:4px}.up{grid-column:2}.left{grid-column:1}.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}@media(pointer:coarse){.touch{display:flex}} kbd{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--ink)} dialog{width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);background:#101d2d;color:var(--ink);border:1px solid #3c5971;border-radius:16px;padding:22px;box-shadow:0 20px 70px #000b} dialog::backdrop{background:#050a14bb} dialog h2{margin:5px 0 10px;font-size:30px;letter-spacing:-.05em} dialog p{color:var(--muted);line-height:1.55} .board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.board button{font:700 clamp(20px,7vw,32px) ui-monospace,monospace;aspect-ratio:1.35;color:#adc2d5;padding:0}.board .lit{color:var(--mint);background:#143932;border-color:#4bcaa8}.modalfoot{margin-top:16px} #notice{min-height:1.5em;color:var(--mint);margin:10px 0 0}
+</style></head>
+<body><main>
+<header><div><div class="label">Orbitalstation · Salvage-Protokoll</div><h1>Neon-Relais</h1></div><button id="pause">Pause</button></header>
+<section class="status" aria-label="Spielstatus"><div>Deck<strong id="deck"></strong></div><div>Chassis<strong id="chassis"></strong></div><div>Integrität<strong id="health"></strong></div><div>Wachposten<strong id="remaining"></strong></div></section>
+<div class="arena"><canvas width="1000" height="600" aria-label="Spielfeld der Orbitalstation"></canvas></div>
+<div class="touch"><div class="pad"><button class="up" data-key="ArrowUp" aria-label="Hoch">↑</button><button class="left" data-key="ArrowLeft" aria-label="Links">←</button><button data-key="ArrowDown" aria-label="Runter">↓</button><button data-key="ArrowRight" aria-label="Rechts">→</button></div><div class="actions"><button data-key="Space">Feuer</button><button data-action="transfer">Übernahme</button><button data-action="exit">Schleuse</button></div></div>
+<div class="controls"><span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Bewegen</span><span><kbd>Leertaste</kbd> Feuer</span><span><kbd>E</kbd> Übernehmen</span><span><kbd>F</kbd> Schleuse</span></div>
+<p id="notice" role="status"></p>
+</main><dialog id="modal"></dialog>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const canvas = $('canvas'), ctx = canvas.getContext('2d'), modal = $('#modal');
+const W = 1000, H = 600, TAU = Math.PI * 2;
+const types = [
+  {name:'Funke', hp:70, speed:235, rate:.31, damage:16, color:'#78f3cd'},
+  {name:'Späher', hp:85, speed:248, rate:.24, damage:17, color:'#ffb462'},
+  {name:'Wächter', hp:115, speed:195, rate:.35, damage:30, color:'#ff738c'},
+  {name:'Bastion', hp:155, speed:156, rate:.48, damage:48, color:'#bd9aff'}
+];
+const maps = [
+  {name:'Hangar', walls:[[223,28,34,205],[223,342,34,230],[450,185,170,34],[450,381,170,34],[765,28,34,185],[765,362,34,210]], foes:[[365,130,1],[585,300,1],[900,140,2],[890,485,1]]},
+  {name:'Kühlkern', walls:[[182,160,220,35],[182,401,220,35],[480,28,35,185],[480,385,35,187],[658,142,36,310],[813,258,160,34]], foes:[[330,300,1],[360,500,2],[590,130,2],[794,120,1],[904,486,3]]},
+  {name:'Kommandoring', walls:[[220,28,36,170],[220,400,36,172],[365,224,225,36],[365,340,225,36],[704,153,36,294],[842,28,34,170],[842,400,34,172]], foes:[[156,115,2],[300,493,1],[482,110,3],[637,305,2],[810,495,2],[914,117,3]]}
+];
+const keys = new Set(), fires = [], sparks = [];
+const player = {x:78,y:300,angle:0,type:0,hp:70,heat:0};
+const gate = {x:938,y:300};
+let deck = 0, foes = [], elapsed = 0, state = 'intro', target, noticeTimer = 0;
+const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+function blocked(x,y,r=14){
+  return x-r<28 || x+r>972 || y-r<28 || y+r>572 ||
+    maps[deck].walls.some(([a,b,w,h])=>x+r>a && x-r<a+w && y+r>b && y-r<b+h);
+}
+function move(body,dx,dy){
+  if(!blocked(body.x+dx,body.y)) body.x+=dx;
+  if(!blocked(body.x,body.y+dy)) body.y+=dy;
+}
+function clearShot(a,b){
+  const steps=Math.ceil(distance(a,b)/12);
+  for(let n=1;n<steps;n++){
+    const t=n/steps;
+    if(blocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,1)) return false;
+  }
+  return true;
+}
+function loadDeck(index, reset=false){
+  deck=index;
+  Object.assign(player,{x:78,y:300,angle:0,type:reset?0:player.type,heat:0});
+  player.hp=types[player.type].hp;
+  fires.length=sparks.length=0;
+  foes=maps[deck].foes.map(([x,y,type],i)=>({x,y,type,hp:types[type].hp,angle:i,heat:.9+i*.22,phase:i*2.35}));
+  hud();
+}
+function hud(){
+  $('#deck').textContent=(deck+1)+' / '+maps.length+' · '+maps[deck].name;
+  $('#chassis').textContent=types[player.type].name;
+  $('#health').textContent=Math.max(0,player.hp)+' / '+types[player.type].hp;
+  $('#remaining').textContent=foes.length;
+}
+function notice(message){
+  $('#notice').textContent=message;
+  noticeTimer=4.5;
+}
+function shoot(body,friendly){
+  const type=types[body.type], angle=body.angle;
+  if(body.heat>0) return;
+  body.heat=friendly?type.rate:1.15+body.type*.12+Math.random()*.55;
+  fires.push({x:body.x+Math.cos(angle)*16,y:body.y+Math.sin(angle)*16,angle,friendly,damage:friendly?type.damage:8+body.type*3,life:1.35});
+}
+function burst(x,y,color,count){
+  for(let i=0;i<count;i++){
+    const angle=Math.random()*TAU, speed=30+Math.random()*165;
+    sparks.push({x,y,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed,life:.2+Math.random()*.45,color});
+  }
+}
+function nearest(range){
+  return foes.filter(foe=>distance(foe,player)<range && clearShot(foe,player)).sort((a,b)=>distance(a,player)-distance(b,player))[0];
+}
+function neutralize(foe){
+  foes.splice(foes.indexOf(foe),1);
+  if(!foes.length) notice('Deck gesichert. Die Schleuse im Osten ist offen.');
+  hud();
+}
+function tick(dt){
+  elapsed+=dt;
+  if(noticeTimer>0 && (noticeTimer-=dt)<=0) $('#notice').textContent='';
+  const dx=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+  const dy=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'));
+  const moving=Math.hypot(dx,dy), speed=types[player.type].speed;
+  if(moving){player.angle=Math.atan2(dy,dx);move(player,dx/moving*speed*dt,dy/moving*speed*dt);}
+  player.heat-=dt;
+  if(keys.has('Space')){
+    const lock=nearest(305);
+    const heading=player.angle;
+    if(lock) player.angle=Math.atan2(lock.y-player.y,lock.x-player.x);
+    shoot(player,true);
+    player.angle=heading;
+  }
+  for(const foe of foes){
+    foe.heat-=dt;
+    const d=distance(foe,player);
+    const sees=d<325 && clearShot(foe,player);
+    const aim=sees?Math.atan2(player.y-foe.y,player.x-foe.x):foe.phase+elapsed*.7;
+    foe.angle=aim;
+    const pace=sees?(d>120?types[foe.type].speed*.34:0):42;
+    move(foe,Math.cos(aim)*pace*dt,Math.sin(aim)*pace*dt);
+    if(sees && d>20) shoot(foe,false);
+  }
+  for(let i=fires.length-1;i>=0;i--){
+    const shot=fires[i], speed=shot.friendly?580:290;
+    shot.x+=Math.cos(shot.angle)*speed*dt;
+    shot.y+=Math.sin(shot.angle)*speed*dt;
+    shot.life-=dt;
+    const hit=shot.friendly?foes.find(foe=>distance(foe,shot)<18):distance(player,shot)<16?player:null;
+    if(shot.life<=0 || blocked(shot.x,shot.y,2)){fires.splice(i,1);continue;}
+    if(!hit) continue;
+    fires.splice(i,1);
+    hit.hp-=shot.damage;
+    burst(shot.x,shot.y,shot.friendly?'#ffba72':'#78f3cd',5);
+    if(hit.hp<=0){
+      burst(hit.x,hit.y,types[hit.type].color,22);
+      if(hit===player){hud();end(false);return;}
+      neutralize(hit);
+    }
+    hud();
+  }
+  for(let i=sparks.length-1;i>=0;i--){
+    const s=sparks[i];
+    s.x+=s.dx*dt;s.y+=s.dy*dt;s.life-=dt;
+    if(s.life<=0) sparks.splice(i,1);
+  }
+}
+function drawBot(bot,own){
+  const color=own?'#78f3cd':types[bot.type].color;
+  ctx.save();ctx.translate(bot.x,bot.y);
+  if(own || bot===target){
+    ctx.strokeStyle=color;ctx.globalAlpha=.45;ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.arc(0,0,21,0,TAU);ctx.stroke();ctx.globalAlpha=1;
+  }
+  ctx.rotate(bot.angle);
+  ctx.fillStyle='#06101b';ctx.strokeStyle=color;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(7,11);ctx.lineTo(-10,11);
+  ctx.lineTo(-15,5);ctx.lineTo(-15,-5);ctx.lineTo(-10,-11);ctx.lineTo(7,-11);
+  ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=color;ctx.fillRect(-6,-3,13,6);
+  ctx.restore();
+  if(!own){
+    ctx.fillStyle='#263347';ctx.fillRect(bot.x-13,bot.y-23,26,3);
+    ctx.fillStyle=color;ctx.fillRect(bot.x-13,bot.y-23,26*bot.hp/types[bot.type].hp,3);
+  }
+}
+function draw(){
+  ctx.fillStyle='#0a1422';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#132237';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=28;x<972;x+=28){ctx.moveTo(x,28);ctx.lineTo(x,572);}
+  for(let y=28;y<572;y+=28){ctx.moveTo(28,y);ctx.lineTo(972,y);}
+  ctx.stroke();ctx.strokeStyle='#38536a';ctx.strokeRect(28,28,944,544);
+  for(const [x,y,w,h] of maps[deck].walls){
+    ctx.fillStyle='#1b2b40';ctx.fillRect(x,y,w,h);ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+    ctx.fillStyle='#30435a';
+    if(w>h){for(let a=x+8;a<x+w-5;a+=16)ctx.fillRect(a,y+6,3,h-12);}
+    else {for(let a=y+8;a<y+h-5;a+=16)ctx.fillRect(x+6,a,w-12,3);}
+  }
+  ctx.fillStyle='#223449';ctx.font='700 92px monospace';ctx.fillText('0'+(deck+1),52,550);
+  ctx.fillStyle=foes.length?'#573645':'#164b42';ctx.fillRect(gate.x-17,gate.y-34,34,68);
+  ctx.strokeStyle=foes.length?'#f58598':'#78f3cd';ctx.strokeRect(gate.x-17,gate.y-34,34,68);
+  ctx.fillStyle=ctx.strokeStyle;ctx.textAlign='right';ctx.font='700 13px monospace';
+  ctx.fillText(foes.length?'VERRIEGELT':'F · SCHLEUSE',955,gate.y+54);ctx.textAlign='left';
+  target=nearest(68);
+  for(const foe of foes)drawBot(foe,false);
+  if(player.hp>0)drawBot(player,true);
+  for(const shot of fires){
+    ctx.strokeStyle=shot.friendly?'#a1ffe3':'#ff8294';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(shot.x,shot.y);ctx.lineTo(shot.x-Math.cos(shot.angle)*12,shot.y-Math.sin(shot.angle)*12);ctx.stroke();
+  }
+  for(const s of sparks){ctx.globalAlpha=Math.min(1,s.life*3);ctx.fillStyle=s.color;ctx.fillRect(s.x,s.y,3,3);}
+  ctx.globalAlpha=1;
+  if(target && state==='play'){
+    const x=Math.min(target.x+22,802), y=Math.max(target.y-30,44);
+    ctx.fillStyle='#0b1927';ctx.fillRect(x,y-15,151,23);
+    ctx.fillStyle='#78f3cd';ctx.font='700 13px monospace';ctx.fillText('E · ÜBERNEHMEN',x+8,y);
+  }
+}
+function show(next,title,body,button,action){
+  state=next;keys.clear();
+  modal.innerHTML='<div class="label">Neon-Relais</div><h2 id="modal-title">'+title+'</h2>'+body;
+  modal.setAttribute('aria-labelledby','modal-title');
+  if(button){
+    const footer=document.createElement('div'), confirm=document.createElement('button');
+    footer.className='modalfoot';confirm.className='primary';confirm.textContent=button;
+    confirm.onclick=action;footer.append(confirm);modal.append(footer);
+  }
+  if(!modal.open)modal.showModal();
+}
+function resume(){
+  state='play';modal.close();keys.clear();$('#pause').blur();
+}
+function start(){
+  loadDeck(0,true);resume();
+  notice('Neutralisiere alle Wachposten und erreiche die Schleuse im Osten.');
+}
+function pause(){
+  show('pause','Einsatz pausiert','<p>Deine Position bleibt gespeichert, solange dieses Fenster geöffnet ist.</p>','Weiterspielen',resume);
+}
+function end(win){
+  show('end',win?'Station gesichert':'Signal verloren',win?'<p>Alle drei Decks sind unter Kontrolle. Das Rettungssignal ist unterwegs.</p>':'<p>Dein Chassis ist ausgefallen. Ein neuer Einsatz beginnt im Hangar.</p>','Neuer Einsatz',start);
+}
+function exitDeck(){
+  if(foes.length){notice('Die Schleuse öffnet sich, sobald alle Wachposten neutralisiert sind.');return;}
+  if(distance(player,gate)>55){notice('Geh zur grünen Schleuse am rechten Rand.');return;}
+  if(deck===maps.length-1){end(true);return;}
+  loadDeck(deck+1);notice('Integrität wiederhergestellt. Sichere das nächste Deck.');
+}
+const dir=[[0,-1],[-1,0],[0,1],[1,0]];
+function connected(tiles){
+  let x=0,y=1;
+  const seen=new Set();
+  while(x!==4 || y!==2){
+    if(x<0 || x>3 || y<0 || y>3 || seen.has(y*4+x))return seen;
+    const index=y*4+x;
+    seen.add(index);
+    const [dx,dy]=dir[tiles[index]];
+    x+=dx;y+=dy;
+  }
+  seen.won=true;
+  return seen;
+}
+function transfer(){
+  const victim=nearest(68);
+  if(!victim){notice('Geh für die Übernahme näher an einen Wachposten heran.');return;}
+  const routes=[[4,5,9,10,11],[4,8,9,5,6,10,11],[4,0,1,2,6,5,9,13,14,15,11]];
+  const route=routes[victim.type-1];
+  const tiles=Array.from({length:16},()=>Math.floor(Math.random()*4));
+  let sum=0;
+  route.forEach((index,i)=>{
+    const next=route[i+1]??12;
+    const dx=i===route.length-1?1:next%4-index%4;
+    const dy=i===route.length-1?0:Math.floor(next/4)-Math.floor(index/4);
+    const correct=dir.findIndex(([a,b])=>a===dx && b===dy);
+    const turns=(i+victim.type)%3===0?2:i%2===0?1:0;
+    tiles[index]=(correct-turns+4)%4;sum+=turns;
+  });
+  let moves=sum+4-victim.type;
+  show('transfer','Relais umleiten','<p>Drehe die Pfeile gegen den Uhrzeigersinn. Der Signalweg startet links in Zeile 2 und muss rechts aus Zeile 3 hinausführen.</p><div class="board"></div><div class="modalfoot"><strong id="moves"></strong><button id="abort">Abbrechen</button></div>');
+  const board=$('.board'), buttons=[];
+  const cancel=()=>{resume();notice('Übernahme abgebrochen.');};
+  $('#abort').onclick=cancel;
+  const refresh=()=>{
+    const lit=connected(tiles);
+    const arrows=['↑','←','↓','→'], words=['oben','links','unten','rechts'];
+    buttons.forEach((button,i)=>{
+      button.textContent=arrows[tiles[i]];
+      button.classList.toggle('lit',lit.has(i));
+      button.setAttribute('aria-label','Zeile '+(Math.floor(i/4)+1)+', Spalte '+(i%4+1)+', zeigt nach '+words[tiles[i]]);
+    });
+    $('#moves').textContent=moves+' Drehungen übrig';
+    return lit.won;
+  };
+  for(let i=0;i<16;i++){
+    const button=document.createElement('button');
+    button.onclick=()=>{
+      tiles[i]=(tiles[i]+1)%4;moves--;
+      if(refresh()){
+        const last=foes.length===1;
+        burst(victim.x,victim.y,'#78f3cd',18);
+        Object.assign(player,{x:victim.x,y:victim.y,type:victim.type,hp:types[victim.type].hp,heat:0});
+        neutralize(victim);resume();
+        notice(types[player.type].name+' übernommen.'+(last?' Die Schleuse ist offen.':''));
+      }else if(moves===0){
+        resume();player.hp-=12;hud();
+        if(player.hp<=0)end(false);
+        else notice('Relais überlastet. 12 Integrität verloren.');
+      }
+    };
+    buttons.push(button);board.append(button);
+  }
+  refresh();
+}
+$('#pause').onclick=()=>{if(state==='play')pause();};
+modal.addEventListener('cancel',event=>{
+  event.preventDefault();
+  if(state==='pause')resume();
+  if(state==='transfer')$('#abort').click();
+});
+const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
+window.addEventListener('keydown',event=>{
+  if(state!=='play')return;
+  if(movement.includes(event.code)){event.preventDefault();keys.add(event.code);return;}
+  if(event.repeat)return;
+  if(event.code==='KeyE')transfer();
+  if(event.code==='KeyF')exitDeck();
+  if(event.code==='Escape')pause();
+});
+window.addEventListener('keyup',event=>keys.delete(event.code));
+window.addEventListener('blur',()=>{keys.clear();if(state==='play')pause();});
+document.querySelectorAll('[data-key]').forEach(button=>{
+  button.onpointerdown=event=>{
+    event.preventDefault();
+    if(state!=='play')return;
+    button.setPointerCapture(event.pointerId);
+    keys.add(button.dataset.key);
+  };
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>keys.delete(button.dataset.key);
+});
+$('[data-action="transfer"]').onclick=transfer;
+$('[data-action="exit"]').onclick=exitDeck;
+let previous=performance.now();
+function frame(now){
+  const dt=Math.max(0,Math.min(.032,(now-previous)/1000));
+  previous=now;
+  if(state==='play')tick(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+loadDeck(0,true);
+show('intro','Ein Funke im System','<p>Du steuerst eine kleine Serviceeinheit auf einer abgeriegelten Orbitalstation. Sichere drei Decks. Schalte Wachposten aus oder übernimm ihre Chassis im Relaisrätsel.</p><p><strong>WASD</strong> oder Pfeiltasten zum Bewegen, <strong>Leertaste</strong> zum Feuern, <strong>E</strong> zur Übernahme aus der Nähe und <strong>F</strong> an der offenen Schleuse.</p>','Einsatz starten',start);
+requestAnimationFrame(frame);
+</script></body></html>

@@ -1,0 +1,48 @@
+# Neon-Relais · Prompt für das 3D-Update
+
+Entwickle den bestehenden Browserprototyp als eigenständiges Spiel weiter. Paradroid, Paradroid 90 und FreedroidClassic dienen als Referenzen. Verwende eigene Droiden, Grundrisse, Modelle und Grafiken.
+
+## Spielziel
+
+Der Spieler beginnt als schwacher Servicedroide. Er erkundet das Raumschiff und schaltet feindliche Droiden aus oder übernimmt sie im Platinenkampf. Nach erfolgreicher Übernahme steuert er das neue Chassis mit dessen Tempo, Panzerung, Feuerkraft und Schussvorrat. Ein Deck ist gesichert, sobald dort kein feindlicher Droide mehr aktiv ist. Der Spieler gewinnt, wenn alle Decks gesichert sind. Die Schiffsübersicht zeigt den Status jedes Decks.
+
+## Raumschiff und Kamera
+
+- Baue jedes Deck als begehbare Low-Poly-3D-Umgebung aus Polygonmodellen mit sichtbaren Facetten, flacher Schattierung und dezenter Beleuchtung. Verwende für die Spielwelt und ihre Objekte keine Vektorgrafiken.
+- Jedes Deck hat eigene Räume, Verbindungsgänge und Türen. Räume sind an ihrer Einrichtung erkennbar.
+- Jeder betretbare Raum hat mindestens einen Fahrstuhl. Die Fahrstuhlübersicht zeigt das aktuelle Deck und die erreichbaren Decks.
+- Die Kamera folgt dem Droiden. Der Spieler kann sie frei drehen, neigen und zoomen. Die Einstellung bleibt beim Deckwechsel erhalten. Die Kamera ändert weder die Ausrichtung des Droiden noch die Sicht der Gegner.
+
+## Droiden, Sicht und Angriff
+
+Droiden haben ein ganzzahliges Level von 1 bis 999. Gegner drehen sich mit begrenzter Geschwindigkeit. Eine Kehrtwende braucht sichtbar Zeit. Drehgeschwindigkeit sowie Fahren und Feuern während der Drehung können vom Level abhängen.
+
+Ein Gegner wechselt nur in den Angriffsmodus, wenn sich der Spieler in seinem Sichtfeld befindet und eine freie Sichtlinie besteht. Wände und geschlossene Türen blockieren die Sicht. Bei verlorenem Sichtkontakt endet der Angriffsmodus. Der Spieler kann auch einen Level-999-Droiden von hinten überraschen.
+
+## Platinenkampf
+
+Der Spieler startet die Übernahme aus kurzer Distanz. Er ist immer links, die KI immer rechts. Die Leitungen beider Seiten führen zu gemeinsamen Kontrollfeldern. Zeige die Platine frontal und mache aktive Signalwege, Bauteile, Schussmarker und die Zugehörigkeit der Felder gut ablesbar.
+
+### Orientierung
+
+Die Platine ist vor Beginn vollständig sichtbar. Der Spieler kann die Leitungen studieren. Es fließt kein Strom und die KI wartet. Der Countdown beträgt 15 Sekunden minus Gegnerlevel geteilt durch 100. Bei Level 1 sind das 14,99 Sekunden, bei Level 999 sind es 5,01 Sekunden. Danach startet das Duell automatisch.
+
+### Duell
+
+Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impulse abzufeuern. Jeder Schuss verbraucht eine Ladung. Zeige die verbleibenden Ladungen als einzelne Schussmarker an den Außenrändern. Der Vorrat steigt mit dem Level des eigenen Chassis beim Spieler beziehungsweise des Zieldroiden bei der KI.
+
+- **Normaler Impuls:** Hält 20 Sekunden ab Abschuss.
+- **Drossel:** Halbiert die Dauer eines normalen Impulses. Der Dauerausgang einer aktivierten Spule bleibt bestehen.
+- **Spule:** Liefert nach der ersten Aktivierung ununterbrochen Strom bis zum Rundenende, auch wenn ihre Einspeisung wegfällt.
+- **Verzweigung:** Speist zwei Ausgänge.
+- **Zusammenführung:** Speist ihren Ausgang, solange beide Eingänge gleichzeitig versorgt werden.
+
+Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Führe die Schlusswertung bei null Sekunden aus, bevor Impulse entfernt werden, die exakt zu diesem Zeitpunkt ablaufen. Der Spieler übernimmt den Zieldroiden, wenn er mehr Felder kontrolliert. Gleichstand gilt als Niederlage.
+
+### Regelvorschläge aus dem Vergleich mit FreedroidClassic
+
+- **Schussstaffel:** Beide Seiten erhalten drei Schüsse plus ihr eigenes Level geteilt durch 100 und abgerundet. Beispiele sind drei Schüsse bei Level 1, acht bei Level 500 und zwölf bei Level 999.
+- **Konkurrierende Signale:** Ein von beiden Seiten gespeistes Feld ist sichtbar umkämpft und zählt für keine Seite. Sobald nur noch eine Seite Strom liefert, zählt es wieder für diese Seite.
+- **Niederlage:** Der Spieler verliert sein Wirtschassis und fällt auf den Servicedroiden zurück. Scheitert er bereits als Servicedroide, endet der Einsatz. Der Zieldroide bleibt aktiv.
+
+Die genaue Bewegung und das Feuerverhalten während einer Drehung stehen noch zur Entscheidung. Dieser Prompt beschreibt den Entwurf. Das Update ist noch nicht umgesetzt.
