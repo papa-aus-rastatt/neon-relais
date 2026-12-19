@@ -318,7 +318,7 @@ const opposite = side => side === 'left' ? 'right' : 'left';
 const components = {
   direct: {symbol:'—', name:'Leitung'},
   damp: {symbol:'½', name:'Drossel'},
-  coil: {symbol:'∞', name:'Spule'},
+  coil: {symbol:'▸', name:'Spule'},
   split: {symbol:'⑂', name:'Verzweigung'},
   join: {symbol:'&', name:'Zusammenführung'},
   invert: {symbol:'⇄', name:'Umkehrer'},
@@ -575,7 +575,10 @@ function openDuel() {
       control.addEventListener('click', () => {
         if (duel === game && game.playerSide === side) pulse(team, row, duelTime(game));
       });
-      control.textContent = (row + 1) + ' ' + (port.fields.length === 3 ? '⑂×3' : component.symbol);
+      let symbol = component.symbol;
+      if (port.fields.length === 3) symbol = '⑂×3';
+      if (port.component === 'coil' && !isLeft) symbol = '◂';
+      control.textContent = (row + 1) + ' ' + symbol;
       const fields = port.fields.map(field => field + 1).join(', ');
       control.title = label + ' · Kontakt ' + (row + 1) + ' · ' + component.name +
         (port.fields.length ? ' · ' + (port.fields.length === 1 ? 'Feld ' : 'Felder ') + fields : ' · nicht angeschlossen') +
@@ -600,6 +603,43 @@ function openDuel() {
   game.status.setAttribute('role', 'status');
   modal.append(head, choices, board, legend, game.status);
   tickDuel(game.started);
+}
+
+function drawDeadEnd(ctx, x, y, direction, length, tint) {
+  const end = x + direction * length;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = tint;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(end, y);
+  ctx.moveTo(end, y - 5);
+  ctx.lineTo(end, y + 5);
+  ctx.stroke();
+  ctx.fillStyle = '#09141b';
+  ctx.fillRect(end - 2, y - 2, 4, 4);
+  ctx.strokeRect(end - 2, y - 2, 4, 4);
+}
+
+function drawCoilMarker(ctx, x, y, direction, tint, active) {
+  ctx.fillStyle = '#09141b';
+  ctx.fillRect(x - 9, y - 7, 18, 14);
+  ctx.fillStyle = tint;
+  ctx.beginPath();
+  ctx.moveTo(x + direction * 7, y);
+  ctx.lineTo(x - direction * 2, y - 5);
+  ctx.lineTo(x - direction * 2, y - 2);
+  ctx.lineTo(x - direction * 7, y - 2);
+  ctx.lineTo(x - direction * 7, y + 2);
+  ctx.lineTo(x - direction * 2, y + 2);
+  ctx.lineTo(x - direction * 2, y + 5);
+  ctx.closePath();
+  if (active) {
+    ctx.shadowColor = tint;
+    ctx.shadowBlur = 7;
+  }
+  ctx.fill();
+  ctx.shadowBlur = 0;
 }
 
 function drawCircuit(game, fields, time) {
@@ -633,7 +673,11 @@ function drawCircuit(game, fields, time) {
     const rows = team.ports.map((port, row) => ({port, row, active:portOutput(team, row, time)}));
     rows.sort((a, b) => Number(a.active) - Number(b.active));
     rows.forEach(({port, row, active}) => {
-      if (!port.fields.length) return;
+      if (!port.fields.length) {
+        const length = clamp(Math.abs(endX - startX) * .17, 7, 30);
+        drawDeadEnd(ctx, startX, y(row), -sign, length, '#667e82');
+        return;
+      }
       const outputColor = port.component === 'invert' ? palette[opposite(side)] : color;
       const restColor = side === game.playerSide ? '#315951' : '#65443d';
       ctx.lineWidth = active ? 2 : 1;
@@ -650,7 +694,9 @@ function drawCircuit(game, fields, time) {
         ctx.lineTo(endX, y(field));
         ctx.stroke();
       });
-      if (port.component !== 'direct') {
+      if (port.component === 'coil') {
+        drawCoilMarker(ctx, componentX, y(row), -sign, active ? color : '#a9b5b5', active);
+      } else if (port.component !== 'direct') {
         ctx.fillStyle = '#09141b';
         ctx.fillRect(componentX - 6, y(row) - 6, 12, 12);
         ctx.fillStyle = active ? outputColor : '#a9b5b5';
