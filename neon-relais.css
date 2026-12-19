@@ -5,6 +5,8 @@ main { max-width: 1260px; margin: auto; padding: 18px clamp(10px, 3vw, 36px); }
 header,.hud,.controls,.touch,.camera,.duel-head,.legend { display: flex; align-items: center; gap: 12px; }
 header,.hud,.touch,.duel-head { justify-content: space-between; }
 h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; letter-spacing: -.075em; }
+.version { display: inline-block; margin-left: .35em; color: var(--muted); font: 650 clamp(11px, 1.7vw, 16px) ui-monospace, monospace; letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 425px) { h1 { font-size: clamp(29px, 8.5vw, 36px); } }
 .eyebrow,.room,.hud strong,.duel-head strong,kbd { font: 700 12px ui-monospace, monospace; letter-spacing: .07em; text-transform: uppercase; }
 .eyebrow { color: var(--player); margin: 0; }
 .hud { padding: 11px 15px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px 12px 0 0; color: var(--muted); flex-wrap: wrap; }

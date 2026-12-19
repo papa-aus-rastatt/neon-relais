@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Relais 3D im Browser spielen](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=duell-2)**
+**[Neon-Rebels 3D im Browser spielen](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.12)**
 
 Ein Browserspiel über die Erkundung eines Raumschiffs und die Übernahme feindlicher Droiden.
 
@@ -23,6 +23,10 @@ Die Kameratasten funktionieren auch per Touch. Auf Geräten mit Touch-Eingabe er
 Im Platinenkampf hast du 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Vergleiche die Leitungen: Der Dreifachabzweig speist drei Felder mit einem Impuls. Die Punkteskala an deiner Seite füllt sich in der Orientierung und leert sich im Duell. Zünde die angeschlossenen Kontakte auf deiner grün markierten Seite. Blindkontakte sind gesperrt und an kurzen Leiterenden mit Abschlusskante erkennbar. Kleine Pfeile auf den Leitungen markieren Spulen. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Normale Impulse laufen nach 15 Sekunden aus. Nach dem Feuerfenster wartet das Spiel, bis alle endlichen Ladungen erloschen sind. Die weiterhin versorgten, unumkämpften Felder entscheiden. Bestätige das Ergebnis mit einer Taste oder mit „Weiter“.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
+
+## Spielversion
+
+Erhöhe bei jeder Änderung am Spiel die sichtbare Versionsnummer um einen Schritt, zum Beispiel von `0.12` auf `0.13`. Verwende denselben Stand im Titel, in der kleinen Versionsanzeige, in den beiden `?v=`-Angaben der Spieldateien und im Spiellink dieses README. So kann der Browser die Dateien der jeweiligen Version laden.
 
 ## Referenzen
 
