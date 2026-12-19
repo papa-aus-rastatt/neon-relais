@@ -1095,10 +1095,12 @@ world.addEventListener('wheel', event => {
 
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
 window.addEventListener('keydown', event => {
-  if (state === 'duel' && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
-    if (duelTime(duel) < 0 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (state === 'duel') {
+    const horizontal = ['ArrowLeft', 'ArrowRight'].includes(event.key) ? event.key : event.code;
+    if (duelTime(duel) < 0 && ['ArrowLeft', 'ArrowRight'].includes(horizontal) &&
+        !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
-      chooseSide(duel, event.code === 'ArrowLeft' ? 'left' : 'right');
+      chooseSide(duel, horizontal === 'ArrowLeft' ? 'left' : 'right');
     }
     return;
   }
