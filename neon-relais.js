@@ -811,7 +811,7 @@ function tickDuel(now) {
   if (game.renderedPhase !== phase) {
     game.renderedPhase = phase;
     game.phase.textContent = phase;
-    game.status.textContent = preparing ? 'Vergleiche die Signalwege und wähle deine Seite.' : firing ?
+    game.status.textContent = preparing ? 'Wähle deine Seite mit ← oder → oder über die Schaltflächen.' : firing ?
       'Zünde grüne Kontakte. Umkehrer speisen die Gegenseite. × markiert umkämpfte Felder.' :
       'Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.';
     sides.forEach(side => game[side].choice.disabled = !preparing);
@@ -1095,6 +1095,13 @@ world.addEventListener('wheel', event => {
 
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
 window.addEventListener('keydown', event => {
+  if (state === 'duel' && (event.code === 'ArrowLeft' || event.code === 'ArrowRight')) {
+    if (duelTime(duel) < 0 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      chooseSide(duel, event.code === 'ArrowLeft' ? 'left' : 'right');
+    }
+    return;
+  }
   if (state === 'duel-result') {
     if (event.repeat || ['Shift','Control','Alt','Meta','Tab','CapsLock'].includes(event.key)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
