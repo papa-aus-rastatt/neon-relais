@@ -351,10 +351,14 @@ function makeSide(boosted, flip) {
   };
 }
 
+function expiresAt(port) {
+  if (port.fired === UNFIRED) return UNFIRED;
+  if (port.component === 'coil') return Infinity;
+  return port.fired + (port.component === 'damp' ? CHARGE_LIFE / 2 : CHARGE_LIFE);
+}
+
 function portPowered(port, time) {
-  const life = port.component === 'damp' ? CHARGE_LIFE / 2 : CHARGE_LIFE;
-  return port.fired <= time && port.fired !== UNFIRED &&
-    (port.component === 'coil' || time < port.fired + life);
+  return port.fired <= time && time < expiresAt(port);
 }
 
 function portOutput(side, row, time) {
@@ -378,6 +382,30 @@ function ownership(game, time) {
   });
 }
 
+function rememberFields(game, time) {
+  if (!game.fieldColors) {
+    game.fieldColors = Array(FIELD_COUNT).fill('neutral');
+    game.fieldTime = -ORIENTATION;
+  }
+  time = Math.max(time, game.fieldTime);
+  const moments = new Set([time]);
+  for (const side of sides) {
+    for (const port of game[side].ports) {
+      const expiration = expiresAt(port);
+      if (game.fieldTime < expiration && expiration < time) moments.add(expiration);
+    }
+  }
+  let fields;
+  for (const moment of [...moments].sort((a,b) => a - b)) {
+    fields = ownership(game, moment).map((field, row) => {
+      if (sides.includes(field)) game.fieldColors[row] = field;
+      return field === 'neutral' ? game.fieldColors[row] : field;
+    });
+  }
+  game.fieldTime = time;
+  return fields;
+}
+
 function pulse(side, row, time) {
   const port = side.ports[row];
   if (!port?.fields.length || !side.ammo || time < 0 || time >= FIRING_TIME || portPowered(port, time)) return false;
@@ -386,24 +414,38 @@ function pulse(side, row, time) {
   return true;
 }
 
+function fireContact(game, side, row, time) {
+  rememberFields(game, time);
+  if (!pulse(game[side], row, time)) return false;
+  rememberFields(game, time);
+  return true;
+}
+
+function moveContactSelection(game, direction) {
+  const ports = game[game.playerSide].ports;
+  for (let step = 1; step <= ports.length; step++) {
+    const row = (game.selectedRow + ports.length + direction * step) % ports.length;
+    if (ports[row].fields.length) {
+      game.selectedRow = row;
+      return;
+    }
+  }
+}
+
 function planEnemy(game, time) {
   const enemySide = opposite(game.playerSide);
   const team = game[enemySide];
   if (team.ammo <= 0 || time < game.nextShot) return;
-  const margin = () => ownership(game, time).reduce((score, field) =>
-    score + Number(field === enemySide) - Number(field === game.playerSide), 0);
+  const margin = () => ownership(game, time).reduce((score, field, row) => {
+    const owner = field === 'neutral' ? game.fieldColors[row] : field;
+    return score + Number(owner === enemySide) - Number(owner === game.playerSide);
+  }, 0);
   const current = margin();
-  const durable = team.ports.findIndex(port => port.component === 'coil' && !portPowered(port, time));
-  if (durable >= 0) {
-    pulse(team, durable, time);
-    game.nextShot = time + .65;
-    return;
-  }
   const skill = levelOf(game.target).level / 999;
   let bestRow = -1;
   let bestScore = 0;
   team.ports.forEach((port, row) => {
-    if (!port.fields.length || portPowered(port, time) || (port.component === 'damp' && time < FIRING_TIME - CHARGE_LIFE / 2)) return;
+    if (!port.fields.length || portPowered(port, time)) return;
     const mate = team.ports[port.mate];
     const needsMate = mate && !portPowered(mate, time);
     if (needsMate && (team.ammo < 2 || time > FIRING_TIME - 1)) return;
@@ -417,13 +459,13 @@ function planEnemy(game, time) {
     if (needsMate) mate.fired = matePrevious;
     if (gain <= 0) return;
 
-    const score = gain * (needsMate ? .39 : 1) + Math.random() * (.65 - .5 * skill);
+    const score = gain * (needsMate ? .39 : 1) + (port.component === 'coil' ? .35 : 0) + Math.random() * (.65 - .5 * skill);
     if (score > bestScore) {
       bestScore = score;
       bestRow = row;
     }
   });
-  if (bestRow >= 0) pulse(team, bestRow, time);
+  if (bestRow >= 0) fireContact(game, enemySide, bestRow, time);
   const timeLeft = FIRING_TIME - time;
   game.nextShot = time + clamp(timeLeft / (team.ammo + 1) * .79, .37, 4);
 }
@@ -502,6 +544,7 @@ function drawDroidBadge(canvas, type, facing) {
 function chooseSide(game, playerSide, now = performance.now()) {
   if (duel !== game || duelTime(game, now) >= 0) return;
   game.playerSide = playerSide;
+  game.selectedRow = game[playerSide].ports.findIndex(port => port.fields.length);
   for (const side of sides) {
     const team = game[side];
     const own = side === playerSide;
@@ -512,7 +555,7 @@ function chooseSide(game, playerSide, now = performance.now()) {
     team.role.textContent = own ? 'Du' : 'KI';
     drawDroidBadge(team.portrait, type, side === 'left' ? 1 : -1);
     team.choice.setAttribute('aria-pressed', String(own));
-    team.meter.classList.toggle('selected', own);
+    team.meter.classList.toggle('enemy-meter', !own);
     team.meter.setAttribute('aria-hidden', String(!own));
     team.buttons.forEach((button, row) => {
       button.className = 'port ' + sideClass(game, side);
@@ -592,8 +635,13 @@ function openDuel() {
     team.buttons = team.ports.map((port, row) => {
       const component = components[port.component];
       const control = document.createElement('button');
+      control.addEventListener('focus', () => {
+        if (duel === game && game.playerSide === side) game.selectedRow = row;
+      });
       control.addEventListener('click', () => {
-        if (duel === game && game.playerSide === side) pulse(team, row, duelTime(game));
+        if (duel !== game || game.playerSide !== side) return;
+        game.selectedRow = row;
+        fireContact(game, side, row, duelTime(game));
       });
       let symbol = component.symbol;
       if (port.fields.length === 3) symbol = '⑂×3';
@@ -764,15 +812,33 @@ function drawCircuit(game, fields, time) {
       }
 
       drawTrace(ctx, incomingColor, powered, [[startX, y(row)], [componentX, y(row)]]);
-      for (const field of port.fields) {
-        const bend = field === row ? 0 : 24;
-        drawTrace(ctx, active ? outputColor : restColor, active, [
-          [componentX, y(row)], [endX + sign * bend, y(field)], [endX, y(field)]
-        ]);
-      }
+      const wireColor = active ? outputColor : restColor;
       const markerColor = active ? color : '#a9b5b5';
+      const [first, second, third] = port.fields;
+      if (third !== undefined) {
+        const secondNodeX = componentX + (endX - componentX) * .49;
+        const secondNodeY = (y(second) + y(third)) / 2;
+        const bend = Math.min(20, Math.abs(endX - secondNodeX) * .4);
+        drawTrace(ctx, wireColor, active, [[componentX, y(row)], [endX, y(first)]]);
+        drawTrace(ctx, wireColor, active, [
+          [componentX, y(row)], [secondNodeX + sign * bend, secondNodeY], [secondNodeX, secondNodeY]
+        ]);
+        for (const field of [second, third]) {
+          drawTrace(ctx, wireColor, active, [
+            [secondNodeX, secondNodeY], [endX + sign * bend, y(field)], [endX, y(field)]
+          ]);
+        }
+        drawJunction(ctx, secondNodeX, secondNodeY, -sign, 2, markerColor);
+      } else {
+        for (const field of port.fields) {
+          const bend = field === row ? 0 : 24;
+          drawTrace(ctx, wireColor, active, [
+            [componentX, y(row)], [endX + sign * bend, y(field)], [endX, y(field)]
+          ]);
+        }
+      }
       if (port.component === 'split') {
-        drawJunction(ctx, componentX, y(row), -sign, port.fields.length, markerColor);
+        drawJunction(ctx, componentX, y(row), -sign, 2, markerColor);
       } else if (isConverter) {
         drawConverter(ctx, componentX, y(row), -sign, color, outputColor);
       } else if (port.component === 'coil') {
@@ -791,11 +857,13 @@ function drawCircuit(game, fields, time) {
   fields.forEach((field, row) => {
     ctx.fillStyle = palette[field];
     ctx.fillRect(middle - lamp * .65, y(row) - lamp / 2, lamp * 1.3, lamp);
-    ctx.fillStyle = field === 'neutral' ? '#deecec' : '#10232a';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(field === 'contested' ? '×' : row + 1, middle, y(row));
+    if (field === 'contested') {
+      ctx.fillStyle = '#10232a';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('×', middle, y(row));
+    }
   });
 }
 
@@ -805,6 +873,7 @@ function tickDuel(now) {
   const time = duelTime(game, now);
   const preparing = time < 0;
   const firing = !preparing && time < FIRING_TIME;
+  rememberFields(game, time);
   if (firing) planEnemy(game, time);
 
   const phase = preparing ? 'Orientierung' : firing ? 'Duell' : 'Entladen';
@@ -812,7 +881,7 @@ function tickDuel(now) {
     game.renderedPhase = phase;
     game.phase.textContent = phase;
     game.status.textContent = preparing ? 'Wähle deine Seite mit ← oder → oder über die Schaltflächen.' : firing ?
-      'Zünde grüne Kontakte. Umkehrer speisen die Gegenseite. × markiert umkämpfte Felder.' :
+      '↑ / ↓ Kontakt wählen · Leertaste feuern. × markiert umkämpfte Felder.' :
       'Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.';
     sides.forEach(side => game[side].choice.disabled = !preparing);
   }
@@ -831,10 +900,11 @@ function tickDuel(now) {
       const active = portPowered(port, time);
       if (active && port.component !== 'coil') chargeRemaining = true;
       button.classList.toggle('live', active);
+      button.classList.toggle('current-contact', firing && side === game.playerSide && row === game.selectedRow);
       button.disabled = !firing || side !== game.playerSide || !port.fields.length || !team.ammo || active;
     });
   }
-  const fields = ownership(game, time);
+  const fields = rememberFields(game, time);
   drawCircuit(game, fields, time);
   if (!preparing && !firing && !chargeRemaining) showDuelResult(game, fields);
 }
@@ -1096,11 +1166,20 @@ world.addEventListener('wheel', event => {
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
 window.addEventListener('keydown', event => {
   if (state === 'duel') {
-    const horizontal = ['ArrowLeft', 'ArrowRight'].includes(event.key) ? event.key : event.code;
-    if (duelTime(duel) < 0 && ['ArrowLeft', 'ArrowRight'].includes(horizontal) &&
-        !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const time = duelTime(duel);
+    const key = event.key === ' ' ? 'Space' : event.key?.startsWith('Arrow') ? event.key : event.code;
+    if (time < 0 && ['ArrowLeft', 'ArrowRight'].includes(key)) {
       event.preventDefault();
-      chooseSide(duel, horizontal === 'ArrowLeft' ? 'left' : 'right');
+      chooseSide(duel, key === 'ArrowLeft' ? 'left' : 'right');
+    } else if (time >= 0 && time < FIRING_TIME) {
+      if (key === 'ArrowUp' || key === 'ArrowDown') {
+        event.preventDefault();
+        moveContactSelection(duel, key === 'ArrowUp' ? -1 : 1);
+      } else if (key === 'Space') {
+        event.preventDefault();
+        if (!event.repeat) fireContact(duel, duel.playerSide, duel.selectedRow, time);
+      }
     }
     return;
   }

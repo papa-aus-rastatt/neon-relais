@@ -29,17 +29,17 @@ Die Platine ist vor Beginn vollständig sichtbar. Der Spieler kann die Leitungen
 
 ### Duell
 
-Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impulse abzufeuern. Jeder Schuss verbraucht eine Ladung. Zeige die verbleibenden Ladungen als einzelne Schussmarker an den Außenrändern. Der Vorrat steigt mit dem Level des eigenen Chassis beim Spieler beziehungsweise des Zieldroiden bei der KI.
+Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impulse abzufeuern. Der Spieler wählt mit ↑ und ↓ einen angeschlossenen Kontakt und feuert mit der Leertaste. Klick und Touch feuern direkt. Jeder Schuss verbraucht eine Ladung. Zeige die verbleibenden Ladungen als einzelne Schussmarker an den Außenrändern. Der Vorrat steigt mit dem Level des eigenen Chassis beim Spieler beziehungsweise des Zieldroiden bei der KI.
 
 - **Normaler Impuls:** Hält 15 Sekunden ab Abschuss. Danach erlöschen der Kontakt und das Signal auf der Leitung.
 - **Drossel:** Halbiert die Dauer eines normalen Impulses auf 7,5 Sekunden. Der Dauerausgang einer aktivierten Spule bleibt bestehen.
 - **Spule:** Ein kleiner Pfeil in Signalrichtung kennzeichnet sie auf der Leiterbahn. Sie liefert nach der ersten Aktivierung ununterbrochen Strom bis zum Rundenende, auch wenn ihre Einspeisung wegfällt.
-- **Teiler:** Eine Leiterbahn verzweigt sich sichtbar in zwei oder drei Ausgänge, die derselbe Impuls speist.
+- **Teiler:** Ein Teiler verzweigt eine Leitung in zwei Ausgänge. Beim Dreifachabzweig führt einer der Ausgänge zu einem zweiten Zweifachteiler. Derselbe Impuls speist dadurch drei Felder.
 - **Verbinder:** Zwei Leiterbahnen laufen sichtbar zusammen. Der gemeinsame Ausgang wird nur versorgt, solange beide Eingänge gleichzeitig Strom führen.
 - **Blindkontakt:** Die Leiterbahn endet kurz nach dem Kontakt an einer sichtbaren Abschlusskante. Der Kontakt bleibt gesperrt und verbraucht keinen Impuls.
 - **Umkehrer (Converter):** Ein zweifarbiges Zeichen markiert den Farbwechsel direkt auf der Leitung. Ein darüber gespeistes Feld zählt für die Gegenseite, solange es von keiner Leitung der anderen Signalfarbe versorgt wird.
 
-Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Ein Feld zählt nur, solange es Strom erhält. Fällt die letzte Versorgung weg, verfällt der Punkt. Nach dem 20-Sekunden-Feuerfenster können beide Seiten keine weiteren Impulse abfeuern. Warte, bis alle normalen und gedrosselten Ladungen erloschen sind. Spulen bleiben aktiv und verhindern die Schlusswertung nicht. Erst dann entscheidet die Mehrheit der versorgten, unumkämpften Felder. Zeige „Übernommen“ bei einem Sieg und „Abgewehrt“ bei einer Niederlage oder einem Gleichstand. Die Ergebnisplatine bleibt bis zur Bestätigung per Tastendruck oder „Weiter“ geöffnet. Erst anschließend wird die Übernahme oder Niederlage auf dem Deck angewendet.
+Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Die Kontrollfelder in der Mitte haben keine sichtbaren Nummern. Ein Feld behält seine letzte eindeutige Seitenfarbe, wenn die Versorgung erlischt. Aktuell umkämpfte Felder sind mit × markiert. Nach dem 20-Sekunden-Feuerfenster können beide Seiten keine weiteren Impulse abfeuern. Warte, bis alle normalen und gedrosselten Ladungen erloschen sind. Spulen bleiben aktiv und verhindern die Schlusswertung nicht. Erst dann entscheidet die Mehrheit der Felder mit eindeutiger Seitenfarbe. Zeige „Übernommen“ bei einem Sieg und „Abgewehrt“ bei einer Niederlage oder einem Gleichstand. Die Ergebnisplatine bleibt bis zur Bestätigung per Tastendruck oder „Weiter“ geöffnet. Erst anschließend wird die Übernahme oder Niederlage auf dem Deck angewendet.
 
 ### Detailregeln aus dem Vergleich mit FreedroidClassic
 

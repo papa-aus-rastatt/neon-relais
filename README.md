@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels 3D im Browser spielen](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.12)**
+**[Neon-Rebels 3D im Browser spielen](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.13)**
 
 Ein Browserspiel über die Erkundung eines Raumschiffs und die Übernahme feindlicher Droiden.
 
@@ -20,7 +20,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 
 Die Kameratasten funktionieren auch per Touch. Auf Geräten mit Touch-Eingabe erscheinen Tasten für Bewegung und Aktionen.
 
-Im Platinenkampf hast du 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Vergleiche die Leitungen: Der Dreifachabzweig speist drei Felder mit einem Impuls. Die Punkteskala an deiner Seite füllt sich in der Orientierung und leert sich im Duell. Zünde die angeschlossenen Kontakte auf deiner grün markierten Seite. Blindkontakte sind gesperrt und an kurzen Leiterenden mit Abschlusskante erkennbar. Kleine Pfeile auf den Leitungen markieren Spulen. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Normale Impulse laufen nach 15 Sekunden aus. Nach dem Feuerfenster wartet das Spiel, bis alle endlichen Ladungen erloschen sind. Die weiterhin versorgten, unumkämpften Felder entscheiden. Bestätige das Ergebnis mit einer Taste oder mit „Weiter“.
+Im Platinenkampf hast du 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Vergleiche die Leitungen: Beim Dreifachabzweig führt ein Ausgang des ersten Zweifachteilers zu einem zweiten Zweifachteiler. Die Punkteskalen an beiden Seiten füllen sich in der Orientierung und leeren sich im Duell. Wähle mit ↑ und ↓ einen Kontakt auf deiner grün markierten Seite und feuere mit der Leertaste. Klick und Touch feuern direkt. Blindkontakte sind gesperrt und an kurzen Leiterenden mit Abschlusskante erkennbar. Kleine Pfeile auf den Leitungen markieren Spulen. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Normale Impulse laufen nach 15 Sekunden aus. Nach dem Feuerfenster wartet das Spiel, bis alle endlichen Ladungen erloschen sind. Ein Feld behält seine letzte eindeutige Farbe, auch wenn seine Leitung erlischt. Bei der Wertung zählen alle Felder mit einer Seitenfarbe. Umkämpfte Felder zählen für keine Seite. Bestätige das Ergebnis mit einer Taste oder mit „Weiter“.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
