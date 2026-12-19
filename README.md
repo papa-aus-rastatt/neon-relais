@@ -20,7 +20,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 
 Die Kameratasten funktionieren auch per Touch. Auf Geräten mit Touch-Eingabe erscheinen Tasten für Bewegung und Aktionen.
 
-Beim Platinenkampf zeigen die Marker am Rand den Schussvorrat. Wähle nach der Orientierung links einen Kontakt. Die Mehrheit der versorgten, unumkämpften Felder bei Ablauf der Zeit entscheidet.
+Im Platinenkampf hast du 15 Sekunden zur Seitenwahl. Vergleiche die Leitungen: Der Dreifachabzweig speist drei Felder mit einem Impuls. Die Punkteskala an deiner Seite füllt sich in der Orientierung und leert sich im Duell. Zünde die Kontakte auf deiner grün markierten Seite. Die Marker am Rand zeigen den Schussvorrat. Ein Umkehrer speist die Gegenseite. Die Mehrheit der versorgten, unumkämpften Felder entscheidet.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
