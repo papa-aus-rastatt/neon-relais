@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neon-Rebels · Vers. 0.14</title>
-<link rel="stylesheet" href="neon-relais.css?v=0.14">
-<script defer src="neon-relais.js?v=0.14"></script>
+<title>Neon-Rebels · Vers. 0.21</title>
+<link rel="stylesheet" href="neon-relais.css?v=0.21">
+<script defer src="neon-droids.js?v=0.21"></script>
+<script defer src="neon-relais.js?v=0.21"></script>
 </head>
 <body>
 <main>
   <header>
-    <div><p class="eyebrow">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.14</small></h1></div>
+    <div><p id="ship-label" class="eyebrow">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.21</small></h1></div>
     <button id="pause">Pause</button>
   </header>
   <section class="hud" aria-label="Spielstatus">
@@ -22,6 +23,7 @@
   <div class="viewport">
     <canvas id="world" aria-label="3D-Ansicht des Raumschiffs"></canvas>
     <div class="room" id="room"></div>
+    <div class="droid-tooltip" id="droid-tooltip" role="tooltip" hidden></div>
     <div class="context" id="context" hidden></div>
     <div class="camera" aria-label="Kamera">
       <button data-camera="left" aria-label="Kamera nach links drehen">↶</button>
@@ -34,16 +36,16 @@
   </div>
   <div class="touch">
     <div class="pad" aria-label="Bewegen">
-      <button class="up" data-key="ArrowUp" aria-label="Hoch">↑</button>
-      <button class="left" data-key="ArrowLeft" aria-label="Links">←</button>
-      <button data-key="ArrowDown" aria-label="Runter">↓</button>
-      <button data-key="ArrowRight" aria-label="Rechts">→</button>
+      <button class="up" data-key="KeyW" aria-label="Hoch">↑</button>
+      <button class="left" data-key="KeyA" aria-label="Links">←</button>
+      <button data-key="KeyS" aria-label="Runter">↓</button>
+      <button data-key="KeyD" aria-label="Rechts">→</button>
     </div>
     <div class="actions">
-      <button data-key="Space">Feuer</button><button data-action="transfer">Übernahme</button><button data-action="lift">Fahrstuhl</button>
+      <button data-key="Space">Feuer</button><button data-action="event">Ereignis</button>
     </div>
   </div>
-  <div class="controls"><span><kbd>WASD</kbd> / <kbd>Pfeile</kbd> Bewegen</span><span><kbd>Leertaste</kbd> Feuer</span><span><kbd>E</kbd> Platine</span><span><kbd>F</kbd> Fahrstuhl</span><span>Ziehen und Scrollen für die Kamera</span></div>
+  <div class="controls"><span><kbd>WASD</kbd> Fahren</span><span><kbd>Leertaste</kbd> Schießen</span><span><kbd>E</kbd> Ereignis</span><span>Ziehen und Scrollen für die Kamera</span></div>
   <p id="notice" role="status"></p>
 </main>
 <dialog id="modal" aria-labelledby="modal-title"></dialog>

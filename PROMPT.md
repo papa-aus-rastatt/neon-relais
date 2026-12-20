@@ -6,30 +6,35 @@ Entwickle den bestehenden Browserprototyp als eigenständiges Spiel weiter. Para
 
 Der Spieler beginnt als schwacher Servicedroide. Er erkundet das Raumschiff und schaltet feindliche Droiden aus oder übernimmt sie im Platinenkampf. Nach erfolgreicher Übernahme steuert er das neue Chassis mit dessen Tempo, Panzerung, Feuerkraft und Schussvorrat. Ein Deck ist gesichert, sobald dort kein feindlicher Droide mehr aktiv ist. Der Spieler gewinnt, wenn alle Decks gesichert sind. Die Schiffsübersicht zeigt den Status jedes Decks.
 
+Auf dem Deck fährt der Spieler mit WASD und schießt mit der Leertaste. E löst das nächstgelegene angezeigte Ereignis aus. Dazu gehören Bordcomputer, Fahrstuhl, Übernahme sowie Aufladen auf dem Startdeck. Ein Miner-Chassis kann per E eine Ladung legen, wenn kein näherer Kontakt verfügbar ist. Ein Helfer-Chassis kann per E an einem Wrack eine Reparatur starten.
+
 ## Raumschiff und Kamera
 
 - Baue jedes Deck als begehbare Low-Poly-3D-Umgebung aus Polygonmodellen mit sichtbaren Facetten, flacher Schattierung und dezenter Beleuchtung. Verwende für die Spielwelt und ihre Objekte keine Vektorgrafiken.
 - Jedes Deck hat eigene Räume, Verbindungsgänge und Türen. Räume sind an ihrer Einrichtung erkennbar.
-- Jeder betretbare Raum hat mindestens einen Fahrstuhl. Die Fahrstuhlübersicht zeigt das aktuelle Deck und die erreichbaren Decks.
+- Die USF Vigilant und die USF Meridian sind separat spielbare Schiffe mit eigenen Decks, Grundrissen und Fahrstuhlschächten. Das Seitenprofil zeigt die Decks als graue Kästen und die Schächte als senkrechte Röhren mit markierten Haltestellen. Jede Plattform gehört zu einem Schacht, über den nur dessen eingeschaltete Halte direkt erreichbar sind. Am Bordcomputer lassen sich die Halte des aktuellen Decks einzeln deaktivieren und wieder aktivieren. Ein ausgeschalteter Halt ist ausgegraut und kann nicht angefahren oder benutzt werden. Der Schacht kann das Deck weiterhin passieren. Alle Decks sind bei Bedarf über Umsteigedecks erreichbar.
+- Der Bordcomputer im ersten Raum jedes Decks zeigt das Schiffsprofil mit Schachtverbindungen, den aktuellen Deckplan mit Positionen, eine Droidenbibliothek und die Einsatzstatistik. Die Bibliothek zeigt pro noch aktivem Feinddroidentyp auf dem aktuellen Deck ein Bild. Gehe mit ← und → oder den Pfeilschaltflächen zum nächsten oder vorherigen Bild.
 - Die Kamera folgt dem Droiden. Der Spieler kann sie frei drehen, neigen und zoomen. Die Einstellung bleibt beim Deckwechsel erhalten. Die Kamera ändert weder die Ausrichtung des Droiden noch die Sicht der Gegner.
 
 ## Droiden, Sicht und Angriff
 
-Droiden haben ein ganzzahliges Level von 1 bis 999. Gegner drehen sich mit begrenzter Geschwindigkeit. Eine Kehrtwende braucht sichtbar Zeit. Drehgeschwindigkeit sowie Fahren und Feuern während der Drehung können vom Level abhängen.
+Droiden haben ein Level von 1 bis 999. Ihr Modell bestimmt Waffenstärke, Schildstärke, Tempo, Wendigkeit und Intelligenz. Besonders schwere Waffen können ein schwächeres Chassis sofort ausschalten. Besonders starke Schilde reduzieren eingehenden Schaden um 90 Prozent. Schnellere Modelle wenden langsamer. Die Droidenbibliothek zeigt diese Werte und erklärt die Sonderfähigkeiten je Modell.
 
-Ein Gegner wechselt nur in den Angriffsmodus, wenn sich der Spieler in seinem Sichtfeld befindet und eine freie Sichtlinie besteht. Wände und geschlossene Türen blockieren die Sicht. Bei verlorenem Sichtkontakt endet der Angriffsmodus. Der Spieler kann auch einen Level-999-Droiden von hinten überraschen.
+Ein Gegner wechselt nur bei Sichtkontakt in den Angriffsmodus. Wände, Einbauten und geschlossene Türen blockieren den 90°-Sichtkegel. Der Kegel ist dezent transparent, beim Angriff rot. Nach Sichtverlust sucht der Gegner zunächst an der letzten bekannten Position. Höhere Level suchen länger. Ab Level 500 können Gegner einen beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte verfolgen.
+
+Ein Modell kann Sonderfähigkeiten haben, ab Level 600 bis zu zwei und ab Level 900 bis zu drei. Hunter patrouillieren durch alle Räume. Tarner verschwinden im Stillstand und werden aus der Nähe, bei Bewegung, Feuer oder Treffern wieder sichtbar. Techniker können deaktivierte Halte einschalten und Ladestationen nutzen. Miner können insgesamt drei spielinterne Annäherungsladungen legen. Helfer können bei einem Wrack in 30 Sekunden einen Droiden reparieren. Beim Überfahren eines Droiden zeigt ein Tooltip seinen Namen und sein Level als Stärke.
 
 ## Platinenkampf
 
-Der Spieler startet die Übernahme aus kurzer Distanz. Er ist immer links, die KI immer rechts. Die Leitungen beider Seiten führen ohne Kreuzungen zu gemeinsamen Kontrollfeldern. Zeige die Platine frontal und mache aktive Signalwege, Bauteile, Schussmarker und die Zugehörigkeit der Felder gut ablesbar.
+Der Spieler startet die Übernahme aus kurzer Distanz. Die Leitungen beider Seiten führen ohne Kreuzungen zu gemeinsamen Kontrollfeldern. Zeige die Platine frontal und mache Signalwege, Bauteile, Schusszahlen und die Zugehörigkeit der Felder gut ablesbar. Zwei senkrechte Punkteskalen flankieren die vollständig sichtbare Reihe der mittleren Kontrollfelder.
 
 ### Orientierung
 
-Die Platine ist vor Beginn vollständig sichtbar. Der Spieler kann die Leitungen studieren. Es fließt kein Strom und die KI wartet. Der Countdown beträgt 15 Sekunden minus Gegnerlevel geteilt durch 100. Bei Level 1 sind das 14,99 Sekunden, bei Level 999 sind es 5,01 Sekunden. Danach startet das Duell automatisch.
+Die Platine wird vor jedem Duell aus neu angeordneten kreuzungsfreien Anschlussblöcken aufgebaut. Eine Seite hat den Dreifachabzweig und eine zusätzliche Spule. Der Spieler hat 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Die KI erhält die andere Seite. In der Orientierung füllen sich die Punkteskalen, im Duell leeren sie sich. Danach können beide Seiten nur noch auf das Erlöschen der endlichen Ladungen warten.
 
 ### Duell
 
-Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impulse abzufeuern. Der Spieler wählt mit ↑ und ↓ einen angeschlossenen Kontakt und feuert mit der Leertaste. Klick und Touch feuern direkt. Jeder Schuss verbraucht eine Ladung. Zeige die verbleibenden Ladungen als einzelne Schussmarker an den Außenrändern. Der Vorrat steigt mit dem Level des eigenen Chassis beim Spieler beziehungsweise des Zieldroiden bei der KI.
+Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impulse abzufeuern. Der Spieler wählt mit ↑ und ↓ einen angeschlossenen Kontakt und feuert mit der Leertaste. Klick und Touch feuern direkt. Jeder Schuss verbraucht eine Ladung. Zeige oben bei jedem Droiden die verbleibenden Schüsse als Zahl. Der Vorrat steigt mit dem Level des eigenen Chassis beim Spieler beziehungsweise des Zieldroiden bei der KI.
 
 - **Normaler Impuls:** Hält 15 Sekunden ab Abschuss. Danach erlöschen der Kontakt und das Signal auf der Leitung.
 - **Drossel:** Halbiert die Dauer eines normalen Impulses auf 7,5 Sekunden. Der Dauerausgang einer aktivierten Spule bleibt bestehen.
@@ -39,7 +44,7 @@ Beide Seiten haben 20 Sekunden, um gleichzeitig Kontakte auszuwählen und Impuls
 - **Blindkontakt:** Die Leiterbahn endet kurz nach dem Kontakt an einer sichtbaren Abschlusskante. Der Kontakt bleibt gesperrt und verbraucht keinen Impuls.
 - **Umkehrer (Converter):** Ein zweifarbiges Zeichen markiert den Farbwechsel direkt auf der Leitung. Ein darüber gespeistes Feld zählt für die Gegenseite, solange es von keiner Leitung der anderen Signalfarbe versorgt wird.
 
-Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Die Kontrollfelder in der Mitte haben keine sichtbaren Nummern. Ein Feld behält seine letzte eindeutige Seitenfarbe, wenn die Versorgung erlischt. Aktuell umkämpfte Felder sind mit × markiert. Nach dem 20-Sekunden-Feuerfenster können beide Seiten keine weiteren Impulse abfeuern. Warte, bis alle normalen und gedrosselten Ladungen erloschen sind. Spulen bleiben aktiv und verhindern die Schlusswertung nicht. Erst dann entscheidet die Mehrheit der Felder mit eindeutiger Seitenfarbe. Zeige „Übernommen“ bei einem Sieg und „Abgewehrt“ bei einer Niederlage oder einem Gleichstand. Die Ergebnisplatine bleibt bis zur Bestätigung per Tastendruck oder „Weiter“ geöffnet. Erst anschließend wird die Übernahme oder Niederlage auf dem Deck angewendet.
+Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signalfarbe. Die Kontakte und die Kontrollfelder haben keine sichtbaren Nummern. Ein Feld behält seine letzte eindeutige Seitenfarbe, wenn die Versorgung erlischt. Speisen beide Seiten dasselbe Feld, zeigt es beide Farben nebeneinander. Sobald nur noch eine Seite Strom liefert, übernimmt ihre Farbe das ganze Feld. Nach dem 20-Sekunden-Feuerfenster können beide Seiten keine weiteren Impulse abfeuern. Warte, bis alle normalen und gedrosselten Ladungen erloschen sind. Spulen bleiben aktiv und verhindern die Schlusswertung nicht. Erst dann entscheidet die Mehrheit der Felder mit eindeutiger Seitenfarbe. Zeige „Übernommen“ bei einem Sieg und „Abgewehrt“ bei einer Niederlage oder einem Gleichstand. Die Ergebnisplatine bleibt bis zur Bestätigung per Tastendruck oder „Weiter“ geöffnet. Erst anschließend wird die Übernahme oder Niederlage auf dem Deck angewendet.
 
 ### Detailregeln aus dem Vergleich mit FreedroidClassic
 
@@ -47,4 +52,4 @@ Aktive Kontakte und versorgte Kontrollfelder leuchten in der zugehörigen Signal
 - **Konkurrierende Signale:** Ein von beiden Seiten gespeistes Feld ist sichtbar umkämpft und zählt für keine Seite. Sobald nur noch eine Seite Strom liefert, zählt es wieder für diese Seite.
 - **Niederlage:** Der Spieler verliert sein Wirtschassis und fällt auf den Servicedroiden zurück. Scheitert er bereits als Servicedroide, endet der Einsatz. Der Zieldroide bleibt aktiv.
 
-Wachposten höherer Level drehen schneller. Während einer größeren Richtungsänderung drosseln sie die Fahrt bis zum Stillstand. Sie feuern erst, wenn sie den Spieler sehen und weitgehend auf ihn ausgerichtet sind.
+Die Wendigkeit richtet sich nach dem Modell. Während einer größeren Richtungsänderung drosseln Wachposten die Fahrt bis zum Stillstand. Sie feuern erst, wenn sie den Spieler sehen und weitgehend auf ihn ausgerichtet sind.

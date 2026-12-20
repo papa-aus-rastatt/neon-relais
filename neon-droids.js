@@ -1,0 +1,340 @@
+'use strict';
+
+const abilityLabels = {
+  hunter: ['Hunter', 'Patrouilliert durch alle Räume des Decks.'],
+  cloak: ['Tarner', 'Wird im Stillstand unsichtbar, bis er sich bewegt, feuert, getroffen wird oder du ihm sehr nahe kommst.'],
+  technician: ['Techniker', 'Kann ausgeschaltete Fahrstuhlhalte am Bordcomputer reaktivieren und Ladestationen nutzen.'],
+  miner: ['Miner', 'Kann insgesamt bis zu drei Annäherungsladungen legen.'],
+  helper: ['Helfer', 'Kann einen Droiden am Wrack nach 30 Sekunden wieder instand setzen.']
+};
+
+const levels = [
+  {level:1, name:'Funke', hp:82, shield:0, speed:5.4, damage:21, reload:.36, color:'#71edca', abilities:[]},
+  {level:145, name:'Späher', hp:92, shield:.10, speed:6.3, damage:24, reload:.34, color:'#d9ac68', abilities:['cloak']},
+  {level:368, name:'Wächter', hp:116, shield:.25, speed:4.9, damage:47, reload:.53, color:'#ff9878', abilities:['miner']},
+  {level:640, name:'Bastion', hp:145, shield:.90, speed:4.2, damage:76, reload:.86, color:'#c4a0f4', abilities:['technician','helper']},
+  {level:999, name:'Kommando', hp:172, shield:.45, speed:5.8, damage:180, reload:1.55, color:'#ff789f', abilities:['hunter','cloak','miner']}
+].map(model => ({
+  ...model,
+  intelligence: Math.max(1, Math.round(model.level / 10)),
+  searchTime: 3 + model.level / 45,
+  turnRate: 6.05 - model.speed * .68
+}));
+
+const REPAIR_TIME = 30;
+const MINE_LIMIT = 3;
+let missionTime = 0;
+const staticNavigation = new WeakMap();
+
+function hasAbility(body, ability) {
+  return levelOf(body).abilities.includes(ability);
+}
+
+function resetDroidBehavior(body) {
+  Object.assign(body, {
+    lastKnown:null, searchUntil:0, route:null, transit:null, stillTime:0, cloaked:false,
+    revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null
+  });
+  return body;
+}
+
+function revealDroid(body) {
+  body.cloaked = false;
+  body.stillTime = 0;
+  body.revealedUntil = missionTime + .85;
+}
+
+function updateCloak(body, moved, dt) {
+  if (!hasAbility(body,'cloak')) return;
+  body.stillTime = moved ? 0 : body.stillTime + dt;
+  body.cloaked = body.stillTime >= .7 && missionTime >= body.revealedUntil && !body.repair;
+}
+
+function canSeeDroid(observer, body) {
+  return !body.cloaked || distance(observer,body) < 1.65;
+}
+
+function damageDroid(body, amount) {
+  if (body.hp <= 0) return;
+  body.hp = Math.max(0,body.hp - amount * (1 - levelOf(body).shield));
+  revealDroid(body);
+  if (body.hp > 0) return;
+  cancelRepair(body);
+  if (body === player) finish(false);
+  else removeFoe(body);
+}
+
+function canLayMine(body) {
+  return hasAbility(body,'miner') && body.minesPlaced < MINE_LIMIT &&
+    body.mineReadyAt <= missionTime && !activeDeck().mines.some(mine => distance(body,mine) < 1.5);
+}
+
+function layMine(body, friendly) {
+  if (!canLayMine(body)) return false;
+  body.minesPlaced++;
+  body.mineReadyAt = missionTime + 4;
+  activeDeck().mines.push({x:body.x,z:body.z, friendly, armAt:missionTime + .8});
+  revealDroid(body);
+  return true;
+}
+
+function tickMines() {
+  const deck = activeDeck();
+  deck.blasts = deck.blasts.filter(blast => blast.until > missionTime);
+  for (let index = deck.mines.length - 1; index >= 0; index--) {
+    const mine = deck.mines[index];
+    if (missionTime < mine.armAt) continue;
+    const opponents = mine.friendly ? [...foes()] : [player];
+    if (!opponents.some(body => distance(body,mine) < .85)) continue;
+    deck.mines.splice(index,1);
+    deck.blasts.push({...mine,until:missionTime+.32});
+    for (const body of opponents) {
+      if (distance(body,mine) < 1.8 && visible(mine,body)) damageDroid(body,72);
+      if (state !== 'play') return;
+    }
+  }
+}
+
+function cancelRepair(body) {
+  if (!body.repair) return;
+  body.repair.wreck.repairer = null;
+  body.repair = null;
+}
+
+function beginRepair(body, wreck) {
+  if (!hasAbility(body,'helper') || wreck.repairer || distance(body,wreck) >= 1.6) return false;
+  cancelRepair(body);
+  body.repair = {wreck, readyAt:missionTime + REPAIR_TIME};
+  wreck.repairer = body;
+  revealDroid(body);
+  return true;
+}
+
+function tickRepair(body, interrupted) {
+  const job = body.repair;
+  if (!job) return false;
+  if (interrupted || distance(body,job.wreck) >= 1.6 || !activeDeck().wrecks.includes(job.wreck)) {
+    cancelRepair(body);
+    return false;
+  }
+  if (missionTime < job.readyAt) return true;
+  const {wreck} = job;
+  const revived = wreck.body;
+  cancelRepair(body);
+  activeDeck().wrecks.splice(activeDeck().wrecks.indexOf(wreck),1);
+  resetDroidBehavior(revived);
+  Object.assign(revived,{x:wreck.x,z:wreck.z,hp:levelOf(revived).hp,cooldown:1.2,attacking:false});
+  foes().push(revived);
+  if (body === player) notice(levelOf(revived).name + ' wieder instand gesetzt.');
+  return false;
+}
+
+function nearestWreck(body) {
+  let nearest = null, gap = Infinity;
+  for (const wreck of activeDeck().wrecks) {
+    const range = distance(body,wreck);
+    if (!wreck.repairer && range < gap) {
+      nearest = wreck;
+      gap = range;
+    }
+  }
+  return nearest;
+}
+
+function navigationFor(deck) {
+  if (staticNavigation.has(deck)) return staticNavigation.get(deck);
+  const columns = 25, rows = 21;
+  const obstacles = [...deck.walls, ...deck.furniture];
+  const free = (x,z) => !obstacles.some(rect =>
+    Math.abs(x-rect.x) < rect.w/2+.34 && Math.abs(z-rect.z) < rect.d/2+.34);
+  const nodes = Array.from({length:columns*rows}, (_,index) => {
+    const x = index % columns - 12;
+    const z = Math.floor(index / columns) - 10;
+    return {x,z,open:free(x,z)};
+  });
+  const result = {nodes, columns, rows, free};
+  staticNavigation.set(deck,result);
+  return result;
+}
+
+function clearDroidWalk(from, to, free) {
+  const steps = Math.max(1,Math.ceil(distance(from,to)/.35));
+  for (let step = 1; step <= steps; step++) {
+    const t = step / steps;
+    if (!free(from.x+(to.x-from.x)*t,from.z+(to.z-from.z)*t)) return false;
+  }
+  return true;
+}
+
+function droidRoute(from, to, deck) {
+  const {nodes,columns,rows,free} = navigationFor(deck);
+  if (clearDroidWalk(from,to,free)) return [to];
+
+  function nearestNode(point, mustConnect) {
+    let candidate = -1, best = Infinity;
+    nodes.forEach((node,index) => {
+      if (!node.open) return;
+      const gap = distance(node,point);
+      if (gap < best && (!mustConnect || clearDroidWalk(point,node,free))) {
+        candidate = index;
+        best = gap;
+      }
+    });
+    return candidate;
+  }
+
+  const start = nearestNode(from,true);
+  const goal = nearestNode(to,false);
+  if (start < 0 || goal < 0) return [];
+  const previous = new Int16Array(nodes.length).fill(-1);
+  const queue = [start];
+  previous[start] = start;
+  for (let head = 0; head < queue.length && previous[goal] < 0; head++) {
+    const index = queue[head];
+    const column = index % columns, row = Math.floor(index/columns);
+    const neighbors = [
+      column > 0 ? index-1 : -1,
+      column+1 < columns ? index+1 : -1,
+      row > 0 ? index-columns : -1,
+      row+1 < rows ? index+columns : -1
+    ];
+    for (const next of neighbors) {
+      if (next < 0 || previous[next] >= 0 || !nodes[next].open || !clearDroidWalk(nodes[index],nodes[next],free)) continue;
+      previous[next] = index;
+      queue.push(next);
+    }
+  }
+  if (previous[goal] < 0) return [];
+  const route = [nodes[goal]];
+  for (let at = goal; at !== start;) {
+    at = previous[at];
+    route.push(nodes[at]);
+  }
+  route.reverse();
+  if (clearDroidWalk(nodes[goal],to,free)) route.push(to);
+  return route;
+}
+
+function steerTo(foe, goal, dt, pace, stopAt = .28) {
+  const model = levelOf(foe);
+  const navigation = navigationFor(activeDeck());
+  let waypoint = goal;
+  if (!clearDroidWalk(foe,goal,navigation.free)) {
+    if (!foe.route || missionTime >= foe.route.until || distance(foe.route.goal,goal) > 1.3) {
+      foe.route = {goal:{x:goal.x,z:goal.z}, until:missionTime+.85, path:droidRoute(foe,goal,activeDeck())};
+    }
+    const route = foe.route.path;
+    while (route.length && distance(foe,route[0]) < .29) route.shift();
+    waypoint = route[0];
+    if (!waypoint) return;
+  } else {
+    foe.route = null;
+  }
+  if (distance(foe,waypoint) < .03) return;
+  const error = turn(foe,aimAt(foe,waypoint),model.turnRate * dt);
+  if (error < .52 && distance(foe,goal) > stopAt) {
+    const stride = Math.min(model.speed*pace*dt,distance(foe,waypoint));
+    move(foe,Math.sin(foe.heading)*stride,Math.cos(foe.heading)*stride);
+  }
+}
+
+function nextPatrolGoal(foe) {
+  const [x,z] = centers[foe.patrolRoom];
+  const corners = [[2.3,-1.7],[2.3,1.7],[-2.3,1.7],[-2.3,-1.7]];
+  const [dx,dz] = corners[foe.waypoint];
+  const goal = {x:x+dx,z:z+dz};
+  if (distance(foe,goal) < .45) {
+    foe.waypoint = (foe.waypoint+1)%corners.length;
+    if (!foe.waypoint && hasAbility(foe,'hunter')) foe.patrolRoom = (foe.patrolRoom+1)%centers.length;
+    if (hasAbility(foe,'cloak')) foe.patrolPause = missionTime + 1.45;
+  }
+  return goal;
+}
+
+function useDroidDevices(foe, dt) {
+  if (!hasAbility(foe,'technician')) return false;
+  const station = chargerOnDeck();
+  const model = levelOf(foe);
+  if (station && foe.hp < model.hp*.45) {
+    if (distance(foe,station) < 1.6) foe.hp = model.hp;
+    else steerTo(foe,station,dt,.52,1.4);
+    return true;
+  }
+  const offline = shaftsAt(deckIndex).find(shaft => !stopEnabled(shaft,deckIndex));
+  if (!offline) return false;
+  const access = {x:terminal.x+1,z:terminal.z};
+  if (distance(foe,terminal) < 1.6) setCurrentStop(offline,true);
+  else steerTo(foe,access,dt,.52);
+  return true;
+}
+
+function tickDroids(dt) {
+  for (const foe of [...foes()]) {
+    const model = levelOf(foe);
+    const before = {x:foe.x,z:foe.z};
+    foe.cooldown -= dt;
+    foe.attacking = seesPlayer(foe);
+    if (foe.attacking) {
+      foe.transit = null;
+      foe.lastKnown = {x:player.x,z:player.z};
+      foe.searchUntil = missionTime + model.searchTime;
+    }
+    if (!tickRepair(foe,foe.attacking)) {
+      if (foe.attacking) {
+        steerTo(foe,player,dt,.61,2.4);
+        const heading = aimAt(foe,player);
+        if (Math.abs(angleDelta(foe.heading,heading)) < .15 && seesPlayer(foe)) fire(foe,heading,false);
+        const range = distance(foe,player);
+        if (range > 2.8 && range < 6.0) layMine(foe,false);
+      } else if (foe.lastKnown && missionTime < foe.searchUntil) {
+        if (distance(foe,foe.lastKnown) > .45) steerTo(foe,foe.lastKnown,dt,.58);
+        else if (hasAbility(foe,'hunter')) steerTo(foe,nextPatrolGoal(foe),dt,.54);
+        else turn(foe,foe.heading+1,model.turnRate * dt*.65);
+      } else if (!useDroidDevices(foe,dt)) {
+        const wreck = hasAbility(foe,'helper') ? nearestWreck(foe) : null;
+        if (wreck) {
+          if (!beginRepair(foe,wreck)) steerTo(foe,wreck,dt,.49,1.3);
+        } else if (missionTime >= foe.patrolPause) {
+          steerTo(foe,nextPatrolGoal(foe),dt,hasAbility(foe,'hunter') ? .56 : .39);
+        }
+      }
+    }
+    updateCloak(foe,distance(before,foe) > .001,dt);
+  }
+}
+
+function followLift(shaft, destination) {
+  for (const foe of foes()) {
+    if (levelOf(foe).level < 500) continue;
+    const aware = seesPlayer(foe) || (foe.lastKnown && missionTime < foe.searchUntil &&
+      distance(foe.lastKnown,shaft.platform) < 3.2);
+    if (!aware) continue;
+    const path = droidRoute(foe,shaft.exit,activeDeck());
+    if (!path.length) continue;
+    let length = distance(foe,path[0]);
+    for (let index = 1; index < path.length; index++) length += distance(path[index-1],path[index]);
+    cancelRepair(foe);
+    foe.transit = {shaft,destination,readyAt:missionTime + 2.2 + length/(levelOf(foe).speed*.62)};
+  }
+}
+
+function tickDroidTransit() {
+  for (const [source, deck] of ship.decks.entries()) {
+    for (let index = deck.foes.length - 1; index >= 0; index--) {
+      const foe = deck.foes[index];
+      const plan = foe.transit;
+      if (!plan || plan.readyAt > missionTime) continue;
+      foe.transit = null;
+      if (!stopEnabled(plan.shaft,source) || !stopEnabled(plan.shaft,plan.destination)) continue;
+      const destination = ship.decks[plan.destination];
+      deck.foes.splice(index,1);
+      Object.assign(foe, plan.shaft.exit, {
+        home:roomAt(plan.shaft.exit), patrolRoom:roomAt(plan.shaft.exit), route:null,
+        lastKnown:{...plan.shaft.exit}, searchUntil:missionTime+levelOf(foe).searchTime,
+        attacking:false, cloaked:false, cooldown:1
+      });
+      destination.foes.push(foe);
+      if (deckIndex === plan.destination) notice(levelOf(foe).name + ' folgt durch Schacht ' + plan.shaft.label + '.');
+    }
+  }
+}
