@@ -582,13 +582,17 @@ function pause() {
   }));
 }
 
+function shipDiagramX(vessel,x) {
+  return vessel.schematic==='engine-cutaway' ? 152+(x-78)*.89 : x;
+}
+
 function layoutShipDiagram(vessel) {
   const width = 760;
   const deckHeight = 19;
   const step = 23;
   const sortedShafts = [...vessel.shafts].sort((a,b)=>a.x-b.x);
   const xByShaft = new Map(sortedShafts.map((shaft,index)=>[
-    shaft, vessel.wideDecks ? shaft.x : 108 + index*544/Math.max(1,sortedShafts.length-1)
+    shaft, vessel.wideDecks ? shipDiagramX(vessel,shaft.x) : 108 + index*544/Math.max(1,sortedShafts.length-1)
   ]));
   const rows = [];
   const sections = [];
@@ -597,7 +601,7 @@ function layoutShipDiagram(vessel) {
     const count = deckSectionCount(deck);
     const groups = Array.from({length:count},(_,section)=>
       served.filter(shaft=>deckSection(deck,shaftStop(shaft,index).platform)===section));
-    const splitX = deck.areaBoundary !== undefined ? 380+deck.areaBoundary*vigilantMapScale :
+    const splitX = deck.areaBoundary !== undefined ? shipDiagramX(vessel,380+deck.areaBoundary*vigilantMapScale) :
       count===2 ? (xByShaft.get(groups[0].at(-1))+xByShaft.get(groups[1][0]))/2 : null;
     const spread = Math.round(deck.profile[2]*.23);
     const blocks = groups.map((shafts,section)=>{
@@ -605,8 +609,8 @@ function layoutShipDiagram(vessel) {
       if (vessel.wideDecks) {
         const [left,,span] = deck.profile;
         return {
-          left:section===1 ? splitX : left,
-          right:splitX !== null && section===0 ? splitX : left+span,
+          left:section===1 ? splitX : shipDiagramX(vessel,left),
+          right:splitX !== null && section===0 ? splitX : shipDiagramX(vessel,left+span),
           section,number,shafts
         };
       }
@@ -664,6 +668,96 @@ function drawShipHull(ctx,diagram,vessel) {
   ctx.stroke();
 }
 
+function drawVigilantCutaway(ctx,width,height) {
+  ctx.fillStyle = '#070d1d';
+  ctx.fillRect(0,0,width,height);
+  for (let index=0;index<126;index++) {
+    const x = (index*173+39)%width;
+    const y = (index*89+Math.floor(index/6)*13)%height;
+    ctx.fillStyle = index%7===0 ? '#8596b2' : '#344764';
+    ctx.fillRect(x,y,index%7===0 ? 1.5 : 1,1);
+  }
+
+  const hull = [[39,106],[75,96],[128,96],[143,62],[181,53],[196,30],
+    [219,19],[349,19],[374,24],[502,24],[519,18],[588,18],[648,29],
+    [674,53],[701,72],[726,101],[753,128],[753,143],[720,171],
+    [701,201],[675,224],[665,254],[625,268],[333,274],[216,270],
+    [186,257],[179,229],[139,204],[74,204],[39,190]];
+  ctx.beginPath();
+  hull.forEach(([x,y],index)=>index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fillStyle = '#172856';
+  ctx.fill();
+  ctx.strokeStyle = '#637fdd';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // The cutaway leaves the engine outside the walkable deck rectangles.
+  ctx.fillStyle = '#070f23';
+  ctx.fillRect(40,109,108,77);
+  const metal = ctx.createLinearGradient(0,112,0,184);
+  metal.addColorStop(0,'#2a4160');
+  metal.addColorStop(.24,'#7b9abb');
+  metal.addColorStop(.48,'#d7e7f2');
+  metal.addColorStop(.67,'#7899b8');
+  metal.addColorStop(1,'#243653');
+  ctx.fillStyle = metal;
+  ctx.beginPath();
+  ctx.moveTo(40,108);
+  ctx.lineTo(66,123);
+  ctx.lineTo(79,123);
+  ctx.lineTo(89,114);
+  ctx.lineTo(134,114);
+  ctx.lineTo(146,123);
+  ctx.lineTo(146,174);
+  ctx.lineTo(134,183);
+  ctx.lineTo(89,183);
+  ctx.lineTo(79,173);
+  ctx.lineTo(66,173);
+  ctx.lineTo(40,189);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#8faac5';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  for (const x of [70,84,105,126,140]) {
+    const h = x===70 ? 50 : x===140 ? 54 : 67;
+    ctx.fillStyle = '#243a5a';
+    ctx.fillRect(x,148-h/2,4,h);
+    ctx.fillStyle = '#b2c4dc';
+    ctx.fillRect(x+4,148-h/2,1.3,h);
+  }
+  ctx.fillStyle = '#162749';
+  ctx.fillRect(38,109,6,79);
+  ctx.fillStyle = '#8cf1ff';
+  ctx.fillRect(40,123,3,51);
+  ctx.fillStyle = '#539dea55';
+  ctx.fillRect(32,116,7,65);
+
+  ctx.fillStyle = '#0b152d';
+  ctx.fillRect(63,195,77,14);
+  ctx.font = '650 9px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#9db7d7';
+  ctx.fillText(t('Heckantrieb'),101.5,202);
+}
+
+function drawCutawayGrid(ctx,block,y,height,cleared) {
+  ctx.strokeStyle = cleared ? '#a7b3c322' : '#90b4ff38';
+  ctx.lineWidth = .55;
+  ctx.beginPath();
+  for (let x = Math.ceil(block.left/4)*4; x<block.right; x+=4) {
+    ctx.moveTo(x,y);
+    ctx.lineTo(x,y+height);
+  }
+  for (let line = y+3; line<y+height; line+=4) {
+    ctx.moveTo(block.left,line);
+    ctx.lineTo(block.right,line);
+  }
+  ctx.stroke();
+}
+
 const shipContactClasses = [
   {name:'Klasse 1–3',color:'#81e593'},
   {name:'Klasse 4–6',color:'#82b7ff'},
@@ -702,42 +796,54 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
     }).join(', '));
   profile.setAttribute('aria-label', vessel.name + ' · ' + stops.join(' · '));
   const ctx = profile.getContext('2d');
-  ctx.fillStyle = '#0a151d';
-  ctx.fillRect(0,0,width,height);
-  ctx.strokeStyle = '#182a34';
-  ctx.lineWidth = 1;
-  for (let x = 20; x < width; x += 24) {
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,height);
-    ctx.stroke();
+  const cutaway = vessel.schematic==='engine-cutaway';
+  if (cutaway) {
+    drawVigilantCutaway(ctx,width,height);
+  } else {
+    ctx.fillStyle = '#0a151d';
+    ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle = '#182a34';
+    ctx.lineWidth = 1;
+    for (let x = 20; x < width; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x,height);
+      ctx.stroke();
+    }
+    for (let y = 12; y < height; y += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0,y);
+      ctx.lineTo(width,y);
+      ctx.stroke();
+    }
+    drawShipHull(ctx,diagram,vessel);
   }
-  for (let y = 12; y < height; y += 24) {
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(width,y);
-    ctx.stroke();
-  }
-  drawShipHull(ctx,diagram,vessel);
   for (const {index,deck,y,blocks} of rows) {
     const current = showDisabled && index===deckIndex;
     for (const block of blocks) {
       const cleared = showDisabled && contacts.get(block).every(count=>count===0);
       const here = current && deckSection(deck,player)===block.section;
       const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
-      ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
-      ctx.strokeStyle = here ? '#85ead0' : cleared ? '#8a999b' : '#74909b';
-      ctx.lineWidth = here ? 2 : 1;
+      if (cutaway) {
+        ctx.fillStyle = cleared ? '#353e51' : available ? '#253d85' : '#1c2a52';
+      } else {
+        ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
+      }
       ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
+      if (cutaway) drawCutawayGrid(ctx,block,y,deckHeight,cleared);
+      ctx.strokeStyle = here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? '#7898f4' : '#74909b';
+      ctx.lineWidth = here ? 2 : 1;
       ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
       if (vessel.wideDecks) {
         ctx.lineWidth = .65;
-        ctx.strokeStyle = '#52717f';
+        ctx.strokeStyle = cutaway ? '#a2b8fc67' : '#52717f';
         for (const zone of deck.zones) {
           if (zone.corridor || deckSection(deck,zone)!==block.section) continue;
           const [left,top,right,bottom] = zone.bounds;
           const mapZ = z=>y+(z+11)/22*deckHeight;
-          ctx.strokeRect(380+left*vigilantMapScale,mapZ(top),(right-left)*vigilantMapScale,mapZ(bottom)-mapZ(top));
+          const leftX = shipDiagramX(vessel,380+left*vigilantMapScale);
+          const rightX = shipDiagramX(vessel,380+right*vigilantMapScale);
+          ctx.strokeRect(leftX,mapZ(top),rightX-leftX,mapZ(bottom)-mapZ(top));
         }
       }
     }
@@ -750,9 +856,9 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
     const x = xByShaft.get(shaft);
     const yAt = stop => rows[stop].y+deckHeight/2;
     const first = yAt(shaft.stops[0]), last = yAt(shaft.stops.at(-1));
-    const accent = shaftColors[index];
+    const accent = cutaway ? '#73e994' : shaftColors[index];
     ctx.globalAlpha = !activeShaft || activeShaft===shaft ? 1 : .40;
-    ctx.fillStyle = '#111e26';
+    ctx.fillStyle = cutaway ? '#153a38' : '#111e26';
     ctx.fillRect(x-5,first,10,last-first);
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1.25;

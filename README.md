@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.42 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.42&lang=de) · [Play Neon-Rebels v0.42 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.42&lang=en)**
+**[Neon-Rebels Vers. 0.43 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.43&lang=de) · [Play Neon-Rebels v0.43 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.43&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -29,7 +29,7 @@ Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine A
 
 Jedes Schiff hat 16 Deckbereiche auf 8 bis 12 Stockwerken. Auf der Vigilant sind sie auf zehn Stockwerke verteilt. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Der Einsatz startet in der Einstiegsschleuse des Hangars mit zwei schwachen Droiden der Baureihe 123.
 
-Die Schiffsübersicht zeigt Deckbereiche und Schachthalte. Jeder aktive Feinddroide erscheint als farbiger Punkt in seinem Bereich. Grün steht für die Klassen 1–3, Blau für 4–6 und Rot für 7–9.
+Die Schiffsübersicht der **USF Vigilant** zeigt den Rumpf im Seitenschnitt mit sichtbarem Heckantrieb, blau gerasterten Deckbereichen und grünen Fahrstuhlschächten. Querstriche markieren die tatsächlichen Haltestellen. Gesicherte Bereiche erscheinen grau, der aktuelle Bereich ist hell umrandet. Jeder aktive Feinddroide erscheint als farbiger Punkt in seinem Bereich. Grün steht für die Klassen 1–3, Blau für 4–6 und Rot für 7–9.
 
 Am Fahrstuhl kannst du ausschließlich eingeschaltete Halte dieses Schachts wählen. Für manche Ziele musst du umsteigen. Unter **Haltestellen** kannst du am Bordcomputer die Halte des aktuellen Decks einzeln ein- und ausschalten.
 

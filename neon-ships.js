@@ -377,7 +377,7 @@ function createVigilant(legacy,modelIndex) {
     for (const {shaft,location} of stops) shaft.locations[index] = location;
     return deck;
   });
-  return {...legacy,wideDecks:true,shafts,decks};
+  return {...legacy,wideDecks:true,schematic:'engine-cutaway',shafts,decks};
 }
 
 const fleetFloorCounts = [11,10,12,8,11,8,12,10,12,9,10,9,8,11,9,10,8,10,11];

@@ -1,6 +1,7 @@
 'use strict';
 
 const english = {
+  "Heckantrieb": "Main drive",
   "Hauptmenü": "Main menu",
   "Single Player": "Single Player",
   "Multiplayer": "Multiplayer",
