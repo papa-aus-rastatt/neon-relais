@@ -13,7 +13,7 @@ const bulkheads = [
   { x:-13.1,z:0,w:.35,d:22.4 }, { x:13.1,z:0,w:.35,d:22.4 },
   { x:0,z:-11.1,w:26.4,d:.35 }, { x:0,z:11.1,w:26.4,d:.35 }
 ];
-const shaftColors = ['#a3dcff','#ffce83','#c6abff'];
+const shaftColors = ['#a3dcff','#ffce83','#c6abff','#90e5b3','#ff9aa8','#b1adee','#f5e488'];
 
 function makeDeck(name, profile, rooms, roster, color, passages, props) {
   const doorways = [];
@@ -35,64 +35,59 @@ function makeDeck(name, profile, rooms, roster, color, passages, props) {
   }
   return {
     name, profile, rooms, roster, color, walls, doorways,
+    consoles:[{fixture:terminal,access:{x:terminal.x+1,z:terminal.z}}],
+    zones:centers.map(([x,z]) => ({x,z,labelZ:z-4.25,w:13,spawn:{x:x+2.2,z:z-.4},
+      patrol:[[2.3,-1.7],[2.3,1.7],[-2.3,1.7],[-2.3,-1.7]].map(([dx,dz]) => ({x:x+dx,z:z+dz}))})),
     furniture: [...props.map(([x,z,w,d,kind]) => ({x,z,w,d,kind})), terminal]
   };
 }
 
-const ships = [
+const legacyShips = [
   {
-    name:'USF Vigilant', start:2,
+    name:'USF Vigilant', type:'Bergungskreuzer', start:2,
     hull:[[53,105],[114,98],[153,31],[330,31],[378,66],[461,66],[512,103],[666,103],
       [724,139],[734,174],[699,182],[641,182],[613,218],[193,218],[173,178],[62,150]],
-    shafts:[
-      {label:'A', x:228, stops:[0,1,2], platform:{x:-9.6,z:-8.3}, exit:{x:-9.6,z:-7.3}},
-      {label:'B', x:395, stops:[1,3,4], platform:{x:9.6,z:-8.3}, exit:{x:9.6,z:-7.3}},
-      {label:'C', x:536, stops:[2,3], platform:{x:9.6,z:7.5}, exit:{x:9.6,z:6.4}}
-    ],
     decks:[
       makeDeck('Kommandodeck',[160,37,206],['Messe','Navigation','Bereitschaft','Brücke'],
-        [[0,2],[1,3],[2,2],[3,4]],'#293f54',[-5.5,6.5,-6.5,null],
+        [[0,17],[1,3],[2,14],[3,4]],'#293f54',[-5.5,6.5,-6.5,null],
         [[-6.5,-5.5,2.7,1.2,'table'],[6.5,-8.7,2.8,1.2,'console'],[-6.5,8.5,2.5,1.2,'cargo'],[6.5,8.5,3.8,1.3,'console']]),
-      makeDeck('Kommunikation',[170,73,325],['Leitstelle','Funkraum','Relais','Archiv'],
-        [[1,2],[2,1],[3,2]],'#263e4d',[-6.5,null,-7,7],
+      makeDeck('Kommunikation',[170,73,325],['Leitstelle','Funkraum',t('Relais'),'Archiv'],
+        [[1,8],[2,1],[3,10]],'#263e4d',[-6.5,null,-7,7],
         [[-6,-8.5,2.8,1.1,'console'],[6,-7.8,2.5,1.2,'machinery'],[-6,7.8,2.8,1.4,'machinery'],[6,8.7,2.5,1.4,'cargo']]),
       makeDeck('Hangar',[70,109,593],['Frachthalle','Wartung','Andockkontrolle','Lager'],
-        [[1,1],[2,1],[3,2]],'#25434a',[-5.5,5.5,-6.5,6.5],
+        [[1,6],[2,7],[3,2]],'#25434a',[-5.5,5.5,-6.5,6.5],
         [[-6.5,-8.7,2.1,1.3,'cargo'],[6.5,-8.7,2.5,1.1,'machinery'],[-6.5,8.5,2.3,1.1,'console'],[6.5,8.5,2.6,1.3,'cargo']]),
       makeDeck('Maschinendeck',[267,145,443],['Kühlwerk','Reaktorkammer','Pumpenraum','Werkstatt'],
-        [[0,1],[1,3],[2,2],[3,2]],'#3b3546',[-5,5.8,null,6.5],
+        [[0,15],[1,3],[2,5],[3,16]],'#3b3546',[-5,5.8,null,6.5],
         [[-6.5,-8.7,2.5,1.2,'machinery'],[6.5,-5.5,2.2,2.2,'reactor'],[-6.5,8.5,2.5,1.3,'machinery'],[6.5,8.5,2.5,1.2,'console']]),
       makeDeck('Frachtkiel',[210,181,394],['Frachtbüro','Staukammer','Palettenlager','Schleuse'],
-        [[1,2],[2,2],[3,3]],'#463b32',[null,6.2,-6.5,6.5],
+        [[1,11],[2,2],[3,19]],'#463b32',[null,6.2,-6.5,6.5],
         [[-6.6,-7.8,2.4,1.3,'console'],[6,-8.3,2.8,1.4,'cargo'],[-6.4,8.4,3.4,1.2,'cargo'],[6.1,8.5,2.8,1.1,'machinery']])
     ]
   },
   {
-    name:'USF Meridian', start:0,
+    name:'USF Meridian', type:'Forschungsschiff', start:0,
     hull:[[66,91],[143,68],[214,33],[528,33],[571,67],[676,73],[724,135],[708,171],
       [616,191],[554,218],[235,218],[179,180],[105,174],[67,146]],
-    shafts:[
-      {label:'A', x:274, stops:[0,2], platform:{x:-9.6,z:-8.3}, exit:{x:-9.6,z:-7.3}},
-      {label:'B', x:497, stops:[1,2,3], platform:{x:9.6,z:-8.3}, exit:{x:9.6,z:-7.3}}
-    ],
     decks:[
       makeDeck('Pilotenzentrale',[204,45,338],['Empfang','Flugkontrolle','Messe','Sensorik'],
-        [[1,1],[2,2],[3,2]],'#284456',[-7,null,-6.5,6.5],
+        [[1,1],[2,12],[3,7]],'#284456',[-7,null,-6.5,6.5],
         [[-6,-7.4,2.4,1.1,'console'],[6.2,-8.5,3,1.1,'console'],[-6.5,5.5,2.7,1.2,'table'],[6.7,8.6,2.6,1.2,'machinery']]),
       makeDeck('Versorgung',[121,86,544],['Verteilung','Lebenserhaltung','Material','Notversorgung'],
-        [[0,2],[1,3],[3,2]],'#3b4336',[-5.5,7.2,-7,null],
+        [[0,9],[1,3],[3,8]],'#3b4336',[-5.5,7.2,-7,null],
         [[-6.5,-8.7,2.7,1.3,'cargo'],[6.5,-5.5,2.2,2.2,'reactor'],[-6.6,8,2.6,1.3,'cargo'],[6.2,8.7,2.7,1.2,'machinery']]),
       makeDeck('Laborverbund',[103,127,585],['Diagnostik','Probenraum','Prüfstand','Entwicklung'],
-        [[0,1],[1,3],[2,2],[3,4]],'#3c354a',[-6.3,5.2,-5.4,7.3],
+        [[0,13],[1,5],[2,18],[3,4]],'#3c354a',[-6.3,5.2,-5.4,7.3],
         [[-6.8,-8.7,2.5,1.1,'console'],[6,-7.7,2.2,1.4,'cargo'],[-6.5,5.5,2.2,2.2,'reactor'],[6.4,8.3,2.5,1.3,'console']]),
       makeDeck('Unterfracht',[228,168,383],['Schleuse','Frachtkontrolle','Container','Servicedepot'],
-        [[1,2],[2,2],[3,3]],'#41403a',[null,5.5,-6.2,7.5],
+        [[1,15],[2,2],[3,20]],'#41403a',[null,5.5,-6.2,7.5],
         [[-6,-8.7,2.6,1.3,'machinery'],[6.5,-7.6,2.6,1.3,'console'],[-6.4,8.4,3,1.4,'cargo'],[6.2,8.3,3,1.4,'cargo']])
     ]
   }
 ];
+const ships = createFleet(legacyShips);
 
-const player = { x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, cooldown: 0 };
+const player = { x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, hostExpiresAt: null, cooldown: 0 };
 const camera = { yaw: 0, pitch: 1.02, zoom: 16 };
 const keys = new Set();
 const shots = [];
@@ -108,9 +103,12 @@ let libraryStep = null;
 
 function levelOf(body) { return levels[body.type]; }
 function activeDeck() { return ship.decks[deckIndex]; }
-function chargerOnDeck() { return deckIndex === ship.start ? chargeStation : null; }
+function chargerOnDeck() {
+  return deckIndex === ship.start || deckIndex % 4 === 0 ? activeDeck().charger ?? chargeStation : null;
+}
 function foes() { return activeDeck().foes; }
 function shaftsAt(index) { return ship.shafts.filter(shaft => shaft.stops.includes(index)); }
+function shaftStop(shaft,index = deckIndex) { return shaft.locations?.[index] ?? shaft; }
 function shaftColor(shaft) { return shaftColors[ship.shafts.indexOf(shaft)]; }
 function stopKey(shaft, index) { return shaft.label + '-' + index; }
 function stopEnabled(shaft, index) {
@@ -123,7 +121,12 @@ function setCurrentStop(shaft, enabled) {
   if (enabled) disabledStops.delete(key);
   else disabledStops.add(key);
 }
-function roomAt(body) { return Number(body.x >= 0) + 2 * Number(body.z >= 0); }
+function roomAt(body,deck = activeDeck()) {
+  if (!deck.zones[0].bounds) return Number(body.x >= 0) + 2 * Number(body.z >= 0);
+  const index = deck.zones.findIndex(({bounds:[left,top,right,bottom]}) =>
+    body.x >= left && body.x <= right && body.z >= top && body.z <= bottom);
+  return Math.max(0,index);
+}
 function secured(deck) { return deck.foes.length === 0; }
 
 function resetRun() {
@@ -131,18 +134,18 @@ function resetRun() {
   disabledStops.clear();
   missionTime = 0;
   Object.assign(statistics, {destroyed:0, captured:0, rejected:0});
-  Object.assign(player, {x:-8.5,z:-6.5,heading:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
-    cooldown:0,minesPlaced:0,mineReadyAt:0});
+  Object.assign(player, activeDeck().spawn ?? {x:-8.5,z:-6.5}, {heading:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
+    cooldown:0,minesPlaced:0,mineReadyAt:0,hostExpiresAt:null});
   resetDroidBehavior(player);
   ship.decks.forEach(deck => {
     deck.wrecks = [];
     deck.mines = [];
     deck.blasts = [];
     deck.foes = deck.roster.map(([room,type], index) => {
-      const [x,z] = centers[room];
+      const {x,z} = deck.zones[room].spawn;
       return resetDroidBehavior({
-        x:x+2.2,z:z-.4,home:room,type,hp:levels[type].hp,heading:index*1.7,
-        cooldown:.5+index*.2,waypoint:index%4,attacking:false,minesPlaced:0,mineReadyAt:0
+        x,z,home:room,type,hp:levels[type].hp,heading:index*1.7,
+        cooldown:.5+index*.2,waypoint:index%deck.zones[room].patrol.length,attacking:false,minesPlaced:0,mineReadyAt:0
       });
     });
   });
@@ -157,12 +160,16 @@ function resetDeck() {
 
 function hud() {
   const level = levelOf(player);
-  $('#ship-label').textContent = ship.name + ' · Bergungseinsatz';
-  $('#deck').textContent = (deckIndex + 1) + ' · ' + activeDeck().name;
-  $('#chassis').textContent = level.name + ' · ' + level.level;
+  $('#ship-label').textContent = ship.name + ' · ' + t(ship.type);
+  $('#deck').textContent = (deckIndex + 1) + ' · ' + t(activeDeck().name);
+  $('#chassis').textContent = t(level.name) + ' · ' + String(level.level).padStart(3,'0');
   $('#health').textContent = Math.ceil(player.hp) + ' / ' + level.hp;
-  $('#hostiles').textContent = foes().length + ' hier · ' + ship.decks.filter(secured).length + '/' + ship.decks.length + ' Decks gesichert';
-  $('#room').textContent = activeDeck().rooms[roomAt(player)];
+  const timer = $('#host-time');
+  const remaining = player.hostExpiresAt === null ? null : Math.max(0,Math.ceil(player.hostExpiresAt-missionTime));
+  timer.textContent = remaining === null ? '—' : remaining + ' s';
+  timer.classList.toggle('host-critical', remaining !== null && remaining <= 10);
+  $('#hostiles').textContent = t('{here} hier · {secured}/{total} Decks gesichert',{here:foes().length,secured:ship.decks.filter(secured).length,total:ship.decks.length});
+  $('#room').textContent = t(activeDeck().rooms[roomAt(player)]);
 }
 
 function notice(message) {
@@ -233,9 +240,34 @@ function sightFan(foe, obstacles) {
   });
 }
 
+const droidTravel = new WeakMap();
+
 function move(body, dx, dz) {
+  const x = body.x, z = body.z;
   if (!blocked(body.x + dx, body.z)) body.x += dx;
   if (!blocked(body.x, body.z + dz)) body.z += dz;
+  const travelled = Math.hypot(body.x - x, body.z - z);
+  if (!travelled) return;
+
+  const previous = droidTravel.get(body);
+  const continuing = previous && missionTime - previous.time <= .08;
+  droidTravel.set(body, {
+    time:missionTime,
+    total:(previous?.total ?? 0) + travelled,
+    stride:(continuing ? previous.stride : 0) + travelled
+  });
+}
+
+function droidLegPoses(rig, travel) {
+  if (!rig || state !== 'play' || travel?.time !== missionTime) return [];
+  return rig.map(([hipY, hipZ, footZ, halfDepth, amplitude], leg) => {
+    const phase = travel.stride * 2 * Math.PI / 1.15 + leg * 2 * Math.PI / rig.length;
+    const angle = -Math.sin(phase) * amplitude;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const edge = footZ + (angle < 0 ? halfDepth : -halfDepth);
+    const footY = hipY + (.025 - hipY)*c + (edge - hipZ)*s;
+    return {c, s, hipY, hipZ, lift:Math.max(0, .025 - footY)};
+  });
 }
 
 function turn(body, target, step) {
@@ -244,8 +276,12 @@ function turn(body, target, step) {
   return Math.abs(angleDelta(body.heading, target));
 }
 
-function nearbyShaft() { return shaftsAt(deckIndex).find(shaft => distance(player, shaft.platform) < 1.65); }
-function nearTerminal() { return distance(player, terminal) < 1.65; }
+function nearbyShaft() { return shaftsAt(deckIndex).find(shaft => distance(player, shaftStop(shaft).platform) < 1.65); }
+function localConsole(body,deck = activeDeck()) {
+  return deck.consoles.find(({fixture}) => deck.divideAt === undefined ||
+    (fixture.z > deck.divideAt) === (body.z > deck.divideAt));
+}
+function nearTerminal() { return distance(player, localConsole(player).fixture) < 1.65; }
 
 function nearestFoe(range) {
   let nearest = null;
@@ -262,7 +298,7 @@ function nearestFoe(range) {
 
 function currentEvent() {
   if (player.repair) {
-    return {label:'Reparatur abbrechen · ' + Math.ceil(player.repair.readyAt-missionTime) + ' s',
+    return {label:t('Reparatur abbrechen · {seconds} s',{seconds:Math.ceil(player.repair.readyAt-missionTime)}),
       action:() => cancelRepair(player)};
   }
   let nearest = null, limit = Infinity;
@@ -276,39 +312,39 @@ function currentEvent() {
   }
   const foe = nearestFoe(2.15);
   const shaft = nearbyShaft();
-  if (foe) consider(foe,2.15,levelOf(foe).name + ' übernehmen',openDuel);
+  if (foe) consider(foe,2.15,t('{droid} übernehmen',{droid:t(levelOf(foe).name)}),openDuel);
   if (shaft) {
-    const status = stopEnabled(shaft,deckIndex) ? '' : ' · Halt aus';
-    consider(shaft.platform,1.65,'Schacht ' + shaft.label + status,useLift);
+    const status = stopEnabled(shaft,deckIndex) ? '' : ' · ' + t('Halt aus');
+    consider(shaftStop(shaft).platform,1.65,t('Schacht {shaft}',{shaft:shaft.label}) + status,useLift);
   }
-  consider(terminal,1.65,'Bordcomputer',openConsole);
-  consider(chargerOnDeck(),1.65,'Aufladen',rechargeChassis);
+  consider(localConsole(player).fixture,1.65,t('Bordcomputer'),openConsole);
+  consider(chargerOnDeck(),1.65,t('Aufladen'),rechargeChassis);
   const wreck = hasAbility(player,'helper') ? nearestWreck(player) : null;
-  if (wreck) consider(wreck,1.6,levelOf(wreck.body).name + ' reparieren',() => {
-    if (beginRepair(player,wreck)) notice('Reparatur läuft. Bleib 30 Sekunden beim Wrack.');
+  if (wreck) consider(wreck,1.6,t('{droid} reparieren',{droid:t(levelOf(wreck.body).name)}),() => {
+    if (beginRepair(player,wreck)) notice(t('Reparatur läuft. Bleib 30 Sekunden beim Wrack.'));
   });
   return nearest ?? (canLayMine(player) ? {
-    label:'Sprengladung legen · ' + (MINE_LIMIT-player.minesPlaced) + ' verfügbar',
-    action:() => { if (layMine(player,true)) notice('Sprengladung gelegt.'); }
+    label:t('Sprengladung legen · {count} verfügbar',{count:MINE_LIMIT-player.minesPlaced}),
+    action:() => { if (layMine(player,true)) notice(t('Sprengladung gelegt.')); }
   } : null);
 }
 
 function triggerEvent() {
   const interaction = currentEvent();
   if (interaction) interaction.action();
-  else notice('Hier ist kein Ereignis in Reichweite.');
+  else notice(t('Hier ist kein Ereignis in Reichweite.'));
 }
 
 function rechargeChassis() {
   const maxHealth = levelOf(player).hp;
   if (player.hp >= maxHealth) {
-    notice('Integrität ist bereits vollständig geladen.');
+    notice(t('Integrität ist bereits vollständig geladen.'));
     return;
   }
   player.hp = maxHealth;
   if (player.type === 0) player.coreHp = maxHealth;
   hud();
-  notice('Chassis vollständig aufgeladen.');
+  notice(t('Chassis vollständig aufgeladen.'));
 }
 
 function fire(body, angle, friendly) {
@@ -330,7 +366,7 @@ function removeFoe(foe, captured = false) {
   if (ship.decks.every(secured)) {
     finish(true);
   } else if (secured(activeDeck())) {
-    notice('Deck gesichert. Wähle im Fahrstuhl ein weiteres Deck.');
+    notice(t('Deck gesichert. Wähle im Fahrstuhl ein weiteres Deck.'));
   }
 }
 
@@ -342,10 +378,31 @@ function seesPlayer(foe) {
     visible(foe, player);
 }
 
+function hostLifetime(level) {
+  // 160 seconds at level 1, 80 at level 500, and 40 at level 999.
+  return Math.round(160 * Math.pow(.25,(level-1)/998));
+}
+
+function returnToFunke() {
+  cancelRepair(player);
+  Object.assign(player,{
+    type:0,hp:player.coreHp,hostExpiresAt:null,cooldown:0,minesPlaced:0,mineReadyAt:0
+  });
+  resetDroidBehavior(player);
+}
+
+function tickHostWear() {
+  if (player.hostExpiresAt === null || missionTime < player.hostExpiresAt) return;
+  const name = levelOf(player).name;
+  returnToFunke();
+  notice(t('{droid} ausgebrannt. Du steuerst wieder {core} (001).',{droid:t(name),core:t(levels[0].name)}));
+}
+
 function tickShip(dt) {
   missionTime += dt;
   tickDroidTransit();
   if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('#notice').textContent = '';
+  tickHostWear();
   for (const door of doors) {
     door.open = [player, ...foes()].some(body => distance(body, door) < 1.45);
   }
@@ -436,161 +493,307 @@ function resume() {
 function start() {
   resetRun();
   resume();
-  notice(ship.name + ' · Die Bordcomputer zeigen alle Schachtverbindungen.');
+  notice(ship.name + ' · ' + t('Die Bordcomputer zeigen alle Schachtverbindungen.'));
 }
 
 function finish(win) {
   duel = null;
-  show('end', win ? 'Raumschiff gesichert' : 'Signal verloren');
-  paragraph(win ? 'Alle Decks der ' + ship.name + ' sind gesichert.' : 'Dein Servicedroide ist ausgefallen.');
-  dialogButton('Neuer Einsatz', start).className = 'primary';
-  dialogButton('Schiff wechseln', selectShip);
+  show('end', win ? t('Raumschiff gesichert') : t('Signal verloren'));
+  paragraph(win ? t('Alle Decks der {ship} sind gesichert.',{ship:ship.name}) : t('Dein Servicedroide ist ausgefallen.'));
+  dialogButton(t('Neuer Einsatz'), start).className = 'primary';
+  dialogButton(t('Schiff wechseln'), selectShip);
 }
 
 function pause() {
-  show('pause', 'Einsatz pausiert');
-  dialogButton('Weiterspielen', resume).className = 'primary';
+  show('pause', t('Einsatz pausiert'));
+  dialogButton(t('Weiterspielen'), resume).className = 'primary';
+  modal.append(languageControl(()=>{
+    $('#notice').textContent = '';
+    $('#context').hidden = true;
+    hud();
+    pause();
+  }));
 }
 
-function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
-  const profile = document.createElement('canvas');
-  profile.className = 'ship-profile';
-  profile.width = 760;
-  profile.height = 242;
-  profile.setAttribute('role','img');
-  const showDisabled = showStatus && vessel === ship;
-  const stops = vessel.shafts.map(shaft => 'Schacht ' + shaft.label + ': ' +
-    shaft.stops.map(index => vessel.decks[index].name +
-      (showDisabled && !stopEnabled(shaft,index) ? ' (Halt aus)' : '')).join(', '));
-  profile.setAttribute('aria-label', vessel.name + ' · ' + stops.join(' · '));
-  const ctx = profile.getContext('2d');
-  ctx.fillStyle = '#0a151d';
-  ctx.fillRect(0,0,760,242);
-  ctx.strokeStyle = '#182a34';
-  ctx.lineWidth = 1;
-  for (let x = 20; x < 760; x += 24) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 242);
-    ctx.stroke();
+function layoutShipDiagram(vessel) {
+  const width = 760;
+  const deckHeight = 19;
+  const step = 23;
+  const sortedShafts = [...vessel.shafts].sort((a,b)=>a.x-b.x);
+  const xByShaft = new Map(sortedShafts.map((shaft,index)=>[
+    shaft, 108 + index*544/Math.max(1,sortedShafts.length-1)
+  ]));
+  const rows = [];
+  const sections = [];
+  for (const [index,deck] of vessel.decks.entries()) {
+    const served = sortedShafts.filter(shaft=>shaft.stops.includes(index));
+    const groups = deck.divideAt === undefined ? [served] : [
+      served.filter(shaft=>shaftStop(shaft,index).platform.z<deck.divideAt),
+      served.filter(shaft=>shaftStop(shaft,index).platform.z>deck.divideAt)
+    ];
+    const splitX = groups.length===2 ?
+      (xByShaft.get(groups[0].at(-1))+xByShaft.get(groups[1][0]))/2 : null;
+    const spread = Math.round(deck.profile[2]*.23);
+    const blocks = groups.map((shafts,section)=>{
+      const firstX = xByShaft.get(shafts[0]);
+      const lastX = xByShaft.get(shafts.at(-1));
+      const skew = ((index % 5)-2)*8;
+      const left = Math.max(26,section===1 ? splitX+9 : 26,firstX-spread-skew);
+      const right = Math.min(width-26,splitX !== null && section === 0 ? splitX-9 : width-26,lastX+spread+skew);
+      return {left,right,number:String(index+1)+(groups.length===2 ? 'ab'[section] : ''),shafts};
+    });
+    let y = 31;
+    for (const earlier of sections) {
+      if (blocks.some(block=>block.left<earlier.right+5 && block.right>earlier.left-5)) {
+        y = Math.max(y,earlier.y+step);
+      }
+    }
+    const row = {index,deck,y,blocks};
+    rows.push(row);
+    sections.push(...blocks.map(block=>({...block,y})));
   }
-  for (let y = 12; y < 242; y += 24) {
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(760,y);
-    ctx.stroke();
-  }
+  const height = Math.max(...rows.map(row=>row.y))+deckHeight+34;
+  return {width,height,deckHeight,rows,sections,xByShaft};
+}
+
+function drawShipHull(ctx,diagram,vessel) {
+  const bands = [...new Set(diagram.rows.map(row=>row.y))].sort((a,b)=>a-b);
+  const outline = bands.map((y,index)=>{
+    const occupied = diagram.sections.filter(block=>block.y===y);
+    const outside = Math.round(index/Math.max(1,bands.length-1)*(vessel.hull.length-1));
+    const flare = Math.round((vessel.hull[outside][0]-380)/38);
+    return {
+      y, left:Math.max(12,Math.min(diagram.width/2-24,...occupied.map(block=>block.left))-14-Math.max(0,-flare)),
+      right:Math.min(diagram.width-12,Math.max(diagram.width/2+24,...occupied.map(block=>block.right))+14+Math.max(0,flare))
+    };
+  });
+  const first = outline[0], last = outline.at(-1);
   ctx.beginPath();
-  vessel.hull.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.moveTo(first.left+11,first.y-14);
+  ctx.lineTo(first.right-11,first.y-14);
+  for (const {right,y} of outline) {
+    ctx.lineTo(right,y-2);
+    ctx.lineTo(right,y+diagram.deckHeight+2);
+  }
+  ctx.lineTo(last.right-11,last.y+diagram.deckHeight+13);
+  ctx.lineTo(last.left+11,last.y+diagram.deckHeight+13);
+  for (const {left,y} of [...outline].reverse()) {
+    ctx.lineTo(left,y+diagram.deckHeight+2);
+    ctx.lineTo(left,y-2);
+  }
   ctx.closePath();
-  ctx.fillStyle = '#23353f';
-  ctx.strokeStyle = '#55757f';
+  ctx.fillStyle = '#1f3643';
+  ctx.strokeStyle = vessel.accent || '#55757f';
   ctx.lineWidth = 2;
   ctx.fill();
   ctx.stroke();
-  const deckHeight = 28;
-  vessel.decks.forEach((deck, index) => {
-    const [x,y,width] = deck.profile;
-    const here = showStatus && vessel === ship && index === deckIndex;
-    ctx.fillStyle = here ? '#345c62' : '#3a4b55';
-    ctx.strokeStyle = here ? '#85ead0' : '#617884';
-    ctx.lineWidth = here ? 2 : 1;
-    ctx.fillRect(x,y,width,deckHeight);
-    ctx.strokeRect(x,y,width,deckHeight);
-  });
-  vessel.shafts.forEach((shaft, index) => {
-    const yAt = stop => vessel.decks[stop].profile[1] + deckHeight / 2;
-    const first = yAt(shaft.stops[0]);
-    const last = yAt(shaft.stops.at(-1));
-    const accent = shaftColors[index];
-    const focused = !activeShaft || activeShaft === shaft;
-    ctx.globalAlpha = focused ? 1 : .40;
-    ctx.strokeStyle = '#111e26';
-    ctx.lineWidth = 15;
-    ctx.beginPath();
-    ctx.moveTo(shaft.x,first);
-    ctx.lineTo(shaft.x,last);
-    ctx.stroke();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.4;
-    for (const offset of [-4,4]) {
-      ctx.beginPath();
-      ctx.moveTo(shaft.x+offset, first);
-      ctx.lineTo(shaft.x+offset, last);
-      ctx.stroke();
-    }
-    ctx.lineWidth = 1;
-    for (let y = first + 5; y < last; y += 7) {
-      ctx.beginPath();
-      ctx.moveTo(shaft.x-4,y);
-      ctx.lineTo(shaft.x+4,y);
-      ctx.stroke();
-    }
-    ctx.fillStyle = accent;
-    for (const stop of shaft.stops) {
-      if (showDisabled && !stopEnabled(shaft,stop)) {
-        ctx.fillStyle = '#283945';
-        ctx.fillRect(shaft.x - 7, yAt(stop) - 3, 14, 6);
-        ctx.strokeStyle = '#92a0a9';
-        ctx.strokeRect(shaft.x - 7, yAt(stop) - 3, 14, 6);
-      } else {
-        ctx.fillStyle = accent;
-        ctx.fillRect(shaft.x - 7, yAt(stop) - 3, 14, 6);
-      }
-    }
-    ctx.fillStyle = accent;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = '700 13px ui-monospace, monospace';
-    ctx.fillText(shaft.label, shaft.x, Math.min(last+20,232));
-    ctx.globalAlpha = 1;
-  });
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  vessel.decks.forEach((deck,index) => {
-    const [x,y,width] = deck.profile;
-    const isReachable = !activeShaft || stopEnabled(activeShaft,index);
-    const label = (index + 1) + ' · ' + deck.name;
-    const pipes = vessel.shafts.filter(shaft =>
-      shaft.stops[0] <= index && shaft.stops.at(-1) >= index && shaft.x > x && shaft.x < x+width)
-      .map(shaft => shaft.x).sort((a,b) => a-b);
-    const edges = [x, ...pipes, x+width];
-    let bestLeft = x, bestRight = x;
-    for (let gap = 1; gap < edges.length; gap++) {
-      const left = edges[gap-1] + 11;
-      const right = edges[gap] - 11;
-      if (right-left > bestRight-bestLeft) {
-        bestLeft = left;
-        bestRight = right;
-      }
-    }
-    ctx.font = '600 14px system-ui, sans-serif';
-    const center = (bestLeft+bestRight) / 2;
-    ctx.fillStyle = isReachable ? '#e5f1f0' : '#9aabb1';
-    ctx.fillText(label,center,y+deckHeight/2,bestRight-bestLeft);
-  });
-  parent.append(profile);
 }
 
-function selectShip() {
-  show('ship-selection', 'Raumschiff wählen');
-  const list = document.createElement('div');
-  list.className = 'ship-picker';
-  ships.forEach(vessel => {
-    const card = document.createElement('article');
+const shipContactClasses = [
+  {name:'Klasse 1–3',color:'#81e593'},
+  {name:'Klasse 4–6',color:'#82b7ff'},
+  {name:'Klasse 7–9',color:'#ff827c'}
+];
+
+function shipContactGroups(deck, section, live) {
+  const droids = live ? deck.foes : deck.roster.map(([room,type])=>({
+    type,z:deck.zones[room].spawn.z
+  }));
+  const counts = [0,0,0];
+  for (const body of droids) {
+    if (deck.divideAt !== undefined && Number(body.z>=deck.divideAt)!==section) continue;
+    const droidClass = levelOf(body).droidClass;
+    if (droidClass>0) counts[Math.floor((droidClass-1)/3)]++;
+  }
+  return counts;
+}
+
+function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
+  const diagram = layoutShipDiagram(vessel);
+  const {width,height,deckHeight,rows,xByShaft} = diagram;
+  const profile = document.createElement('canvas');
+  profile.className = 'ship-profile';
+  profile.width = width;
+  profile.height = height;
+  profile.setAttribute('role','img');
+  const showDisabled = showStatus && vessel === ship;
+  const contacts = new Map(rows.flatMap(({deck,blocks})=>blocks.map((block,section)=>
+    [block,shipContactGroups(deck,section,showDisabled)])));
+  const stops = vessel.shafts.map(shaft => t('Schacht {shaft}',{shaft:shaft.label}) + ': ' +
+    shaft.stops.map(index => {
+      const area = rows[index].blocks.find(block=>block.shafts.includes(shaft));
+      return area.number + ' ' + t(vessel.decks[index].name) +
+        (showDisabled && !stopEnabled(shaft,index) ? ' (' + t('Halt aus') + ')' : '');
+    }).join(', '));
+  profile.setAttribute('aria-label', vessel.name + ' · ' + stops.join(' · '));
+  const ctx = profile.getContext('2d');
+  ctx.fillStyle = '#0a151d';
+  ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle = '#182a34';
+  ctx.lineWidth = 1;
+  for (let x = 20; x < width; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x,0);
+    ctx.lineTo(x,height);
+    ctx.stroke();
+  }
+  for (let y = 12; y < height; y += 24) {
+    ctx.beginPath();
+    ctx.moveTo(0,y);
+    ctx.lineTo(width,y);
+    ctx.stroke();
+  }
+  drawShipHull(ctx,diagram,vessel);
+  for (const {index,deck,y,blocks} of rows) {
+    const current = showDisabled && index===deckIndex;
+    for (const block of blocks) {
+      const cleared = showDisabled && contacts.get(block).every(count=>count===0);
+      const here = current && (blocks.length===1 ||
+        (player.z<deck.divideAt) === (block===blocks[0]));
+      const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
+      ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
+      ctx.strokeStyle = here ? '#85ead0' : cleared ? '#8a999b' : '#74909b';
+      ctx.lineWidth = here ? 2 : 1;
+      ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
+      ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
+    }
+  }
+
+  ctx.font = '700 13px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const [index,shaft] of vessel.shafts.entries()) {
+    const x = xByShaft.get(shaft);
+    const yAt = stop => rows[stop].y+deckHeight/2;
+    const first = yAt(shaft.stops[0]), last = yAt(shaft.stops.at(-1));
+    const accent = shaftColors[index];
+    ctx.globalAlpha = !activeShaft || activeShaft===shaft ? 1 : .40;
+    ctx.fillStyle = '#111e26';
+    ctx.fillRect(x-5,first,10,last-first);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.25;
+    for (const offset of [-3,3]) {
+      ctx.beginPath();
+      ctx.moveTo(x+offset,first);
+      ctx.lineTo(x+offset,last);
+      ctx.stroke();
+    }
+    for (let y = first+5; y < last; y += 5) {
+      ctx.beginPath();
+      ctx.moveTo(x-3,y);
+      ctx.lineTo(x+3,y);
+      ctx.stroke();
+    }
+    for (const stop of shaft.stops) {
+      ctx.fillStyle = showDisabled && !stopEnabled(shaft,stop) ? '#61717a' : accent;
+      ctx.fillRect(x-6,yAt(stop)-3,12,6);
+    }
+    const labelY = 10;
+    ctx.fillStyle = '#0a151d';
+    ctx.fillRect(x-9,labelY-7,18,14);
+    ctx.fillStyle = accent;
+    ctx.fillText(shaft.label,x,labelY);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.font = '700 12px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#e5f1f0';
+  for (const {y,deck,blocks} of rows) {
+    for (const block of blocks) {
+      const pipes = vessel.shafts.filter(shaft=>{
+        const x = xByShaft.get(shaft);
+        return x>block.left && x<block.right && rows[shaft.stops[0]].y<=y && rows[shaft.stops.at(-1)].y>=y;
+      });
+      const edges = [block.left,...pipes.map(shaft=>xByShaft.get(shaft)).sort((a,b)=>a-b),block.right];
+      let best = [block.left+8,0];
+      for (let i=1;i<edges.length;i++) {
+        const space = edges[i]-edges[i-1]-16;
+        if (space>best[1]) best = [edges[i-1]+8,space];
+      }
+      const full = block.number + ' · ' + t(deck.name);
+      const dots = contacts.get(block).flatMap((count,group)=>Array(count).fill(shipContactClasses[group].color));
+      ctx.fillStyle = '#e5f1f0';
+      ctx.fillText(ctx.measureText(full).width<=best[1] ? full : block.number,
+        best[0],y+(dots.length ? 6.7 : deckHeight/2));
+      if (!dots.length) continue;
+      const spacing = Math.min(7,Math.max(4,best[1]/dots.length));
+      for (const [index,color] of dots.entries()) {
+        ctx.beginPath();
+        ctx.arc(best[0]+spacing*(index+.5),y+14.2,Math.min(2.4,spacing*.36),0,Math.PI*2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+    }
+  }
+  parent.append(profile);
+  const markerKey = document.createElement('ul');
+  markerKey.className = 'map-legend ship-contact-key';
+  for (const {name,color} of shipContactClasses) {
+    const item = document.createElement('li');
+    const marker = document.createElement('span');
+    marker.style.backgroundColor = color;
+    item.append(marker,t(name));
+    markerKey.append(item);
+  }
+  parent.append(markerKey);
+  const legend = document.createElement('details');
+  legend.className = 'ship-deck-key';
+  const summary = document.createElement('summary');
+  summary.textContent = t('Decknamen und Droiden');
+  const list = document.createElement('ol');
+  for (const {deck,blocks} of rows) {
+    const item = document.createElement('li');
+    const counts = blocks.map(block=>{
+      const text = contacts.get(block).map((count,index)=>count ? count + ' × ' + t(shipContactClasses[index].name) : '')
+        .filter(Boolean).join(', ');
+      return (blocks.length===2 ? block.number + ' · ' : '') + (text || t('Keine Feinddroiden'));
+    });
+    item.textContent = t(deck.name) + ' · ' + counts.join(' / ');
+    list.append(item);
+  }
+  legend.append(summary,list);
+  parent.append(legend);
+}
+
+function selectShip(selectedIndex) {
+  show('ship-selection', t('Raumschiff wählen'));
+  const picker = document.createElement('div');
+  picker.className = 'ship-picker';
+
+  const label = document.createElement('label');
+  label.textContent = t('Schiffstyp und Raumschiff');
+  const select = document.createElement('select');
+  const current = Number.isInteger(selectedIndex) ? selectedIndex : ships.indexOf(ship);
+  ships.forEach((vessel,index) => {
+    const option = document.createElement('option');
+    option.value = index;
+    option.textContent = t(vessel.type) + ' · ' + vessel.name;
+    select.append(option);
+  });
+  select.value = String(current);
+  label.append(select);
+
+  const card = document.createElement('article');
+  picker.append(languageControl(()=>selectShip(Number(select.value))),label,card);
+  modal.append(picker);
+
+  function showSelectedShip() {
+    const vessel = ships[Number(select.value)];
     const heading = document.createElement('h3');
     heading.textContent = vessel.name;
     const details = document.createElement('p');
-    details.textContent = vessel.decks.length + ' Decks · ' + vessel.shafts.length + ' Schächte';
-    card.append(heading, details);
-    shipProfile(card, vessel, null, false);
-    dialogButton(vessel.name + ' betreten', () => {
+    details.textContent = t('{decks} Decks · {shafts} Schächte',{decks:vessel.decks.length,shafts:vessel.shafts.length});
+    card.replaceChildren(heading,details);
+    dialogButton(t('{ship} betreten',{ship:vessel.name}), () => {
       ship = vessel;
       start();
-    }, card);
-    list.append(card);
-  });
-  modal.append(list);
+    },card).className = 'primary';
+    shipProfile(card,vessel,null,false);
+  }
+
+  select.addEventListener('change',showSelectedShip);
+  showSelectedShip();
 }
 
 function travel(shaft, destination) {
@@ -600,37 +803,37 @@ function travel(shaft, destination) {
   cancelRepair(player);
   revealDroid(player);
   deckIndex = destination;
-  Object.assign(player, shaft.exit);
+  Object.assign(player, shaftStop(shaft,destination).exit);
   resetDeck();
   resume();
-  notice(activeDeck().name + ' · Schacht ' + shaft.label);
+  notice(t(activeDeck().name) + ' · ' + t('Schacht {shaft}',{shaft:shaft.label}));
 }
 
 function useLift() {
   const shaft = nearbyShaft();
   if (!shaft) {
-    notice('Geh zu einer Fahrstuhlplattform. Der Bordcomputer zeigt die Standorte.');
+    notice(t('Geh zu einer Fahrstuhlplattform. Der Bordcomputer zeigt die Standorte.'));
     return;
   }
   if (!stopEnabled(shaft,deckIndex)) {
-    notice('Dieser Halt ist ausgeschaltet. Du kannst ihn am Bordcomputer einschalten.');
+    notice(t('Dieser Halt ist ausgeschaltet. Du kannst ihn am Bordcomputer einschalten.'));
     return;
   }
-  show('lift', ship.name + ' · Schacht ' + shaft.label);
-  paragraph('Aktuelles Deck · ' + activeDeck().name);
-  shipProfile(modal, ship, shaft);
+  show('lift', ship.name + ' · ' + t('Schacht {shaft}',{shaft:shaft.label}));
+  paragraph(t('Aktuelles Deck · {deck}',{deck:t(activeDeck().name)}));
   const list = document.createElement('div');
   list.className = 'lift-list';
   ship.decks.forEach((deck, index) => {
     const available = stopEnabled(shaft,index);
     const current = index === deckIndex;
-    const status = current ? 'Hier' : !shaft.stops.includes(index) ? 'Kein Halt' :
-      !available ? 'Halt aus' : secured(deck) ? 'Gesichert' : deck.foes.length + ' Feinddroiden';
-    const button = dialogButton((index + 1) + ' · ' + deck.name + ' · ' + status, () => travel(shaft,index), list);
+    const status = current ? t('Hier') : !shaft.stops.includes(index) ? t('Kein Halt') :
+      !available ? t('Halt aus') : secured(deck) ? t('Gesichert') : t(deck.foes.length===1 ? '{count} Feinddroide' : '{count} Feinddroiden',{count:deck.foes.length});
+    const button = dialogButton((index + 1) + ' · ' + t(deck.name) + ' · ' + status, () => travel(shaft,index), list);
     button.disabled = current || !available;
   });
   modal.append(list);
-  dialogButton('Schließen', resume);
+  dialogButton(t('Schließen'), resume);
+  shipProfile(modal,ship,shaft);
 }
 
 const mapColors = { player:'#71edca', droid:'#ff9a79', lift:'#a3dcff', terminal:'#ffd18b', charge:'#b4e68b' };
@@ -642,7 +845,7 @@ function consoleDeckPlan(panel) {
   plan.height = 416;
   plan.setAttribute('role', 'img');
   const deck = activeDeck();
-  plan.setAttribute('aria-label', 'Plan für ' + deck.name + ' mit deiner Position, Fahrstuhl, Bordcomputer und aktiven Droiden');
+  plan.setAttribute('aria-label', t('Plan für {deck} mit deiner Position, Fahrstühlen, Bordcomputern und aktiven Droiden',{deck:t(deck.name)}));
   const ctx = plan.getContext('2d');
   const scale = 17;
   const x = value => plan.width / 2 + value * scale;
@@ -664,27 +867,35 @@ function consoleDeckPlan(panel) {
   ctx.font = '12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d1e2e4';
-  centers.forEach(([cx,cz], index) => ctx.fillText(deck.rooms[index], x(cx), y(cz - 4.25)));
+  deck.zones.forEach((zone,index) => ctx.fillText(t(deck.rooms[index]),x(zone.x),y(zone.labelZ),(zone.w-.3)*scale));
   shaftsAt(deckIndex).forEach(shaft => {
-    dot(shaft.platform, stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#82949d', 8);
+    const {platform} = shaftStop(shaft);
+    dot(platform, stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#82949d', 8);
     ctx.fillStyle = '#13232a';
     ctx.font = '700 10px ui-monospace, monospace';
     ctx.textBaseline = 'middle';
-    ctx.fillText(shaft.label,x(shaft.platform.x),y(shaft.platform.z));
+    ctx.fillText(shaft.label,x(platform.x),y(platform.z));
   });
-  dot(terminal, mapColors.terminal, 6);
-  if (chargerOnDeck()) dot(chargeStation, mapColors.charge, 7);
+  for (const {fixture} of deck.consoles) dot(fixture, mapColors.terminal, 6);
+  const station = chargerOnDeck();
+  if (station) dot(station, mapColors.charge, 7);
   foes().forEach(foe => dot(foe, mapColors.droid, 4));
   dot(player, mapColors.player, 5);
   panel.append(plan);
+  if (deck.divideAt !== undefined) {
+    const hint = document.createElement('p');
+    const lifts = new Intl.ListFormat(language).format(shaftsAt(deckIndex).map(shaft=>shaft.label));
+    hint.textContent = t('Getrennte Sektionen · Zugang über die Schächte {shafts}',{shafts:lifts});
+    panel.append(hint);
+  }
 
   const legend = document.createElement('ul');
   legend.className = 'map-legend';
   const entries = [
-    ['Du', mapColors.player], ['Feinddroiden', mapColors.droid],
-    ['Fahrstuhl', mapColors.lift], ['Bordcomputer', mapColors.terminal]
+    [t('Du'), mapColors.player], [t('Feinddroiden'), mapColors.droid],
+    [t('Fahrstuhl'), mapColors.lift], [t('Bordcomputer'), mapColors.terminal]
   ];
-  if (chargerOnDeck()) entries.push(['Ladestation', mapColors.charge]);
+  if (chargerOnDeck()) entries.push([t('Ladestation'), mapColors.charge]);
   for (const [label, color] of entries) {
     const item = document.createElement('li');
     const marker = document.createElement('span');
@@ -695,14 +906,54 @@ function consoleDeckPlan(panel) {
   panel.append(legend);
 }
 
-function activeDroidPictures(panel) {
-  const types = [...new Set(foes().map(foe => foe.type))];
-  if (!types.length) {
-    panel.textContent = 'Auf diesem Deck sind keine Feinddroiden mehr aktiv.';
-    return;
+function typeDroidProfile(profile) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const walker = document.createTreeWalker(profile, NodeFilter.SHOW_TEXT);
+  const fields = [];
+  while (walker.nextNode()) {
+    if (walker.currentNode.data.trim()) fields.push(walker.currentNode);
   }
+  const lines = fields.map(node => {
+    const letters = Array.from(node.data);
+    const visible = document.createTextNode('');
+    const pending = document.createElement('span');
+    pending.className = 'droid-text-pending';
+    pending.textContent = node.data;
+    node.replaceWith(visible,pending);
+    return {letters,visible,pending,shown:0};
+  });
 
+  // Limit the full readout to five seconds even for models with long ability descriptions.
+  const total = lines.reduce((sum,line)=>sum+line.letters.length,0);
+  const rate = Math.max(.075,total/5000);
   let index = 0;
+  let previousCount = 0;
+  return elapsed => {
+    const count = Math.floor(elapsed*rate);
+    let available = count-previousCount;
+    while (index < lines.length && available > 0) {
+      const line = lines[index];
+      const {letters,visible,pending,shown} = line;
+      const end = Math.min(letters.length,shown+available);
+      visible.data = letters.slice(0,end).join('');
+      pending.textContent = letters.slice(end).join('');
+      available -= end-shown;
+      line.shown = end;
+      if (end === letters.length) {
+        pending.remove();
+        index++;
+      }
+    }
+    previousCount = count;
+    return index < lines.length;
+  };
+}
+
+function activeDroidPictures(panel) {
+  const types = [...new Set([...foes().map(foe => foe.type),player.type])];
+  let index = 0;
+  let rotationStart = performance.now();
+  let typeProfile = null;
   const gallery = document.createElement('div');
   gallery.className = 'droid-gallery';
   const portrait = document.createElement('canvas');
@@ -713,20 +964,32 @@ function activeDroidPictures(panel) {
   profile.className = 'droid-profile';
   function drawPortrait() {
     const type = levels[types[index]];
-    portrait.setAttribute('aria-label', type.name + ' · Level ' + type.level + ' · Bild ' + (index + 1) + ' von ' + types.length);
+    const titleText = t(type.name) + ' · Level ' + String(type.level).padStart(3,'0');
+    portrait.setAttribute('aria-label', t('{title} · Bild {index} von {total}',{title:titleText,index:index+1,total:types.length}));
+    rotationStart = performance.now();
     drawDroidBadge(portrait, type, 1);
     profile.replaceChildren();
     const title = document.createElement('h3');
-    title.textContent = type.name + ' · Level ' + type.level;
+    title.textContent = titleText;
     profile.append(title);
-    consoleRows(profile,[
-      ['Waffenstärke',type.damage + ' Schaden'],
-      ['Schildstärke',Math.round(type.shield*100) + ' % Schadensreduktion'],
-      ['Geschwindigkeit',type.speed.toLocaleString('de-DE') + ' m/s'],
-      ['Wendigkeit',type.turnRate.toFixed(1).replace('.',',') + ' rad/s'],
-      ['Intelligenz',type.intelligence + ' / 100'],
-      ['Suche nach Sichtverlust',Math.round(type.searchTime) + ' s' + (type.level >= 500 ? ' · deckübergreifend' : '')]
-    ]);
+    const rows = [[t('Klasse'),type.droidClass + ' · ' + t(droidClassNames[type.droidClass])]];
+    if (type.technical) {
+      const {class: equipmentType, sensors, brain, armament, drive} = type.technical;
+      rows.push(
+        [t('Typ'),equipmentType], [t('Sensoren'),sensors], [t('Gehirn'),brain],
+        [t('Bewaffnung'),armament], [t('Antrieb'),drive]
+      );
+    }
+    if (type.drive) rows.push([t('Antrieb'),t(type.drive)]);
+    rows.push(
+      [t('Waffenstärke'),t('{damage} Schaden',{damage:type.damage})],
+      [t('Schildstärke'),t('{shield} % Schadensreduktion',{shield:Math.round(type.shield*100)})],
+      [t('Geschwindigkeit'),type.speed.toLocaleString(language) + ' m/s'],
+      [t('Wendigkeit'),type.turnRate.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1}) + ' rad/s'],
+      [t('Intelligenz'),type.intelligence + ' / 100'],
+      [t('Suche nach Sichtverlust'),type.level >= 500 ? t('{seconds} s · deckübergreifend',{seconds:Math.round(type.searchTime)}) : Math.round(type.searchTime) + ' s']
+    );
+    consoleRows(profile,rows);
     if (type.abilities.length) {
       const list = document.createElement('ul');
       list.className = 'droid-abilities';
@@ -734,25 +997,36 @@ function activeDroidPictures(panel) {
         const [name, description] = abilityLabels[ability];
         const item = document.createElement('li');
         const label = document.createElement('strong');
-        label.textContent = name;
-        item.append(label,' – ' + description);
+        label.textContent = t(name);
+        item.append(label,' – ' + t(description));
         list.append(item);
       }
       profile.append(list);
     }
+    typeProfile = typeDroidProfile(profile);
   }
   libraryStep = direction => {
     index = (index + direction + types.length) % types.length;
     drawPortrait();
   };
   const previous = dialogButton('←', () => libraryStep(-1), gallery);
-  previous.setAttribute('aria-label', 'Vorheriger Droide');
+  previous.setAttribute('aria-label', t('Vorheriger Droide'));
   gallery.append(portrait);
   const next = dialogButton('→', () => libraryStep(1), gallery);
-  next.setAttribute('aria-label', 'Nächster Droide');
+  next.setAttribute('aria-label', t('Nächster Droide'));
   previous.disabled = next.disabled = types.length < 2;
   panel.append(gallery,profile);
   drawPortrait();
+
+  function rotatePortrait(now) {
+    if (state !== 'console' || !portrait.isConnected) return;
+    const elapsed = Math.max(0,now-rotationStart);
+    if (typeProfile && !typeProfile(elapsed)) typeProfile = null;
+    const turn = (elapsed % 30_000) / 30_000;
+    drawDroidBadge(portrait, levels[types[index]], 1, turn * 2 * Math.PI);
+    requestAnimationFrame(rotatePortrait);
+  }
+  requestAnimationFrame(rotatePortrait);
 }
 
 function consoleRows(panel, rows) {
@@ -770,14 +1044,14 @@ function consoleRows(panel, rows) {
 
 function consoleStops(panel) {
   const hint = document.createElement('p');
-  hint.textContent = 'Haltestellen auf ' + activeDeck().name + '. Ausgeschaltete Halte werden durchfahren.';
+  hint.textContent = t('Haltestellen auf {deck}. Ausgeschaltete Halte werden durchfahren.',{deck:t(activeDeck().name)});
   const list = document.createElement('div');
   list.className = 'stop-list';
   for (const shaft of shaftsAt(deckIndex)) {
     const row = document.createElement('label');
     row.className = 'stop-switch';
     const name = document.createElement('span');
-    name.textContent = 'Schacht ' + shaft.label + ' hält hier';
+    name.textContent = t('Schacht {shaft} hält hier',{shaft:shaft.label});
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = stopEnabled(shaft,deckIndex);
@@ -790,33 +1064,33 @@ function consoleStops(panel) {
 
 function openConsole() {
   if (!nearTerminal()) {
-    notice('Geh zur goldfarbenen Konsole im ersten Raum.');
+    notice(t('Geh zur goldfarbenen Konsole im ersten Raum.'));
     return;
   }
-  show('console', 'Bordcomputer');
-  paragraph(ship.name + ' · Deck ' + (deckIndex + 1) + ' · ' + activeDeck().name);
+  show('console', t('Bordcomputer'));
+  paragraph(ship.name + ' · Deck ' + (deckIndex + 1) + ' · ' + t(activeDeck().name));
   const links = document.createElement('nav');
   links.className = 'console-nav';
-  links.setAttribute('aria-label', 'Bordcomputer');
+  links.setAttribute('aria-label', t('Bordcomputer'));
   const panel = document.createElement('section');
   panel.className = 'console-panel';
   const pages = [
-    ['Schiffsdaten', () => {
+    [t('Schiffsdaten'), () => {
       shipProfile(panel, ship);
       consoleRows(panel, ship.decks.map((deck, index) => [
-        (index + 1) + ' · ' + deck.name,
-        shaftsAt(index).map(shaft => shaft.label + (stopEnabled(shaft,index) ? '' : ' aus')).join(' / ') + ' · ' + (secured(deck) ? 'Gesichert' : deck.foes.length + ' aktiv')
+        (index + 1) + ' · ' + t(deck.name),
+        shaftsAt(index).map(shaft => shaft.label + (stopEnabled(shaft,index) ? '' : ' ' + t('aus'))).join(' / ') + ' · ' + (secured(deck) ? t('Gesichert') : t('{count} aktiv',{count:deck.foes.length}))
       ]));
     }],
-    ['Deckdaten', () => consoleDeckPlan(panel)],
-    ['Haltestellen', () => consoleStops(panel)],
-    ['Droidenbibliothek', () => activeDroidPictures(panel)],
-    ['Einsatzstatistik', () => consoleRows(panel, [
-      ['Decks gesichert', ship.decks.filter(secured).length + ' / ' + ship.decks.length],
-      ['Droiden ausgeschaltet', statistics.destroyed],
-      ['Droiden übernommen', statistics.captured],
-      ['Übernahmen abgewehrt', statistics.rejected],
-      ['Aktuelles Chassis', levelOf(player).name + ' · Level ' + levelOf(player).level]
+    [t('Deckdaten'), () => consoleDeckPlan(panel)],
+    [t('Haltestellen'), () => consoleStops(panel)],
+    [t('Droidenbibliothek'), () => activeDroidPictures(panel)],
+    [t('Einsatzstatistik'), () => consoleRows(panel, [
+      [t('Decks gesichert'), ship.decks.filter(secured).length + ' / ' + ship.decks.length],
+      [t('Droiden ausgeschaltet'), statistics.destroyed],
+      [t('Droiden übernommen'), statistics.captured],
+      [t('Übernahmen abgewehrt'), statistics.rejected],
+      [t('Aktuelles Chassis'), t(levelOf(player).name) + ' · Level ' + levelOf(player).level]
     ])]
   ];
   const buttons = pages.map(([label, render], index) => dialogButton(label, () => {
@@ -827,7 +1101,7 @@ function openConsole() {
     render();
   }, links));
   modal.append(links, panel);
-  dialogButton('Abmelden', resume);
+  dialogButton(t('Abmelden'), resume);
   buttons[0].click();
   buttons[0].focus();
 }
@@ -1034,10 +1308,10 @@ function showDuelResult(game, fields) {
   const summary = mine + ' : ' + theirs;
   state = 'duel-result';
   keys.clear();
-  game.phase.textContent = won ? 'Übernommen' : 'Abgewehrt';
+  game.phase.textContent = won ? t('Übernommen') : t('Abgewehrt');
   game.phase.classList.add(won ? 'player-side' : 'enemy-side');
-  game.status.textContent = game.phase.textContent + ' · ' + summary + ' (Du : KI). Drücke eine Taste, um fortzufahren.';
-  game.continueButton = dialogButton('Weiter', () => applyDuelResult(game, won, summary));
+  game.status.textContent = t('{result} · {score} (Du : KI). Drücke eine Taste, um fortzufahren.',{result:game.phase.textContent,score:summary});
+  game.continueButton = dialogButton(t('Weiter'), () => applyDuelResult(game, won, summary));
   game.continueButton.className = 'primary';
   game.continueButton.focus();
 }
@@ -1050,6 +1324,7 @@ function applyDuelResult(game, won, summary) {
     if (player.type === 0) player.coreHp = player.hp;
     cancelRepair(player);
     player.type = game.target.type;
+    player.hostExpiresAt = missionTime + hostLifetime(levelOf(player).level);
     resetDroidBehavior(player);
     player.minesPlaced = game.target.minesPlaced;
     player.mineReadyAt = game.target.mineReadyAt;
@@ -1059,21 +1334,15 @@ function applyDuelResult(game, won, summary) {
     player.cooldown = 0;
     resume();
     removeFoe(game.target, true);
-    if (state === 'play') notice(summary + ' · ' + levelOf(player).name + ' übernommen.');
+    if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}));
   } else if (player.type !== 0) {
-    cancelRepair(player);
-    player.type = 0;
-    resetDroidBehavior(player);
-    player.minesPlaced = 0;
-    player.mineReadyAt = 0;
-    player.hp = player.coreHp;
-    player.cooldown = 0;
+    returnToFunke();
     resume();
     hud();
-    notice(summary + ' · Übernahme verloren. Du steuerst wieder Funke.');
+    notice(t('{score} · Übernahme verloren. Du steuerst wieder {core}.',{score:summary,core:t(levels[0].name)}));
   } else {
     finish(false);
-    paragraph(summary + ' · Platinenkampf verloren.');
+    paragraph(t('{score} · Platinenkampf verloren.',{score:summary}));
   }
 }
 
@@ -1085,26 +1354,344 @@ function sideClass(game, side) {
   return side === game.playerSide ? 'player-side' : 'enemy-side';
 }
 
-function drawDroidBadge(canvas, type, facing) {
+function walkerParts(height, torso, arm, attachment) {
+  const parts = [
+    [0,.43*height,-.025,torso*.76,.14*height,.25,.84,'armor'],
+    [0,.53*height,-.045,torso,.25*height,.32,1.18,'paint'],
+    [0,.78*height,-.025,torso*.37,.09*height,.15,.90,'metal'],
+    [0,.85*height,.025,torso*.67,.15*height,.24,.74,'armor'],
+    [0,.89*height,.15,torso*.44,.06*height,.07,.90,'light']
+  ];
+  for (const [leg, side] of [-1,1].entries()) {
+    const hip = side*torso*.29;
+    const shoulder = side*(torso*.55+arm*.44);
+    parts.push(
+      [hip,.025,side*.08,.17,.08,.24,.81,'armor',leg],
+      [hip,.10,side*.05,.13,.23*height,.15,.91,'metal',leg],
+      [hip,.26*height,side*.025,.17,.20*height,.18,.88,'paint',leg],
+      [shoulder,.64*height,-.02,arm*1.25,.16*height,.27,.74,'paint'],
+      [shoulder,.43*height,.02,arm,.23*height,.18,.86,'metal']
+    );
+  }
+  const mount = torso*.55+arm*.44;
+  const attachments = {
+    scanner:[[-mount,.40*height,.14,.20,.11,.22,.81,'light']],
+    lance:[[mount,.30*height,.18,.11,.13,.44,.83,'metal'], [mount,.34*height,.42,.09,.06,.13,.81,'light']],
+    guard:[[-mount,.39*height,.16,.25,.30,.11,.69,'paint']],
+    cannon:[[mount,.40*height,.16,.26,.22,.42,.83,'armor'],[mount,.48*height,.39,.16,.11,.18,.74,'metal']],
+    tool:[[mount,.42*height,.22,.24,.13,.26,.92,'armor'],[mount-.07,.42*height,.39,.07,.09,.16,.76,'paint'],[mount+.07,.42*height,.39,.07,.09,.16,.76,'paint']]
+  };
+  return parts.concat(attachments[attachment]);
+}
+
+const droidParts = [
+  // Parts: center X, base height, center Z, width, height, depth, upper scale, material.
+  [1, [
+    [0,.16,-.04,.64,.24,.68,.78,'armor'],
+    [0,.40,.03,.43,.22,.47,.59,'paint'],
+    [-.32,.21,-.08,.23,.20,.46,.78,'metal'],
+    [.32,.21,-.08,.23,.20,.46,.78,'metal'],
+    [0,.40,.28,.32,.08,.17,.85,'light']
+  ]],
+  [145, [
+    [0,.15,.02,.37,.26,.98,.59,'armor'],
+    [0,.40,.10,.29,.19,.64,.46,'paint'],
+    [-.27,.20,-.20,.31,.16,.53,.73,'paint'],
+    [.27,.20,-.20,.31,.16,.53,.73,'paint'],
+    [0,.40,.42,.18,.08,.14,.76,'light']
+  ]],
+  [368, [
+    [-.35,.045,0,.23,.22,.80,.92,'armor'],
+    [.35,.045,0,.23,.22,.80,.92,'armor'],
+    [0,.25,-.05,.73,.30,.71,.83,'paint'],
+    [0,.53,.01,.42,.15,.42,.79,'metal'],
+    [0,.40,.38,.23,.16,.39,.84,'metal'],
+    [0,.57,.23,.27,.065,.09,.92,'light']
+  ]],
+  [640, [
+    [0,.09,0,.76,.32,.79,.90,'armor'],
+    [-.36,.27,.09,.24,.38,.81,.76,'paint'],
+    [.36,.27,.09,.24,.38,.81,.76,'paint'],
+    [0,.37,-.10,.53,.37,.53,.64,'metal'],
+    [0,.43,.33,.41,.13,.20,.74,'paint'],
+    [0,.58,.20,.31,.09,.13,.94,'light']
+  ]],
+  [683, [
+    [0,.16,0,.91,.29,.80,.71,'paint'],
+    [0,.37,-.07,.57,.10,.53,.90,'metal'],
+    [-.17,.44,-.13,.09,.19,.09,.85,'metal'],
+    [.17,.44,-.13,.09,.19,.09,.85,'metal'],
+    [0,.58,-.12,.54,.22,.33,.68,'paint'],
+    [-.13,.64,.053,.13,.06,.10,.90,'light'],
+    [.13,.64,.053,.13,.06,.10,.90,'light'],
+    [.23,.43,.20,.21,.14,.42,.76,'armor'],
+    [.23,.45,.43,.12,.08,.19,.77,'metal'],
+    [-.18,.34,.29,.17,.11,.14,.85,'armor']
+  ]],
+  [123, [
+    [0,.03,0,.94,.13,.80,.83,'armor'],
+    [0,.14,0,.77,.13,.64,.76,'paint'],
+    [0,.24,-.14,.36,.19,.33,.79,'metal'],
+    [0,.18,.34,.29,.07,.17,.80,'light'],
+    [.27,.25,-.22,.07,.25,.07,.70,'paint']
+  ]],
+  [207, [
+    [0,.03,0,.85,.11,.73,1.12,'metal'],
+    [0,.14,0,.96,.20,.81,.76,'paint'],
+    [0,.34,-.03,.71,.13,.60,.53,'armor'],
+    [0,.25,.34,.20,.08,.15,.78,'light']
+  ]],
+  [296, [
+    [0,.26,.02,.49,.28,.44,1.21,'paint'],
+    [0,.50,0,.82,.08,.56,.92,'metal'],
+    [-.19,.58,-.06,.21,.15,.23,.80,'armor'],
+    [.15,.58,.07,.25,.12,.21,.82,'paint'],
+    [0,.42,.26,.23,.06,.11,.82,'light']
+  ]],
+  [302, [
+    [0,.04,-.03,.60,.19,.58,.93,'armor'],
+    [0,.22,-.06,.68,.21,.61,.66,'paint'],
+    [-.35,.13,.16,.22,.11,.38,.80,'metal'],
+    [.35,.13,.16,.22,.11,.38,.80,'metal'],
+    [-.40,.11,.35,.13,.09,.19,.77,'paint'],
+    [.40,.11,.35,.13,.09,.19,.77,'paint'],
+    [0,.22,.26,.21,.12,.15,.71,'light'],
+    [.23,.37,-.20,.12,.17,.11,.64,'metal']
+  ]],
+  [415, [
+    [0,.05,0,.33,.17,.57,1.29,'armor'],
+    [0,.19,-.03,.44,.20,.69,.65,'paint'],
+    [-.30,.16,-.05,.32,.11,.48,.74,'metal'],
+    [.30,.16,-.05,.32,.11,.48,.74,'metal'],
+    [-.25,.18,.22,.18,.09,.23,.68,'paint'],
+    [.25,.18,.22,.18,.09,.23,.68,'paint'],
+    [0,.22,.30,.15,.06,.16,.73,'light']
+  ]],
+  [476, [
+    [-.29,.025,-.13,.28,.24,.31,.78,'paint',0],
+    [.29,.025,-.13,.28,.24,.31,.78,'paint',1],
+    [0,.025,.31,.25,.21,.33,.78,'metal',2],
+    [0,.19,0,.69,.18,.60,.77,'armor'],
+    [0,.33,-.03,.51,.28,.50,.61,'paint'],
+    [0,.39,.25,.32,.10,.15,.80,'light']
+  ]],
+  [512, walkerParts(.78,.32,.11,'scanner')],
+  [612, walkerParts(.93,.39,.13,'lance')],
+  [614, walkerParts(.87,.41,.13,'guard')],
+  [729, [
+    [-.33,.045,0,.24,.22,.80,.92,'armor'],
+    [.33,.045,0,.24,.22,.80,.92,'armor'],
+    [0,.22,-.02,.75,.22,.80,.82,'paint'],
+    [0,.42,-.10,.58,.19,.49,.74,'paint'],
+    [0,.43,.29,.23,.14,.48,.89,'metal'],
+    [-.24,.49,-.09,.10,.28,.12,.72,'metal'],
+    [.19,.44,.23,.19,.075,.09,.83,'light']
+  ]],
+  [734, [
+    [0,.03,0,.89,.12,.81,.93,'metal'],
+    [0,.14,-.02,.82,.23,.73,.77,'paint'],
+    [0,.37,-.07,.62,.16,.55,.49,'paint'],
+    [0,.22,.34,.40,.09,.11,.87,'armor'],
+    [0,.23,.40,.33,.045,.07,.91,'light']
+  ]],
+  [742, walkerParts(1.13,.52,.21,'cannon')],
+  [821, [
+    [0,.03,0,.90,.13,.79,1.05,'armor'],
+    [0,.15,-.03,.90,.23,.75,.72,'paint'],
+    [-.22,.32,.05,.22,.22,.56,.81,'metal'],
+    [.22,.32,.05,.22,.22,.56,.81,'metal'],
+    [-.22,.37,.36,.15,.11,.19,.86,'light'],
+    [.22,.37,.36,.15,.11,.19,.86,'light']
+  ]],
+  [852, [
+    [0,.04,0,.55,.15,.64,1.32,'metal'],
+    [0,.19,-.06,.93,.25,.86,.75,'armor'],
+    [0,.43,-.14,.71,.15,.59,.56,'paint'],
+    [-.25,.24,.25,.14,.13,.16,.82,'light'],
+    [.25,.24,.25,.14,.13,.16,.82,'light'],
+    [0,.27,.39,.13,.08,.10,.74,'metal']
+  ]],
+  [910, walkerParts(1.02,.43,.17,'tool')],
+  [999, [
+    // Offset feet and separate shin plates give the chassis a braced stance.
+    [-.18,.025,.13,.23,.105,.36,.83,'armor',0],
+    [.18,.025,-.09,.24,.105,.34,.83,'armor',1],
+    [-.18,.12,.04,.16,.28,.18,.88,'metal',0],
+    [.18,.12,-.14,.16,.28,.18,.88,'metal',1],
+    [-.18,.18,.13,.19,.16,.09,.85,'paint',0],
+    [.18,.18,-.05,.19,.16,.09,.85,'paint',1],
+    [-.16,.35,-.025,.19,.22,.21,.94,'armor',0],
+    [.16,.35,-.10,.19,.22,.21,.94,'armor',1],
+    [0,.52,-.04,.42,.18,.30,.78,'paint'],
+    [0,.65,-.04,.36,.16,.30,.96,'armor'],
+    [0,.76,-.07,.42,.29,.45,1.30,'armor'],
+    [0,.79,.146,.36,.20,.10,1.25,'paint'],
+    [0,.85,.21,.14,.065,.045,.80,'light'],
+    [-.34,.83,-.06,.31,.23,.39,.79,'paint'],
+    [.34,.83,-.06,.31,.23,.39,.79,'paint'],
+    [-.37,.64,-.08,.14,.24,.18,.95,'metal'],
+    [.37,.66,-.05,.16,.23,.19,.92,'metal'],
+    [-.37,.46,.02,.19,.23,.21,.80,'armor'],
+    [-.37,.40,.06,.12,.09,.13,.82,'metal'],
+    [.37,.49,.13,.25,.24,.42,.80,'armor'],
+    [.37,.52,.33,.15,.13,.17,.76,'metal'],
+    [.37,.56,.42,.076,.055,.033,.85,'light'],
+    [0,1.01,-.01,.14,.10,.15,.90,'metal'],
+    [0,1.09,.04,.30,.17,.28,.80,'armor'],
+    [0,1.14,.184,.236,.065,.064,.78,'light']
+  ]]
+];
+
+function droidPartFaces(part) {
+  const [x,y,z,w,h,d,taper,material,leg] = part;
+  const outline = [[-.32,-.5],[.32,-.5],[.5,-.32],[.5,.32],[.32,.5],[-.32,.5],[-.5,.32],[-.5,-.32]];
+  const ring = (height, scale) => outline.map(([u,v]) => [x+u*w*scale, height, z+v*d*scale]);
+  const bottom = ring(y, 1), top = ring(y+h, taper);
+  const faces = [
+    {points:top, material, leg, light:1},
+    {points:[...bottom].reverse(), material, leg, light:.49}
+  ];
+  bottom.forEach((point,index) => {
+    const next = (index+1) % bottom.length;
+    faces.push({
+      points:[point,bottom[next],top[next],top[index]], material, leg,
+      light:[.58,.65,.76,.85,.93,.76,.67,.59][index]
+    });
+  });
+  return faces;
+}
+
+const droidLegRigs = new Map([
+  ...[[512,.78],[612,.93],[614,.87],[742,1.13],[910,1.02]].map(([level,height]) => [
+    level, [-1,1].map(side => [.43*height, 0, side*.08, .12, .32])
+  ]),
+  [476, [[.30,0,-.13,.155,.22],[.30,0,-.13,.155,.22],[.28,.12,.31,.165,.22]]],
+  [999, [[.55,-.025,.13,.18,.34],[.55,-.10,-.09,.18,.34]]]
+]);
+
+// Wheel mounts use the lateral axle as their rotation axis.
+const wheelMounts = new Map([
+  [296, [[0,.17,.02,.145,.16]]],
+  [640, [-1,1].flatMap(side => [-.23,.23].map(z => [side*.36,.16,z,.135,.21]))],
+  [683, [-1,1].flatMap(side => [-.13,.17].map(z => [side*.35,.14,z,.115,.22]))]
+]);
+const trackMounts = new Map([[368,.35],[729,.33]]);
+const renderedTracks = new WeakMap();
+
+function droidWheelFaces([x,y,z,radius,width]) {
+  const rim = (side, index) => {
+    const angle = index * Math.PI / 5;
+    return [x+side*width/2, y+radius*Math.cos(angle), z+radius*Math.sin(angle)];
+  };
+  return Array.from({length:10}, (_, index) => {
+    const left = rim(-1,index), right = rim(1,index);
+    const nextLeft = rim(-1,index+1), nextRight = rim(1,index+1);
+    const wheel = {y,z,radius};
+    const material = index % 2 ? 'metal' : 'armor';
+    return [
+      {points:[right,nextRight,nextLeft,left], material:'armor', light:.8, wheel},
+      {points:[[x-width/2,y,z],left,nextLeft], material, light:.73, wheel},
+      {points:[[x+width/2,y,z],nextRight,right], material, light:.91, wheel}
+    ];
+  }).flat();
+}
+
+const trackRadius = .128;
+const trackStraight = .62;
+const trackLoop = 2*trackStraight+2*Math.PI*trackRadius;
+const trackLinks = 17;
+
+function trackPosition(progress) {
+  const arc = Math.PI*trackRadius;
+  const half = trackStraight/2;
+  const height = .025+trackRadius;
+  if (progress < trackStraight) return [height+trackRadius, progress-half, 0];
+  if (progress < trackStraight+arc) {
+    const angle = (progress-trackStraight)/trackRadius;
+    return [height+Math.cos(angle)*trackRadius, half+Math.sin(angle)*trackRadius, angle];
+  }
+  if (progress < 2*trackStraight+arc) {
+    return [height-trackRadius, half-(progress-trackStraight-arc), Math.PI];
+  }
+  const angle = (progress-2*trackStraight-arc)/trackRadius+Math.PI;
+  return [height+Math.cos(angle)*trackRadius, -half+Math.sin(angle)*trackRadius, angle];
+}
+
+const trackLinkFaces = droidPartFaces([0,-.009,0,.29,.018,.060,.92,'metal']);
+
+function droidTrackFaces(mount, distance) {
+  const faces = [];
+  for (const side of [-1,1]) {
+    const x = mount*side;
+    for (let index = 0; index < trackLinks; index++) {
+      const progress = (index*trackLoop/trackLinks+distance) % trackLoop;
+      const [y,z,angle] = trackPosition(progress);
+      const c = Math.cos(angle), s = Math.sin(angle);
+      for (const face of trackLinkFaces) {
+        faces.push({...face, points:face.points.map(([u,v,w]) => [x+u,y+c*v-s*w,z+s*v+c*w])});
+      }
+    }
+  }
+  return faces;
+}
+
+const droidModels = new Map(droidParts.map(([level, parts]) => [
+  level, parts.flatMap(droidPartFaces).concat((wheelMounts.get(level) ?? []).flatMap(droidWheelFaces))
+]));
+const droidPortraits = new Map([...droidModels].map(([level, faces]) => [
+  level, trackMounts.has(level) ? faces.concat(droidTrackFaces(trackMounts.get(level),0)) : faces
+]));
+
+const droidModelHeights = new Map([...droidPortraits].map(([level, faces]) => [
+  level, Math.max(...faces.flatMap(face => face.points.map(([,y]) => y)))
+]));
+
+const droidModelRadii = new Map([...droidPortraits].map(([level, faces]) => [
+  level, Math.max(...faces.flatMap(face => face.points.map(([x,,z]) => Math.hypot(x,z))))
+]));
+
+function droidMaterials(type, friendly = false, attacking = false) {
+  return {
+    armor:'#304353', metal:'#78929f', paint:friendly ? '#71edca' : type.color,
+    light:friendly ? '#edfff8' : attacking ? '#fff1aa' : '#d6f2ff'
+  };
+}
+
+function drawDroidBadge(canvas, type, facing, yaw = 0) {
   const ctx = canvas.getContext('2d');
   ctx.resetTransform();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.scale(facing * canvas.width / 70, canvas.height / 36);
-  function polygon(fill, points) {
+  const modelHeight = droidModelHeights.get(type.level);
+  const radius = droidModelRadii.get(type.level);
+  const scale = Math.min(canvas.width / (2 * radius + .10),
+    canvas.height / (modelHeight * .89 + radius * .91 + .08));
+  ctx.translate(canvas.width / 2, (canvas.height + modelHeight * .89 * scale) / 2);
+  ctx.scale(scale * facing, scale);
+  const materials = droidMaterials(type);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const faces = droidPortraits.get(type.level).map(({points, material, light}) => {
+    const rotated = points.map(([x,y,z]) => [c*x+s*z,y,c*z-s*x]);
+    return {
+      material, light,
+      depth:rotated.reduce((sum,[x,y,z]) => sum + .59*x + .45*y + .67*z, 0) / rotated.length,
+      projected:rotated.map(([x,y,z]) => [.75*z-.66*x, .30*x+.34*z-.89*y])
+    };
+  });
+  faces.sort((a,b) => a.depth-b.depth);
+  for (const {projected, material, light} of faces) {
+    const [[ax,ay],[bx,by],[cx,cy]] = projected;
+    if ((bx-ax)*(cy-ay) - (by-ay)*(cx-ax) >= 0) continue;
     ctx.beginPath();
-    points.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+    projected.forEach(([x,y], index) => {
+      if (index) ctx.lineTo(x,y);
+      else ctx.moveTo(x,y);
+    });
     ctx.closePath();
-    ctx.fillStyle = fill;
+    ctx.fillStyle = materials[material];
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + (1-light) + ')';
     ctx.fill();
   }
-  const span = 15 + type.level * .009;
-  polygon('#09141b', [[-span-4,9],[-span-1,15],[span,14],[span+8,8],[span,4]]);
-  polygon('#405965', [[-span,-5],[-span,6],[-span/2,13],[span/2,13],[span,5],[span,-5]]);
-  polygon(type.color, [[-span,-5],[-span/2,-15],[span/2,-15],[span,-5],[span/2,5],[-span/2,5]]);
-  polygon('#d2e8e5', [[-span/2,-14],[span/2,-14],[span-5,-7],[-span/2,-8]]);
-  polygon('#19333b', [[span/2,-5],[span+6,-5],[span+6,3],[span/2,3]]);
-  polygon(type.color, [[span,-4],[span+6,-4],[span+6,-1],[span,-1]]);
 }
 
 function chooseSide(game, playerSide, now = performance.now()) {
@@ -1117,8 +1704,8 @@ function chooseSide(game, playerSide, now = performance.now()) {
     const type = levelOf(own ? player : game.target);
     team.ammo = charges(type.level);
     team.header.className = 'duelist ' + sideClass(game, side);
-    team.title.textContent = type.name + ' · Level ' + type.level;
-    team.role.textContent = own ? 'Du' : 'KI';
+    team.title.textContent = t(type.name) + ' · Level ' + type.level;
+    team.role.textContent = own ? t('Du') : t('KI');
     drawDroidBadge(team.portrait, type, side === 'left' ? 1 : -1);
     team.choice.setAttribute('aria-pressed', String(own));
     team.meter.classList.toggle('enemy-meter', !own);
@@ -1132,10 +1719,10 @@ function chooseSide(game, playerSide, now = performance.now()) {
 function openDuel() {
   const target = nearestFoe(2.15);
   if (!target) {
-    notice('Geh in Sichtweite näher an einen Feinddroiden heran.');
+    notice(t('Geh in Sichtweite näher an einen Feinddroiden heran.'));
     return;
   }
-  show('duel', 'Platinenkampf');
+  show('duel', t('Platinenkampf'));
   const game = {
     ...makeBoard(),
     target, started: performance.now(), nextShot: 1.2, playerSide: 'left', renderedPhase: null
@@ -1146,7 +1733,7 @@ function openDuel() {
   const choices = document.createElement('div');
   choices.className = 'side-choices';
   choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', 'Platinenseite wählen');
+  choices.setAttribute('aria-label', t('Platinenseite wählen'));
   const board = document.createElement('div');
   board.className = 'board';
   game.canvas = document.createElement('canvas');
@@ -1176,13 +1763,13 @@ function openDuel() {
     team.ammoElement.className = 'ammo';
     team.header.append(team.portrait, team.title, team.role, team.ammoElement);
     head.append(team.header);
-    const label = isLeft ? 'Links' : 'Rechts';
-    team.choice = dialogButton(label + (team.boosted ? ' · Dreifachabzweig + Spule' : ''), () => chooseSide(game, side), choices);
+    const label = isLeft ? t('Links') : t('Rechts');
+    team.choice = dialogButton(label + (team.boosted ? ' · ' + t('Dreifachabzweig + Spule') : ''), () => chooseSide(game, side), choices);
     team.meter = document.createElement('div');
     team.meter.className = 'duel-meter meter-' + side;
     if (isLeft) {
       team.meter.setAttribute('role', 'progressbar');
-      team.meter.setAttribute('aria-label', 'Zeitskala');
+      team.meter.setAttribute('aria-label', t('Zeitskala'));
       team.meter.setAttribute('aria-valuemin', '0');
       team.meter.setAttribute('aria-valuemax', String(TIMER_LIGHTS));
     } else {
@@ -1211,9 +1798,9 @@ function openDuel() {
       });
       control.textContent = port.component === 'coil' && !isLeft ? '◂' : component.symbol;
       const fields = port.fields.map(field => field + 1).join(', ');
-      control.title = label + ' · Kontakt ' + (row + 1) + ' · ' + component.name +
-        (port.fields.length ? ' · ' + (port.fields.length === 1 ? 'Feld ' : 'Felder ') + fields : ' · nicht angeschlossen') +
-        (port.component === 'invert' ? ' · speist die Gegenseite' : '');
+      control.title = label + ' · ' + t('Kontakt {number}',{number:row+1}) + ' · ' + t(component.name) +
+        (port.fields.length ? ' · ' + t(port.fields.length===1 ? 'Feld {fields}' : 'Felder {fields}',{fields}) : ' · ' + t('Nicht angeschlossen')) +
+        (port.component === 'invert' ? ' · ' + t('Speist die Gegenseite') : '');
       control.setAttribute('aria-label', control.title);
       ports.append(control);
       return control;
@@ -1225,7 +1812,7 @@ function openDuel() {
   legend.className = 'legend';
   Object.values(components).forEach(({symbol,name}) => {
     const item = document.createElement('span');
-    item.textContent = symbol + ' ' + name;
+    item.textContent = symbol + ' ' + t(name);
     legend.append(item);
   });
   game.status = document.createElement('p');
@@ -1439,13 +2026,13 @@ function tickDuel(now) {
   rememberFields(game, time);
   if (firing) planEnemy(game, time);
 
-  const phase = preparing ? 'Orientierung' : firing ? 'Duell' : 'Entladen';
+  const phase = preparing ? t('Orientierung') : firing ? t('Duell') : t('Entladen');
   if (game.renderedPhase !== phase) {
     game.renderedPhase = phase;
     game.phase.textContent = phase;
-    game.status.textContent = preparing ? 'Wähle deine Seite mit ← oder → oder über die Schaltflächen.' : firing ?
-      '↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.' :
-      'Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.';
+    game.status.textContent = preparing ? t('Wähle deine Seite mit ← oder → oder über die Schaltflächen.') : firing ?
+      t('↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.') :
+      t('Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.');
     sides.forEach(side => game[side].choice.disabled = !preparing);
   }
 
@@ -1456,7 +2043,7 @@ function tickDuel(now) {
   for (const side of sides) {
     const team = game[side];
     team.lights.forEach((light, index) => light.classList.toggle('lit', index < lit));
-    team.ammoElement.textContent = team.ammo + (team.ammo === 1 ? ' Schuss' : ' Schüsse');
+    team.ammoElement.textContent = t(team.ammo===1 ? '{count} Schuss' : '{count} Schüsse',{count:team.ammo});
     team.buttons.forEach((button, row) => {
       const port = team.ports[row];
       const active = portPowered(port, time);
@@ -1487,12 +2074,19 @@ function rayBoxDistance(origin, direction, min, max) {
   return enter;
 }
 
+function droidHoverHeight(body) {
+  const hover = levelOf(body).hover;
+  return hover ? hover + .045*Math.sin(missionTime*4.2 + body.x*.4 + body.z*.3) : 0;
+}
+
 function droidUnderPointer(origin, direction, robots, obstacles) {
   let picked = null, nearest = Infinity;
   for (const body of robots) {
-    const radius = .50 + levelOf(body).level * .00010;
-    const min = [body.x-radius, .04, body.z-radius];
-    const max = [body.x+radius, .76, body.z+radius];
+    const level = levelOf(body).level;
+    const radius = .50 + level * .00010;
+    const lift = droidHoverHeight(body);
+    const min = [body.x-radius, .025 + lift, body.z-radius];
+    const max = [body.x+radius, droidModelHeights.get(level) + lift, body.z+radius];
     const distance = rayBoxDistance(origin, direction, min, max);
     if (distance < nearest) {
       nearest = distance;
@@ -1509,7 +2103,7 @@ function droidUnderPointer(origin, direction, robots, obstacles) {
 
 function makeRenderer() {
   const gl = world.getContext('webgl', {alpha:false, antialias:true});
-  if (!gl) throw new Error('WebGL ist in diesem Browser nicht verfügbar.');
+  if (!gl) throw new Error(t('WebGL ist in diesem Browser nicht verfügbar.'));
   function compile(kind, source) {
     const shader = gl.createShader(kind);
     gl.shaderSource(shader, source);
@@ -1600,7 +2194,8 @@ function makeRenderer() {
     box(mesh,0,-.17,0,26.4,.15,22.4,'#102029');
     for (let col = 0; col < 26; col++) {
       for (let row = 0; row < 22; row++) {
-        const color = (col + row * 3) % 11 === 0 ? '#334e54' : deck.color;
+        const isCorridor = deck.zones[roomAt({x:col-12.5,z:row-10.5},deck)].corridor;
+        const color = isCorridor ? '#334b57' : (col + row * 3) % 11 === 0 ? '#334e54' : deck.color;
         box(mesh,col-12.5,-.02,row-10.5,.974,.02,.974,color);
       }
     }
@@ -1619,12 +2214,13 @@ function makeRenderer() {
       }
     });
     for (const shaft of shaftsAt(deckIndex)) {
-      const {x,z} = shaft.platform;
+      const {x,z} = shaftStop(shaft).platform;
       prism(mesh,x,.015,z,1.12,.10,'#4e6873');
       prism(mesh,x,.115,z,.99,.04,'#273b46');
     }
-    if (chargerOnDeck()) {
-      const {x,z} = chargeStation;
+    const station = chargerOnDeck();
+    if (station) {
+      const {x,z} = station;
       box(mesh,x,.01,z,1.8,.10,1.55,'#486755');
       box(mesh,x,.11,z,1.58,.04,1.35,'#253f39');
       box(mesh,x,.15,z-.54,1.4,.046,.09,'#b4e68b');
@@ -1718,7 +2314,7 @@ function makeRenderer() {
     tooltip.hidden = !picked;
     if (!picked) return;
     const type = levelOf(picked);
-    const label = type.name + ' · Stärke ' + type.level;
+    const label = t('{droid} · Stärke {level}',{droid:t(type.name),level:type.level});
     if (tooltip.textContent !== label) tooltip.textContent = label;
     const left = clamp(x + 12, 4, Math.max(4, width - tooltip.offsetWidth - 4));
     const top = clamp(y - tooltip.offsetHeight - 8, 4, height - tooltip.offsetHeight - 4);
@@ -1726,18 +2322,55 @@ function makeRenderer() {
   }
 
   function robot(mesh, body, friendly) {
-    const tint = friendly ? '#71edca' : levelOf(body).color;
+    const type = levelOf(body);
+    const materials = droidMaterials(type, friendly, body.attacking);
     const {x,z,heading} = body;
-    const size = .40 + levelOf(body).level * .00013;
-    prism(mesh,x,.015,z,size+.15,.012,'#13232a');
-    prism(mesh,x,.07,z,size,.31,'#334651',8,heading,.94*size);
-    prism(mesh,x,.38,z,.94*size,.29,tint,8,heading,.59*size);
-    box(mesh,x+Math.sin(heading)*.32,.37,z+Math.cos(heading)*.32,.17,.13,.49,tint,heading);
-    prism(mesh,x,.67,z,.11,.08,friendly ? '#edfff8' : body.attacking ? '#fff1aa' : '#593b51',6);
-    if (!friendly && body.hp < levelOf(body).hp) {
-      const width = .77 * body.hp / levelOf(body).hp;
-      box(mesh,x,.83,z,.80,.058,.10,'#2b3541',camera.yaw);
-      box(mesh,x,.89,z,width,.045,.095,tint,camera.yaw);
+    const c = Math.cos(heading), s = Math.sin(heading);
+    prism(mesh,x,.015,z,.55,.012,'#13232a');
+    const lift = droidHoverHeight(body);
+    const travel = droidTravel.get(body);
+    const distance = travel?.total ?? 0;
+    const legs = droidLegPoses(droidLegRigs.get(type.level), travel);
+    const mount = trackMounts.get(type.level);
+    let faces = droidModels.get(type.level);
+    if (mount !== undefined) {
+      let track = renderedTracks.get(body);
+      if (track?.distance !== distance || track.mount !== mount) {
+        track = {distance, mount, faces:droidTrackFaces(mount,distance)};
+        renderedTracks.set(body, track);
+      }
+      faces = faces.concat(track.faces);
+    }
+    const wheelAngles = new Map();
+    for (const {points, material, light, leg, wheel} of faces) {
+      const pose = legs[leg];
+      if (wheel && !wheelAngles.has(wheel.radius)) {
+        const angle = distance / wheel.radius;
+        wheelAngles.set(wheel.radius, [Math.cos(angle), Math.sin(angle)]);
+      }
+      const spin = wheel && wheelAngles.get(wheel.radius);
+      const vertices = points.map(([u,y,v]) => {
+        if (spin) {
+          const [cosine,sine] = spin;
+          const height = y-wheel.y, depth = v-wheel.z;
+          y = wheel.y + cosine*height - sine*depth;
+          v = wheel.z + sine*height + cosine*depth;
+        } else if (pose) {
+          const height = y - pose.hipY, depth = v - pose.hipZ;
+          y = pose.hipY + height*pose.c + depth*pose.s + pose.lift;
+          v = pose.hipZ + depth*pose.c - height*pose.s;
+        }
+        return [x+c*u+s*v,y+lift,z-s*u+c*v];
+      });
+      for (let index = 1; index < vertices.length - 1; index++) {
+        triangle(mesh, vertices[0], vertices[index], vertices[index+1], materials[material], light);
+      }
+    }
+    if (!friendly && body.hp < type.hp) {
+      const width = .77 * body.hp / type.hp;
+      const barY = droidModelHeights.get(type.level) + lift + .09;
+      box(mesh,x,barY,z,.80,.058,.10,'#2b3541',camera.yaw);
+      box(mesh,x,barY+.06,z,width,.045,.095,materials.paint,camera.yaw);
     }
   }
 
@@ -1762,7 +2395,7 @@ function makeRenderer() {
     drawBuffer(scene.buffer, scene.count);
     const mesh = [];
     for (const shaft of shaftsAt(deckIndex)) {
-      const {x,z} = shaft.platform;
+      const {x,z} = shaftStop(shaft).platform;
       const color = stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#637784';
       prism(mesh,x,.155,z,.90,.026,color);
       prism(mesh,x,.181,z,.76,.025,'#22424c');
@@ -1928,13 +2561,14 @@ $('#pause').onclick = () => { if (state === 'play') pause(); };
 $('[data-action="event"]').onclick = () => { if (state === 'play') triggerEvent(); };
 
 function boot() {
+  applyLanguage();
   resetRun();
   let render;
   try {
     render = makeRenderer();
   } catch (error) {
-    show('error', '3D-Ansicht nicht verfügbar');
-    paragraph(error.message);
+    show('error', t('3D-Ansicht nicht verfügbar'));
+    paragraph(t(error.message));
     return;
   }
   selectShip();

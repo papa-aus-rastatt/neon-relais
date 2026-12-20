@@ -1,12 +1,14 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.21 im Browser spielen](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.21)**
+**[Neon-Rebels Vers. 0.36 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.36&lang=de) · [Play Neon-Rebels v0.36 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.36&lang=en)**
 
-[Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html)
+[Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
-Erkunde zwei Raumschiffe in Low-Poly-3D und sichere ihre Decks. Du kannst feindliche Droiden ausschalten oder im Platinenkampf übernehmen.
+Erkunde 19 Raumschiffe mit jeweils 16 Decks in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
 
 ## Spielen
+
+Wähle **Deutsch** oder **English** im Start- oder Pausenmenü. Die Spracheinstellung wird im Browser gespeichert. Beim Wechsel im Pausenmenü läuft derselbe Einsatz weiter.
 
 Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
 
@@ -23,14 +25,11 @@ Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine A
 
 ## Raumschiffe und Bordcomputer
 
-| Schiff | Decks | Fahrstuhlschächte |
-| --- | ---: | ---: |
-| USF Vigilant | 5 | 3 |
-| USF Meridian | 4 | 2 |
+Alle 19 Schiffe haben jeweils 16 Decks, eigene Grundrisse, Besatzungen und Schachtverbindungen. Manche Decks sind in getrennte Sektionen aufgeteilt. Die seitlich versetzte Schiffsübersicht zeigt die Sektionen und die Haltestellen. Jeder aktive Feinddroide erscheint als Punkt seiner Klassengruppe. Grün steht für 1–3, Blau für 4–6 und Rot für 7–9.
 
-Die grauen Kästen im Seitenprofil sind Decks, die Querstriche auf den Röhren markieren Haltestellen. Am Fahrstuhl kannst du ausschließlich eingeschaltete Halte dieses Schachts wählen. Für manche Ziele musst du umsteigen. Unter **Haltestellen** kannst du am Bordcomputer die Halte des aktuellen Decks einzeln ein- und ausschalten.
+Am Fahrstuhl kannst du ausschließlich eingeschaltete Halte dieses Schachts wählen. Für manche Ziele musst du umsteigen. Unter **Haltestellen** kannst du am Bordcomputer die Halte des aktuellen Decks einzeln ein- und ausschalten.
 
-Die goldfarbene Konsole zeigt das Schiffsprofil, den Deckplan, die Droidenbibliothek und die Einsatzstatistik. Mit **← / →** blätterst du durch die Bilder, Werte und Fähigkeiten der Droidentypen, die auf dem aktuellen Deck noch aktiv sind. Auf dem Startdeck jedes Schiffs stellt eine Ladestation die Integrität deines Chassis wieder her.
+Die goldfarbene Konsole zeigt das Schiffsprofil, den Deckplan, die Droidenbibliothek und die Einsatzstatistik. Mit **← / →** blätterst du durch die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Die Profile zeigen Klasse, Werte und Fähigkeiten und werden Buchstabe für Buchstabe eingeblendet. Ladestationen stellen die Integrität am Start und auf Versorgungsdecks wieder her.
 
 ## Droiden und Sonderfähigkeiten
 
@@ -46,6 +45,10 @@ Besonders starke Waffen können ein schwächeres Chassis mit einem Treffer aussc
 
 Ab Level 600 sind bis zu zwei Fähigkeiten möglich, ab Level 900 bis zu drei. Mit einem Miner-Chassis kannst du per **E** eine Ladung legen, wenn kein näherer Kontakt verfügbar ist. Mit einem Helfer-Chassis startest du per **E** die Reparatur an einem Wrack.
 
+## Wirtsverschleiß
+
+Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der Stufe 500 hält 80 Sekunden, Kommando (999) hält 40 Sekunden. Die Zeit läuft während des Spiels. Beim Ausbrennen übernimmt Funke (001) mit seiner zuvor gespeicherten Integrität. Laden füllt die Integrität, verlängert aber die Wirtszeit nicht.
+
 ## Platinenkampf
 
 1. **Orientierung, 15 Sekunden.** Die kreuzungsfreie Platine wird für jedes Duell neu zusammengestellt. Wähle mit **← / →** oder den Schaltflächen eine Seite. Die Seite mit dem Dreifachabzweig hat auch eine zusätzliche Spule.
@@ -56,7 +59,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
 ## Spielversion
 
-Erhöhe bei jeder Änderung am Spiel die sichtbare Versionsnummer um einen Schritt, zum Beispiel von `0.12` auf `0.13`. Verwende denselben Stand im Titel, in der kleinen Versionsanzeige, in den `?v=`-Angaben aller Spieldateien. Der lokale Testlink bleibt fest. Aktualisiere den öffentlichen Spiellink beim Veröffentlichen. So kann der Browser die Dateien der jeweiligen Version laden.
+Erhöhe bei jeder Änderung am Spiel die sichtbare Versionsnummer um einen Schritt, zum Beispiel von `0.12` auf `0.13`. Verwende denselben Stand im Titel, in der kleinen Versionsanzeige und in den `?v=`-Angaben aller Spieldateien. Der lokale Testlink bleibt fest. Aktualisiere den öffentlichen Spiellink beim Veröffentlichen. So kann der Browser die Dateien der jeweiligen Version laden.
 
 ## Referenzen
 

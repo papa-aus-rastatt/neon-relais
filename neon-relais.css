@@ -11,6 +11,7 @@ h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; lett
 .eyebrow { color: var(--player); margin: 0; }
 .hud { padding: 11px 15px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px 12px 0 0; color: var(--muted); flex-wrap: wrap; }
 .hud strong { display: block; color: var(--text); margin-top: 3px; }
+.hud .host-critical { color: #ff9a79; }
 .viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; }
 #world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: grab; }
 #world:active { cursor: grabbing; }
@@ -90,7 +91,14 @@ dialog.duel { width: min(850px, calc(100% - 14px)); }
 
 dialog.ship-dialog { width: min(720px, calc(100% - 18px)); }
 .ship-profile { display: block; width: 100%; height: auto; margin: 0 0 10px; border: 1px solid var(--edge); border-radius: 6px; }
-.ship-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 12px; }
+.ship-contact-key { margin: 0 0 10px; }
+.ship-deck-key { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.ship-deck-key summary { cursor: pointer; }
+.ship-deck-key ol { columns: 2 185px; padding-left: 26px; }
+.ship-deck-key li { break-inside: avoid; padding: 2px 6px 2px 0; }
+.ship-picker { display: grid; gap: 12px; }
+.ship-picker label,.language-control { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.ship-picker select,.language-control select { width: 100%; padding: 9px 10px; color: var(--text); background: #182b34; border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
 .ship-picker article { padding: 12px; border: 1px solid var(--edge); border-radius: 8px; background: #0c171f; }
 .ship-picker h3 { margin: 0; }
 .ship-picker p { margin: 5px 0 10px; font-size: 13px; }
@@ -100,8 +108,12 @@ dialog.ship-dialog { width: min(720px, calc(100% - 18px)); }
 .stop-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--player); }
 
 .droid-profile { margin-top: 12px; }
+.droid-text-pending { opacity: 0; }
 .droid-profile h3 { margin: 0 0 8px; font-size: 15px; }
 .droid-profile .console-data { font-size: 13px; }
 .droid-abilities { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 .droid-abilities li + li { margin-top: 5px; }
 .droid-abilities strong { color: var(--text); }
+
+.language-control { max-width: 220px; margin: 0 0 8px; }
+dialog > .language-control { margin-top: 12px; }

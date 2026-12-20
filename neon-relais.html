@@ -3,49 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neon-Rebels · Vers. 0.21</title>
-<link rel="stylesheet" href="neon-relais.css?v=0.21">
-<script defer src="neon-droids.js?v=0.21"></script>
-<script defer src="neon-relais.js?v=0.21"></script>
+<title>Neon-Rebels · Vers. 0.36</title>
+<link rel="stylesheet" href="neon-relais.css?v=0.36">
+<script defer src="neon-i18n.js?v=0.36"></script>
+<script defer src="neon-droids.js?v=0.36"></script>
+<script defer src="neon-ships.js?v=0.36"></script>
+<script defer src="neon-relais.js?v=0.36"></script>
 </head>
 <body>
 <main>
   <header>
-    <div><p id="ship-label" class="eyebrow">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.21</small></h1></div>
-    <button id="pause">Pause</button>
+    <div><p id="ship-label" class="eyebrow" data-i18n="Raumschiff · Bergungseinsatz">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.36</small></h1></div>
+    <button id="pause" data-i18n="Pause">Pause</button>
   </header>
-  <section class="hud" aria-label="Spielstatus">
-    <div>Deck<strong id="deck"></strong></div>
-    <div>Chassis<strong id="chassis"></strong></div>
-    <div>Integrität<strong id="health"></strong></div>
-    <div>Feinddroiden<strong id="hostiles"></strong></div>
+  <section class="hud" aria-label="Spielstatus" data-i18n-label="Spielstatus">
+    <div><span data-i18n="Deck">Deck</span><strong id="deck"></strong></div>
+    <div><span data-i18n="Chassis">Chassis</span><strong id="chassis"></strong></div>
+    <div><span data-i18n="Integrität">Integrität</span><strong id="health"></strong></div>
+    <div><span data-i18n="Wirtszeit">Wirtszeit</span><strong id="host-time">—</strong></div>
+    <div><span data-i18n="Feinddroiden">Feinddroiden</span><strong id="hostiles"></strong></div>
   </section>
   <div class="viewport">
-    <canvas id="world" aria-label="3D-Ansicht des Raumschiffs"></canvas>
+    <canvas id="world" aria-label="3D-Ansicht des Raumschiffs" data-i18n-label="3D-Ansicht des Raumschiffs"></canvas>
     <div class="room" id="room"></div>
     <div class="droid-tooltip" id="droid-tooltip" role="tooltip" hidden></div>
     <div class="context" id="context" hidden></div>
-    <div class="camera" aria-label="Kamera">
-      <button data-camera="left" aria-label="Kamera nach links drehen">↶</button>
-      <button data-camera="right" aria-label="Kamera nach rechts drehen">↷</button>
-      <button data-camera="up" aria-label="Kamera steiler stellen">↑</button>
-      <button data-camera="down" aria-label="Kamera flacher stellen">↓</button>
-      <button data-camera="near" aria-label="Heranzoomen">+</button>
-      <button data-camera="far" aria-label="Herauszoomen">−</button>
+    <div class="camera" aria-label="Kamera" data-i18n-label="Kamera">
+      <button data-camera="left" aria-label="Kamera nach links drehen" data-i18n-label="Kamera nach links drehen">↶</button>
+      <button data-camera="right" aria-label="Kamera nach rechts drehen" data-i18n-label="Kamera nach rechts drehen">↷</button>
+      <button data-camera="up" aria-label="Kamera steiler stellen" data-i18n-label="Kamera steiler stellen">↑</button>
+      <button data-camera="down" aria-label="Kamera flacher stellen" data-i18n-label="Kamera flacher stellen">↓</button>
+      <button data-camera="near" aria-label="Heranzoomen" data-i18n-label="Heranzoomen">+</button>
+      <button data-camera="far" aria-label="Herauszoomen" data-i18n-label="Herauszoomen">−</button>
     </div>
   </div>
   <div class="touch">
-    <div class="pad" aria-label="Bewegen">
-      <button class="up" data-key="KeyW" aria-label="Hoch">↑</button>
-      <button class="left" data-key="KeyA" aria-label="Links">←</button>
-      <button data-key="KeyS" aria-label="Runter">↓</button>
-      <button data-key="KeyD" aria-label="Rechts">→</button>
+    <div class="pad" aria-label="Bewegen" data-i18n-label="Bewegen">
+      <button class="up" data-key="KeyW" aria-label="Hoch" data-i18n-label="Hoch">↑</button>
+      <button class="left" data-key="KeyA" aria-label="Links" data-i18n-label="Links">←</button>
+      <button data-key="KeyS" aria-label="Runter" data-i18n-label="Runter">↓</button>
+      <button data-key="KeyD" aria-label="Rechts" data-i18n-label="Rechts">→</button>
     </div>
     <div class="actions">
-      <button data-key="Space">Feuer</button><button data-action="event">Ereignis</button>
+      <button data-key="Space" data-i18n="Feuer">Feuer</button><button data-action="event" data-i18n="Ereignis">Ereignis</button>
     </div>
   </div>
-  <div class="controls"><span><kbd>WASD</kbd> Fahren</span><span><kbd>Leertaste</kbd> Schießen</span><span><kbd>E</kbd> Ereignis</span><span>Ziehen und Scrollen für die Kamera</span></div>
+  <div class="controls"><span><kbd>WASD</kbd> <span data-i18n="Fahren">Fahren</span></span><span><kbd data-i18n="Leertaste">Leertaste</kbd> <span data-i18n="Schießen">Schießen</span></span><span><kbd>E</kbd> <span data-i18n="Ereignis">Ereignis</span></span><span data-i18n="Ziehen und Scrollen für die Kamera">Ziehen und Scrollen für die Kamera</span></div>
   <p id="notice" role="status"></p>
 </main>
 <dialog id="modal" aria-labelledby="modal-title"></dialog>

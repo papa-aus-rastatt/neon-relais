@@ -8,14 +8,40 @@ const abilityLabels = {
   helper: ['Helfer', 'Kann einen Droiden am Wrack nach 30 Sekunden wieder instand setzen.']
 };
 
+const droidClassNames = [
+  'Beeinflussung', 'Reinigung', 'Bedienung', 'Nachrichten', 'Reparatur',
+  'Mannschaft', 'Bewachung', 'Kampf', 'Sicherheit', 'Kommando-Cyborg'
+];
+
 const levels = [
-  {level:1, name:'Funke', hp:82, shield:0, speed:5.4, damage:21, reload:.36, color:'#71edca', abilities:[]},
-  {level:145, name:'Späher', hp:92, shield:.10, speed:6.3, damage:24, reload:.34, color:'#d9ac68', abilities:['cloak']},
-  {level:368, name:'Wächter', hp:116, shield:.25, speed:4.9, damage:47, reload:.53, color:'#ff9878', abilities:['miner']},
-  {level:640, name:'Bastion', hp:145, shield:.90, speed:4.2, damage:76, reload:.86, color:'#c4a0f4', abilities:['technician','helper']},
-  {level:999, name:'Kommando', hp:172, shield:.45, speed:5.8, damage:180, reload:1.55, color:'#ff789f', abilities:['hunter','cloak','miner']}
+  {level:1, name:'Funke', hp:82, shield:0, speed:5.4, damage:21, reload:.36, color:'#71edca', drive:'Schwebefeld', hover:.15, abilities:[]},
+  {level:145, name:'Späher', hp:92, shield:.10, speed:6.3, damage:24, reload:.34, color:'#d9ac68', drive:'Schwebefeld', hover:.19, abilities:['cloak']},
+  {level:368, name:'Wächter', hp:116, shield:.25, speed:4.9, damage:47, reload:.53, color:'#ff9878', drive:'Ketten', abilities:['miner']},
+  {level:640, name:'Bastion', hp:145, shield:.90, speed:4.2, damage:76, reload:.86, color:'#c4a0f4', drive:'Räder', abilities:['technician','helper']},
+  {level:999, name:'Kommando', hp:172, shield:.45, speed:5.8, damage:180, reload:1.55, color:'#ff789f', drive:'Zweibein', abilities:['hunter','cloak','miner']},
+  {
+    level:683, name:'Sentinal', hp:134, shield:.35, speed:4.7, damage:95,
+    reload:1.05, color:'#dcb559', abilities:[],
+    technical:{class:'Droid', sensors:'visual', brain:'neutronic', armament:'Exterminator', drive:'Wheels'}
+  },
+  {level:123, name:'Relais', hp:88, shield:0.07, speed:6.1, damage:19, reload:0.49, color:'#749ff3', drive:'Schwebefeld', hover:0.22, abilities:[]},
+  {level:207, name:'Puck', hp:94, shield:0.12, speed:5.6, damage:26, reload:0.55, color:'#af9f80', drive:'Schwebefeld', hover:0.26, abilities:[]},
+  {level:296, name:'Kurier', hp:102, shield:0.13, speed:5.7, damage:30, reload:0.59, color:'#66c4ab', drive:'Monorad', abilities:[]},
+  {level:302, name:'Greifer', hp:106, shield:0.18, speed:4.8, damage:36, reload:0.65, color:'#efac52', drive:'Schwebefeld', hover:0.18, abilities:[]},
+  {level:415, name:'Motte', hp:104, shield:0.18, speed:6.0, damage:39, reload:0.63, color:'#d39cd6', drive:'Schwebefeld', hover:0.31, abilities:['cloak']},
+  {level:476, name:'Dreifuß', hp:118, shield:0.23, speed:4.6, damage:51, reload:0.74, color:'#bfc96d', drive:'Dreibein', abilities:[]},
+  {level:512, name:'Lotse', hp:122, shield:0.28, speed:5.2, damage:57, reload:0.76, color:'#abc8f1', drive:'Zweibein', abilities:['technician']},
+  {level:612, name:'Lanze', hp:130, shield:0.26, speed:5.2, damage:68, reload:0.83, color:'#a1aabc', drive:'Zweibein', abilities:['hunter']},
+  {level:614, name:'Kadett', hp:131, shield:0.29, speed:5.1, damage:65, reload:0.8, color:'#f3c677', drive:'Zweibein', abilities:['helper']},
+  {level:729, name:'Raupe', hp:153, shield:0.55, speed:4.3, damage:96, reload:1.12, color:'#ba9b57', drive:'Ketten', abilities:['miner']},
+  {level:734, name:'Kapsel', hp:137, shield:0.38, speed:5.3, damage:85, reload:0.97, color:'#a3c8c0', drive:'Schwebefeld', hover:0.23, abilities:['cloak']},
+  {level:742, name:'Koloss', hp:164, shield:0.62, speed:4.1, damage:109, reload:1.25, color:'#958deb', drive:'Zweibein', abilities:['hunter']},
+  {level:821, name:'Orbit', hp:148, shield:0.39, speed:5.4, damage:126, reload:1.3, color:'#f89d68', drive:'Schwebefeld', hover:0.34, abilities:['hunter']},
+  {level:852, name:'Schatten', hp:143, shield:0.36, speed:6.2, damage:117, reload:1.12, color:'#9b8cb5', drive:'Schwebefeld', hover:0.39, abilities:['cloak']},
+  {level:910, name:'Werkarm', hp:155, shield:0.49, speed:4.7, damage:121, reload:1.2, color:'#f2a574', drive:'Zweibein', abilities:['technician', 'helper']}
 ].map(model => ({
   ...model,
+  droidClass: Math.floor(model.level / 100),
   intelligence: Math.max(1, Math.round(model.level / 10)),
   searchTime: 3 + model.level / 45,
   turnRate: 6.05 - model.speed * .68
@@ -125,7 +151,7 @@ function tickRepair(body, interrupted) {
   resetDroidBehavior(revived);
   Object.assign(revived,{x:wreck.x,z:wreck.z,hp:levelOf(revived).hp,cooldown:1.2,attacking:false});
   foes().push(revived);
-  if (body === player) notice(levelOf(revived).name + ' wieder instand gesetzt.');
+  if (body === player) notice(t('{droid} wieder instand gesetzt.',{droid:t(levelOf(revived).name)}));
   return false;
 }
 
@@ -239,13 +265,17 @@ function steerTo(foe, goal, dt, pace, stopAt = .28) {
 }
 
 function nextPatrolGoal(foe) {
-  const [x,z] = centers[foe.patrolRoom];
-  const corners = [[2.3,-1.7],[2.3,1.7],[-2.3,1.7],[-2.3,-1.7]];
-  const [dx,dz] = corners[foe.waypoint];
-  const goal = {x:x+dx,z:z+dz};
+  const {zones,divideAt} = activeDeck();
+  const patrol = zones[foe.patrolRoom].patrol;
+  const goal = patrol[foe.waypoint % patrol.length];
   if (distance(foe,goal) < .45) {
-    foe.waypoint = (foe.waypoint+1)%corners.length;
-    if (!foe.waypoint && hasAbility(foe,'hunter')) foe.patrolRoom = (foe.patrolRoom+1)%centers.length;
+    foe.waypoint = (foe.waypoint+1)%patrol.length;
+    if (!foe.waypoint && hasAbility(foe,'hunter')) {
+      do {
+        foe.patrolRoom = (foe.patrolRoom+1)%zones.length;
+      } while (divideAt !== undefined &&
+        (zones[foe.patrolRoom].z>divideAt) !== (foe.z>divideAt));
+    }
     if (hasAbility(foe,'cloak')) foe.patrolPause = missionTime + 1.45;
   }
   return goal;
@@ -262,8 +292,8 @@ function useDroidDevices(foe, dt) {
   }
   const offline = shaftsAt(deckIndex).find(shaft => !stopEnabled(shaft,deckIndex));
   if (!offline) return false;
-  const access = {x:terminal.x+1,z:terminal.z};
-  if (distance(foe,terminal) < 1.6) setCurrentStop(offline,true);
+  const {fixture,access} = localConsole(foe);
+  if (distance(foe,fixture) < 1.6) setCurrentStop(offline,true);
   else steerTo(foe,access,dt,.52);
   return true;
 }
@@ -304,12 +334,13 @@ function tickDroids(dt) {
 }
 
 function followLift(shaft, destination) {
+  const {platform,exit} = shaftStop(shaft);
   for (const foe of foes()) {
     if (levelOf(foe).level < 500) continue;
     const aware = seesPlayer(foe) || (foe.lastKnown && missionTime < foe.searchUntil &&
-      distance(foe.lastKnown,shaft.platform) < 3.2);
+      distance(foe.lastKnown,platform) < 3.2);
     if (!aware) continue;
-    const path = droidRoute(foe,shaft.exit,activeDeck());
+    const path = droidRoute(foe,exit,activeDeck());
     if (!path.length) continue;
     let length = distance(foe,path[0]);
     for (let index = 1; index < path.length; index++) length += distance(path[index-1],path[index]);
@@ -328,13 +359,15 @@ function tickDroidTransit() {
       if (!stopEnabled(plan.shaft,source) || !stopEnabled(plan.shaft,plan.destination)) continue;
       const destination = ship.decks[plan.destination];
       deck.foes.splice(index,1);
-      Object.assign(foe, plan.shaft.exit, {
-        home:roomAt(plan.shaft.exit), patrolRoom:roomAt(plan.shaft.exit), route:null,
-        lastKnown:{...plan.shaft.exit}, searchUntil:missionTime+levelOf(foe).searchTime,
+      const {exit} = shaftStop(plan.shaft,plan.destination);
+      const room = roomAt(exit,destination);
+      Object.assign(foe, exit, {
+        home:room, patrolRoom:room, route:null, waypoint:0,
+        lastKnown:{...exit}, searchUntil:missionTime+levelOf(foe).searchTime,
         attacking:false, cloaked:false, cooldown:1
       });
       destination.foes.push(foe);
-      if (deckIndex === plan.destination) notice(levelOf(foe).name + ' folgt durch Schacht ' + plan.shaft.label + '.');
+      if (deckIndex === plan.destination) notice(t('{droid} folgt durch Schacht {shaft}.',{droid:t(levelOf(foe).name),shaft:plan.shaft.label}));
     }
   }
 }
