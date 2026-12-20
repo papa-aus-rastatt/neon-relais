@@ -1,14 +1,16 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.36 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.36&lang=de) · [Play Neon-Rebels v0.36 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.36&lang=en)**
+**[Neon-Rebels Vers. 0.42 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.42&lang=de) · [Play Neon-Rebels v0.42 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.42&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
-Erkunde 19 Raumschiffe mit jeweils 16 Decks in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
+Erkunde 19 Raumschiffe mit je 16 Deckbereichen in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
 
 ## Spielen
 
-Wähle **Deutsch** oder **English** im Start- oder Pausenmenü. Die Spracheinstellung wird im Browser gespeichert. Beim Wechsel im Pausenmenü läuft derselbe Einsatz weiter.
+Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. **Optionen** enthält die Sprachwahl, **Hilfe** erklärt die Steuerung und **Ende** beendet den Einsatz im Browser. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
+
+Wähle **Deutsch** oder **English** in den Optionen, bei der Schiffsauswahl oder im Pausenmenü. Die Spracheinstellung wird im Browser gespeichert. Beim Wechsel im Pausenmenü läuft derselbe Einsatz weiter.
 
 Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
 
@@ -16,7 +18,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 | --- | --- |
 | WASD | Relativ zur Kamera fahren |
 | Leertaste | Feuern |
-| E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Aufladen) |
+| E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen) |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |
 | Esc | Pause |
@@ -25,11 +27,13 @@ Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine A
 
 ## Raumschiffe und Bordcomputer
 
-Alle 19 Schiffe haben jeweils 16 Decks, eigene Grundrisse, Besatzungen und Schachtverbindungen. Manche Decks sind in getrennte Sektionen aufgeteilt. Die seitlich versetzte Schiffsübersicht zeigt die Sektionen und die Haltestellen. Jeder aktive Feinddroide erscheint als Punkt seiner Klassengruppe. Grün steht für 1–3, Blau für 4–6 und Rot für 7–9.
+Jedes Schiff hat 16 Deckbereiche auf 8 bis 12 Stockwerken. Auf der Vigilant sind sie auf zehn Stockwerke verteilt. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Der Einsatz startet in der Einstiegsschleuse des Hangars mit zwei schwachen Droiden der Baureihe 123.
+
+Die Schiffsübersicht zeigt Deckbereiche und Schachthalte. Jeder aktive Feinddroide erscheint als farbiger Punkt in seinem Bereich. Grün steht für die Klassen 1–3, Blau für 4–6 und Rot für 7–9.
 
 Am Fahrstuhl kannst du ausschließlich eingeschaltete Halte dieses Schachts wählen. Für manche Ziele musst du umsteigen. Unter **Haltestellen** kannst du am Bordcomputer die Halte des aktuellen Decks einzeln ein- und ausschalten.
 
-Die goldfarbene Konsole zeigt das Schiffsprofil, den Deckplan, die Droidenbibliothek und die Einsatzstatistik. Mit **← / →** blätterst du durch die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Die Profile zeigen Klasse, Werte und Fähigkeiten und werden Buchstabe für Buchstabe eingeblendet. Ladestationen stellen die Integrität am Start und auf Versorgungsdecks wieder her.
+Die goldfarbene Konsole zeigt das Schiffsprofil, den Deckplan, die Droidenbibliothek und die Einsatzstatistik. Mit **← / →** blätterst du durch die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Die Profile zeigen Klasse, Werte und Fähigkeiten und werden Buchstabe für Buchstabe eingeblendet. Jedes Stockwerk hat einen Ladepunkt.
 
 ## Droiden und Sonderfähigkeiten
 
@@ -47,7 +51,7 @@ Ab Level 600 sind bis zu zwei Fähigkeiten möglich, ab Level 900 bis zu drei. M
 
 ## Wirtsverschleiß
 
-Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der Stufe 500 hält 80 Sekunden, Kommando (999) hält 40 Sekunden. Die Zeit läuft während des Spiels. Beim Ausbrennen übernimmt Funke (001) mit seiner zuvor gespeicherten Integrität. Laden füllt die Integrität, verlängert aber die Wirtszeit nicht.
+Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der Stufe 500 hält 80 Sekunden, Kommando (999) hält 40 Sekunden. Die Zeit läuft während des Spiels. Beim Ausbrennen übernimmt Funke (001) mit seiner zuvor gespeicherten Integrität und nimmt durch die Selbstzerstörung des Wirts keinen Schaden. Tödlicher Beschuss beendet den Einsatz. Fahre auf einen Ladepunkt und bleib dort stehen. Über 15 Sekunden füllt er Integrität und Wirtsbatterie wieder auf. Mit **E** kannst du Schränke durchsuchen. Jeder gefundene Akkupack erhöht die maximale und aktuelle Wirtszeit um zehn Sekunden. Die Akkureserve bleibt beim Wirtswechsel und beim Rückfall auf Funke erhalten.
 
 ## Platinenkampf
 

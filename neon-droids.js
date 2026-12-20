@@ -169,12 +169,13 @@ function nearestWreck(body) {
 
 function navigationFor(deck) {
   if (staticNavigation.has(deck)) return staticNavigation.get(deck);
-  const columns = 25, rows = 21;
+  const xLimit = (deck.halfWidth ?? 13)-1;
+  const columns = xLimit*2+1, rows = 21;
   const obstacles = [...deck.walls, ...deck.furniture];
   const free = (x,z) => !obstacles.some(rect =>
     Math.abs(x-rect.x) < rect.w/2+.34 && Math.abs(z-rect.z) < rect.d/2+.34);
   const nodes = Array.from({length:columns*rows}, (_,index) => {
-    const x = index % columns - 12;
+    const x = index % columns - xLimit;
     const z = Math.floor(index / columns) - 10;
     return {x,z,open:free(x,z)};
   });

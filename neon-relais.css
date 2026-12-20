@@ -12,6 +12,7 @@ h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; lett
 .hud { padding: 11px 15px; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px 12px 0 0; color: var(--muted); flex-wrap: wrap; }
 .hud strong { display: block; color: var(--text); margin-top: 3px; }
 .hud .host-critical { color: #ff9a79; }
+#charging-status { color: #b4e68b; }
 .viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; }
 #world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: grab; }
 #world:active { cursor: grabbing; }
@@ -117,3 +118,92 @@ dialog.ship-dialog { width: min(720px, calc(100% - 18px)); }
 
 .language-control { max-width: 220px; margin: 0 0 8px; }
 dialog > .language-control { margin-top: 12px; }
+dialog.title-screen {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: #080e15;
+}
+.title-screen[open] { display: grid; align-items: center; }
+.title-parade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 74% 48%, #42566b 0%, #233440 35%, transparent 68%),
+    linear-gradient(155deg,#101d28,#080e15 76%);
+}
+.title-parade::before {
+  content: '';
+  position: absolute;
+  left: -38%;
+  right: -38%;
+  bottom: -34%;
+  height: 90%;
+  transform: perspective(320px) rotateX(46deg);
+  transform-origin: center top;
+  background: repeating-linear-gradient(90deg, #7d98ac25 0 1px, transparent 1px 78px),
+    repeating-linear-gradient(0deg,#7d98ac2d 0 1px,transparent 1px 55px);
+  mask-image: linear-gradient(transparent,#000 22%,#000 82%,transparent);
+}
+.title-parade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#080e15 0%,#080e15ed 17%,#080e15b3 35%,#080e1520 60%,transparent 80%),
+    linear-gradient(0deg,#0b121cbd,transparent 24%);
+}
+.title-droid {
+  position: absolute;
+  display: block;
+  bottom: -10%;
+  width: clamp(680px,83vw,1500px);
+  height: auto;
+  transform: translate(-50%,var(--parade-bob,0px));
+  filter: drop-shadow(20px 34px 25px #070d15a8);
+}
+.title-droid-far { bottom: 1%; width: clamp(430px,54vw,1000px); opacity: .43; filter: saturate(.62) brightness(.75); }
+.title-content {
+  z-index: 1;
+  width: min(100%,740px);
+  padding: clamp(26px,8vw,106px);
+}
+dialog .title-logo {
+  margin: 0;
+  color: #eef5f7;
+  font: 900 clamp(40px,7vw,107px)/.87 system-ui,sans-serif;
+  letter-spacing: -.085em;
+  text-transform: uppercase;
+  text-wrap: nowrap;
+  text-shadow: 0 8px 26px #070d1580;
+}
+.title-version { display: block; margin-top: 15px; color: #b7c5d0; font: 650 12px ui-monospace,monospace; }
+.title-nav { display: grid; gap: 7px; margin-top: clamp(22px,6vh,52px); width: min(100%,310px); }
+.title-nav button,.title-content > button {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 3px;
+  border-color: #54717e;
+  background: #11212de8;
+  text-align: left;
+}
+.title-nav button:hover,.title-content > button:hover { border-color: #ffba83; background: #243746; }
+.title-nav .title-primary { background: #ffba83; border-color: #ffba83; color: #1d180f; }
+.title-nav .title-primary:hover,.title-nav .title-primary:focus-visible { background: #ffcb9e; }
+.title-page-heading { color: #f0f6f7; }
+.title-content p,.title-content .console-data { max-width: 430px; margin: 15px 0; color: #cfdae2; }
+.title-content .language-control { margin: 18px 0; }
+.title-content > button { margin-top: 12px; }
+@media (max-width: 580px) {
+  .title-parade::after { background: linear-gradient(90deg,#080e15ef,#080e1580 60%,#080e1535); }
+  .title-content { padding: 28px clamp(21px,6vw,35px); }
+  dialog .title-logo { font-size: clamp(38px,11vw,62px); }
+  .title-nav { width: min(76%,310px); }
+  .title-droid { bottom: -5%; }
+}

@@ -137,10 +137,6 @@ const fleetTrunks = [
   [[2,6,10,14],[0,4,8,12],[3,7,11,15]], [[0,5,10,15],[2,7,8,13]]
 ];
 
-const splitDecks = new Map([
-  [4,5],[6,6],[10,1],[13,6],[16,5],[17,6]
-]);
-
 const fleetMissionLayouts = {
   lab: ['z',[[-3,[-5,4]],[1,[]],[5,[-8,2]],[11,[-4,5]]]],
   cryo: ['x',[[-5,[-5,0,5]],[-1,[]],[6,[-5,0,5]],[13,[-3,4]]]],
@@ -159,13 +155,13 @@ const fleetDeckColors = {
   cells:'#3d3f49', alien:'#47364f'
 };
 
-function fleetZones([axis,bands], mirror, names, title) {
+function fleetZones([axis,bands], mirror, names, title, halfWidth = 13) {
   const horizontal = axis === 'z';
-  let near = horizontal ? -11 : -13;
+  let near = horizontal ? -11 : -halfWidth;
   let room = 0;
   let corridorCount = 0;
   return bands.flatMap(([far,cuts], band) => {
-    const min = horizontal ? -13 : -11;
+    const min = horizontal ? -halfWidth : -11;
     const max = -min;
     const edges = [min,...cuts,max];
     const corridor = band > 0 && band < bands.length-1 && !cuts.length;
@@ -184,8 +180,10 @@ function fleetZones([axis,bands], mirror, names, title) {
   });
 }
 
-function fleetWalls(zones, variant, divideAt, individualCells) {
-  const walls = [...bulkheads];
+function fleetWalls(zones, variant, divideAt, individualCells, halfWidth) {
+  const extension = halfWidth-13;
+  const walls = bulkheads.map(wall=>wall.x===0 ? {...wall,w:wall.w+extension*2} :
+    {...wall,x:wall.x+Math.sign(wall.x)*extension});
   const doorways = [];
   for (const [index,a] of zones.entries()) {
     for (const [offset,b] of zones.slice(index+1).entries()) {
@@ -213,12 +211,13 @@ function fleetWalls(zones, variant, divideAt, individualCells) {
   return {walls,doorways};
 }
 
-function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops,divideAt) {
+function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops,halfWidth,areaBoundary,entry=false) {
   const [names,kinds] = fleetRooms[role];
-  const zones = fleetZones(layout,variant%2===1,names,name);
-  const {walls,doorways} = fleetWalls(zones,variant,divideAt,role==='cells' && divideAt === undefined);
+  const zones = fleetZones(layout,variant%2===1,names,name,halfWidth);
+  const {walls,doorways} = fleetWalls(zones,variant,undefined,role==='cells',halfWidth);
   const rooms = zones.filter(zone=>!zone.corridor);
-  const mainRoom = rooms[variant%rooms.length];
+  const mainRoom = entry ? [...rooms].sort((a,b)=>b.w*b.d-a.w*a.d)[0] : rooms[variant%rooms.length];
+  if (entry) mainRoom.name = 'Einstiegsschleuse';
   const furniture = [];
   const obstacles = [...walls];
   const reserved = [];
@@ -246,15 +245,15 @@ function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops
   const spawn = spot(mainRoom,-mainRoom.w*.27,mainRoom.d*.22);
   const orderedStops = [...stops].sort((a,b)=>a.shaft.x-b.shaft.x);
   const servedRooms = new Set();
-  for (const [order,stop] of orderedStops.entries()) {
-    const targetX = (stop.shaft.x - 380)/9;
+  for (const stop of orderedStops) {
+    const targetX = halfWidth>13 ? (stop.shaft.x-380)/vigilantMapScale : (stop.shaft.x-380)/9;
     const targetZ = variant%2 ? 3.2 : -3.2;
     const candidates = rooms.filter(room=>!servedRooms.has(room) &&
-      (divideAt === undefined || Number(room.z>divideAt) === Number(order>0)));
+      (areaBoundary === undefined || (room.x>=areaBoundary)===(targetX>=areaBoundary)));
     const metric = room => Math.abs(room.x-targetX) + .42*Math.abs(room.z-targetZ);
     const room = candidates.sort((a,b)=>metric(a)-metric(b))[0];
     servedRooms.add(room);
-    const platform = spot(room,room.w*.22,-room.d*.20,2.1);
+    const platform = spot(room,halfWidth>13 ? targetX-room.x : room.w*.22,-room.d*.20,2.1);
     stop.location = {platform,exit:platform};
   }
 
@@ -272,22 +271,26 @@ function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops
     throw new Error('Kein Platz für den Bordcomputer auf Deck ' + name);
   }
   placeConsole(mainRoom);
-  if (divideAt !== undefined) placeConsole(rooms.find(room=>(room.z>divideAt)!==(mainRoom.z>divideAt)));
 
   const charger = spot(mainRoom,-mainRoom.w*.18,-mainRoom.d*.14);
   const chosenRooms = rooms.filter(zone=>zone!==mainRoom);
-  const patrolRooms = [...chosenRooms];
-  if (divideAt !== undefined) {
-    // Put the first two opponents in different sections before filling the larger compartment.
-    const north = chosenRooms.find(room=>room.z<divideAt);
-    const south = chosenRooms.find(room=>room.z>divideAt);
-    patrolRooms.splice(0,patrolRooms.length,north,south,...chosenRooms.filter(room=>room!==north && room!==south));
-  }
+  const wings = areaBoundary === undefined ? null : [
+    chosenRooms.filter(room=>room.x<areaBoundary),chosenRooms.filter(room=>room.x>=areaBoundary)
+  ];
   const roster = crews.map((level,index) => {
-    const room = patrolRooms[(divideAt === undefined ? variant+index : index)%patrolRooms.length];
-    room.spawn = spot(room,room.w*.18,room.d*.12);
-    return [zones.indexOf(room),modelIndex.get(level)];
+    const roomsForDroid = wings ? wings[index%2] : chosenRooms;
+    const position = variant+(wings ? Math.floor(index/2) : index);
+    const room = roomsForDroid[position%roomsForDroid.length];
+    const positionOnDeck = spot(room,room.w*.18,room.d*.12);
+    return [zones.indexOf(room),modelIndex.get(level),positionOnDeck];
   });
+  const entryRoom = entry ? zones.indexOf(mainRoom) : null;
+  if (entry) {
+    for (const side of [-1,1]) {
+      const position = spot(mainRoom,spawn.x-mainRoom.x+side*1.25,spawn.z-mainRoom.z-1.6);
+      roster.unshift([entryRoom,modelIndex.get(123),position]);
+    }
+  }
   for (const [index,room] of rooms.entries()) {
     if (room.w<4.2 || room.d<4.1) continue;
     const kind = kinds[index%kinds.length];
@@ -300,12 +303,28 @@ function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops
       obstacles.push(item);
     }
   }
+  const cabinets = [];
+  for (const [index,room] of rooms.entries()) {
+    if (cabinets.length>=2 || room.w<3.8 || room.d<4) continue;
+    const candidate = {
+      x:room.x+room.w*.21,z:room.z+room.d*.25*(index%2 ? 1 : -1),
+      w:.92,d:.52,kind:'cabinet'
+    };
+    const clearThreshold = doorways.every(door =>
+      Math.abs(candidate.x-door.x)>(candidate.w+door.w)/2+.95 ||
+      Math.abs(candidate.z-door.z)>(candidate.d+door.d)/2+.95);
+    if (!clearThreshold || !free(candidate,1.02) ||
+        reserved.some(p=>Math.abs(p.x-candidate.x)<1.32 && Math.abs(p.z-candidate.z)<1.20)) continue;
+    cabinets.push(candidate);
+    furniture.push(candidate);
+    obstacles.push(candidate);
+  }
   for (const zone of zones) {
     zone.patrol = [[-.25,-.25],[.25,-.25],[.25,.25],[-.25,.25],[0,0]]
       .map(([dx,dz])=>({x:zone.x+dx*zone.w,z:zone.z+dz*zone.d})).filter(p=>free(p));
     if (!zone.patrol.length) zone.patrol.push(spot(zone,0,0,0));
   }
-  return {name,profile,rooms:zones.map(zone=>zone.name),zones,spawn,consoles,divideAt,charger,roster,color,walls,doorways,furniture};
+  return {name,profile,halfWidth,areaBoundary,rooms:zones.map(zone=>zone.name),zones,spawn,consoles,entryRoom,charger,cabinets,roster,color,walls,doorways,furniture};
 }
 
 function fleetCrew(pool, preferred, index, roomCount, role) {
@@ -321,69 +340,135 @@ function fleetCrew(pool, preferred, index, roomCount, role) {
   return roster;
 }
 
-function legacyShaftLocation(deck,used,x) {
-  const choices = [
-    {x:-9.6,z:-8.3},{x:9.6,z:-8.3},{x:9.6,z:7.5},{x:-9.6,z:7.5},
-    {x:-4.8,z:-7},{x:4.8,z:6.7},{x:-5.5,z:6.7}
-  ];
-  choices.sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x));
-  const platform = choices.find(point=>used.every(where=>Math.hypot(point.x-where.x,point.z-where.z)>=2.25) &&
-    [...deck.walls,...deck.furniture].every(rect=>
-      Math.abs(point.x-rect.x)>=rect.w/2+.63 || Math.abs(point.z-rect.z)>=rect.d/2+.63));
-  if (!platform) throw new Error('Kein Platz für den Fahrstuhl auf Deck ' + deck.name);
-  used.push(platform);
-  return {platform,exit:platform};
+const vigilantMapScale = 11.6;
+
+const vigilantDeckSpecs = [
+  ['Kommandodeck','bridge',20,[[-7,-1,6,13],[-12,-5,2,9,15]],[123,512,614,612]],
+  ['Kommunikation','lab',22,[[-14,-7,0,8,15],[-16,-9,-2,6,13]],[123,302,512,640]],
+  ['Hangar','hangar',26,[[-18,-9,4,16],[-16,-5,8,19]],[145,296,476,368,683]],
+  ['Maschinendeck','works',24,[[-16,-8,0,8,16],[-17,-10,-3,4,12,18]],[302,476,640,910,729]],
+  ['Frachtkiel','cargo',26,[[-18,-10,-2,6,14,20],[-19,-11,0,9,18]],[296,302,368,476,729]],
+  ['Andockschleusen','hangar',22,[[-16,-8,0,8,15],[-14,-6,4,13]],[145,368,476,683,821]],
+  ['Sekundärbrücke','bridge',20,[[-14,-7,0,7,14],[-12,-5,2,9,15]],[512,614,612,742]],
+  ['Crewdecks','habitat',24,[[-18,-10,-2,6,14,19],[-17,-9,-1,7,15]],[123,207,296,614,612]],
+  ['Versorgungsring','works',24,[[-17,-8,0,8,16],[-18,-10,-3,4,12,19]],[302,476,640,729,910]],
+  ['Reaktorschutz','security',22,[[-16,-8,0,8,16],[-15,-7,1,9,16]],[368,683,742,821,999]]
+];
+
+const vigilantAreaBoundaries = new Map([[0,-3],[1,3],[2,-3],[3,3],[4,-3],[8,3]]);
+
+function createVigilant(legacy,modelIndex) {
+  const shaftSpecs = [[159,[0,1,2,4]],[270,[2,3,5,7]],[380,[0,3,6,8]],
+    [500,[1,4,5,8,9]],[600,[5,6,7,9]]];
+  const shafts = shaftSpecs.map(([x,stops],index)=>({
+    label:'ABCDE'[index],x,stops,locations:[]
+  }));
+  const decks = vigilantDeckSpecs.map(([name,role,halfWidth,[north,south],crew],index)=>{
+    const stops = shafts.filter(shaft=>shaft.stops.includes(index)).map(shaft=>({shaft}));
+    const boundary = vigilantAreaBoundaries.get(index);
+    const layoutBoundary = index%2===1 ? -boundary : boundary;
+    const roomCuts = cuts => boundary === undefined ? cuts :
+      [...cuts.filter(cut=>Math.abs(cut-layoutBoundary)>=3.1),layoutBoundary].sort((a,b)=>a-b);
+    const layout = ['z',[[-2,roomCuts(north)],[2,[]],[11,roomCuts(south)]]];
+    const profile = [380-halfWidth*vigilantMapScale,0,2*halfWidth*vigilantMapScale];
+    const isEntry = index===legacy.start;
+    const foes = isEntry ? [145,296,207] : crew;
+    const deck = fleetDeck(name,profile,role,fleetDeckColors[role],layout,index,foes,modelIndex,stops,halfWidth,boundary,isEntry);
+    for (const {shaft,location} of stops) shaft.locations[index] = location;
+    return deck;
+  });
+  return {...legacy,wideDecks:true,shafts,decks};
+}
+
+const fleetFloorCounts = [11,10,12,8,11,8,12,10,12,9,10,9,8,11,9,10,8,10,11];
+
+function widerFleetLayout([axis,bands],halfWidth,boundary,mirrored) {
+  const horizontal = axis==='z';
+  if (boundary===undefined) {
+    return horizontal ? ['z',bands.map(([far,cuts])=>[far,cuts.map(cut=>cut*halfWidth/13)])] :
+      ['x',bands.map(([far,cuts])=>[far*halfWidth/13,cuts])];
+  }
+  const split = mirrored ? -boundary : boundary;
+  const adjust = horizontal ? halfWidth/13 : halfWidth/11;
+  return ['z',bands.map(([far,cuts],index)=>{
+    const corridor = index>0 && index<bands.length-1 && !cuts.length;
+    return [
+      horizontal ? far : index===bands.length-1 ? 11 : far*11/13,
+      corridor ? [] : [...cuts.map(cut=>cut*adjust).filter(cut=>Math.abs(cut-split)>=4),
+        split].sort((a,b)=>a-b)
+    ];
+  })];
+}
+
+function fleetShaftNetwork(shipIndex,floorCount) {
+  const districtCount = floorCount>=11 ? 4 : 3;
+  const districts = Array.from({length:districtCount},(_,index)=>{
+    const first = Math.floor(index*floorCount/districtCount);
+    const end = Math.floor((index+1)*floorCount/districtCount);
+    return Array.from({length:end-first},(_,i)=>first+i);
+  });
+  const patterns = fleetTrunks[shipIndex];
+  const transfers = districts.map((stops,index)=>stops[patterns[0][index%patterns[0].length]%stops.length]);
+  const express = patterns.slice(1).map((pattern,index)=>{
+    const groups = index===0 && (shipIndex%3===0) ? [0,districtCount-1] : districts.map((_,i)=>i);
+    return groups.map((group,i)=>{
+      const stops = districts[group];
+      const choices = stops.filter(stop=>stop!==transfers[group]);
+      return choices[pattern[i%pattern.length]%choices.length];
+    });
+  });
+  const lanes = [186,282,471,560,377,430,330];
+  return [...districts,transfers,...express].map((stops,index)=>({
+    label:'ABCDEFG'[index],x:lanes[index],stops,locations:[]
+  }));
 }
 
 function createFleet(legacyShips) {
   const modelIndex = new Map(levels.map(({level}, index) => [level,index]));
   const legacyProfiles = legacyShips.map(vessel=>[
-    vessel.name,vessel.type,null,null,vessel.decks.map(deck=>[deck.name,'bridge']),
-    vessel.decks.map(deck=>deck.roster.map(([,model])=>levels[model].level))
+    vessel.name,vessel.type,null,null,(vessel.decks ?? []).map(deck=>[deck.name,'bridge']),
+    (vessel.decks ?? []).map(deck=>deck.roster.map(([,model])=>levels[model].level))
   ]);
   const fleet = [...fleetProfiles,...legacyProfiles].map(([name,type,shape,accent,deckSpecs,crews], shipIndex) => {
     const legacy = legacyShips[shipIndex-fleetProfiles.length];
-    const pool = [...new Set(crews.flat())].sort((a,b)=>a-b);
-    const locals = Array.from({length:4},(_,district)=>Array.from({length:4},(_,i)=>district*4+i));
-    const lanes = [278,340,402,464,309,371,433];
-    const shafts = [...locals,...fleetTrunks[shipIndex]].map((stops,index)=>({
-      label:'ABCDEFG'[index],x:lanes[index],stops,locations:[]
-    }));
-    const departments = fleetDepartments[shipIndex];
-    const decks = Array.from({length:16},(_,i)=>{
-      const extra = i-deckSpecs.length;
-      const [department,role] = extra<0 ? deckSpecs[i] : departments[extra%departments.length];
-      const deckName = extra<departments.length ? department :
-        department + ' ' + ['II','III','IV'][Math.floor(extra/departments.length)-1];
-      const width = 216 + ((shipIndex+i*3)%4)*18 + Math.min(i,15-i)*6;
-      const profile = [(760-width)/2,32+i*34,width];
-      const stops = shafts.filter(shaft=>shaft.stops.includes(i)).map(shaft=>({shaft}));
-      const oldDeck = legacy?.decks[i];
-      if (oldDeck) {
-        const used = [];
-        for (const {shaft} of [...stops].sort((a,b)=>a.shaft.x-b.shaft.x)) {
-          shaft.locations[i] = legacyShaftLocation(oldDeck,used,(shaft.x-370)/9);
-        }
-        let roster = oldDeck.roster;
-        if (roster.some(([,model])=>levels[model].level===999)) {
-          const substitute = modelIndex.get(pool.filter(level=>level!==999).at(-1));
-          roster = roster.map(([room,model])=>[room,levels[model].level===999 ? substitute : model]);
-        }
-        return {...oldDeck,profile,roster};
-      }
+    if (legacy?.name==='USF Vigilant') return createVigilant(legacy,modelIndex);
 
-      const divided = splitDecks.get(shipIndex)===i;
+    const namedHangar = deckSpecs.findIndex(([,role])=>role==='hangar');
+    const start = namedHangar<0 ? 0 : namedHangar;
+    const floorCount = fleetFloorCounts[shipIndex];
+    const shafts = fleetShaftNetwork(shipIndex,floorCount);
+    const pool = [...new Set(crews.flat())].sort((a,b)=>a-b);
+    const departments = fleetDepartments[shipIndex];
+    const paired = new Set([start]);
+    const splitOrder = Array.from({length:floorCount},(_,i)=>i)
+      .sort((a,b)=>((a*3+shipIndex)%floorCount)-((b*3+shipIndex)%floorCount));
+    for (const floor of splitOrder) {
+      if (paired.size===16-floorCount) break;
+      paired.add(floor);
+    }
+    const decks = Array.from({length:floorCount},(_,i)=>{
+      const extra = i-deckSpecs.length;
+      const isEntry = i===start;
+      const [department,baseRole] = extra<0 ? deckSpecs[i] : departments[extra%departments.length];
+      const role = isEntry ? 'hangar' : baseRole;
+      const deckName = isEntry && namedHangar<0 ? 'Hangar' : extra<departments.length ? department :
+        department + ' ' + ['II','III'][Math.floor(extra/departments.length)-1];
+      const stops = shafts.filter(shaft=>shaft.stops.includes(i)).map(shaft=>({shaft}));
+      const boundary = paired.has(i) ? (i%2===0 ? -3 : 3) : undefined;
+      const halfWidth = 19 + (shipIndex+i*2)%4 + (boundary===undefined ? 0 : 2);
       const signature = fleetFloorplans[shipIndex] ?? fleetMissionLayouts[role];
-      const layout = divided ? fleetFloorplans[10] : role==='cells' ? fleetMissionLayouts.cells :
+      const base = isEntry ? fleetMissionLayouts.hangar : role==='cells' ? fleetMissionLayouts.cells :
         i<deckSpecs.length || i%3===0 ? signature : fleetMissionLayouts[role];
-      const zoneCount = fleetZones(layout,false,fleetRooms[role][0],deckName).filter(zone=>!zone.corridor).length;
-      const roster = fleetCrew(pool,crews[i] ?? [],i,zoneCount,role);
+      const layout = widerFleetLayout(base,halfWidth,boundary,i%2===1);
+      const zoneCount = fleetZones(layout,false,fleetRooms[role][0],deckName,halfWidth).filter(zone=>!zone.corridor).length;
+      const roster = isEntry ? [145,207,296] : fleetCrew(pool,crews[i] ?? [],Math.round(i*15/(floorCount-1)),zoneCount,role);
+      const profile = [380-halfWidth*vigilantMapScale,0,2*halfWidth*vigilantMapScale];
       const deck = fleetDeck(deckName,profile,role,fleetDeckColors[role],layout,i,
-        roster,modelIndex,stops,divided ? -4 : undefined);
+        roster,modelIndex,stops,halfWidth,boundary,isEntry);
       for (const {shaft,location} of stops) shaft.locations[i] = location;
       return deck;
     });
-    return {name,type,accent,start:legacy?.start ?? 0,hull:legacy?.hull ?? hullProfiles[shape],shafts,decks};
+    return {name,type,accent,start,hull:legacy?.hull ?? hullProfiles[shape],wideDecks:true,shafts,decks};
   });
   return [...fleet.slice(-legacyShips.length),...fleet.slice(0,-legacyShips.length)];
 }

@@ -8,7 +8,6 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const angleDelta = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const centers = [[-6.5,-5.5],[6.5,-5.5],[-6.5,5.5],[6.5,5.5]];
 const terminal = {x:-11.9, z:-5.8, w:.68, d:1.75, kind:'terminal'};
-const chargeStation = {x:-9.6, z:-2.7};
 const bulkheads = [
   { x:-13.1,z:0,w:.35,d:22.4 }, { x:13.1,z:0,w:.35,d:22.4 },
   { x:0,z:-11.1,w:26.4,d:.35 }, { x:0,z:11.1,w:26.4,d:.35 }
@@ -46,24 +45,7 @@ const legacyShips = [
   {
     name:'USF Vigilant', type:'Bergungskreuzer', start:2,
     hull:[[53,105],[114,98],[153,31],[330,31],[378,66],[461,66],[512,103],[666,103],
-      [724,139],[734,174],[699,182],[641,182],[613,218],[193,218],[173,178],[62,150]],
-    decks:[
-      makeDeck('Kommandodeck',[160,37,206],['Messe','Navigation','Bereitschaft','Brücke'],
-        [[0,17],[1,3],[2,14],[3,4]],'#293f54',[-5.5,6.5,-6.5,null],
-        [[-6.5,-5.5,2.7,1.2,'table'],[6.5,-8.7,2.8,1.2,'console'],[-6.5,8.5,2.5,1.2,'cargo'],[6.5,8.5,3.8,1.3,'console']]),
-      makeDeck('Kommunikation',[170,73,325],['Leitstelle','Funkraum',t('Relais'),'Archiv'],
-        [[1,8],[2,1],[3,10]],'#263e4d',[-6.5,null,-7,7],
-        [[-6,-8.5,2.8,1.1,'console'],[6,-7.8,2.5,1.2,'machinery'],[-6,7.8,2.8,1.4,'machinery'],[6,8.7,2.5,1.4,'cargo']]),
-      makeDeck('Hangar',[70,109,593],['Frachthalle','Wartung','Andockkontrolle','Lager'],
-        [[1,6],[2,7],[3,2]],'#25434a',[-5.5,5.5,-6.5,6.5],
-        [[-6.5,-8.7,2.1,1.3,'cargo'],[6.5,-8.7,2.5,1.1,'machinery'],[-6.5,8.5,2.3,1.1,'console'],[6.5,8.5,2.6,1.3,'cargo']]),
-      makeDeck('Maschinendeck',[267,145,443],['Kühlwerk','Reaktorkammer','Pumpenraum','Werkstatt'],
-        [[0,15],[1,3],[2,5],[3,16]],'#3b3546',[-5,5.8,null,6.5],
-        [[-6.5,-8.7,2.5,1.2,'machinery'],[6.5,-5.5,2.2,2.2,'reactor'],[-6.5,8.5,2.5,1.3,'machinery'],[6.5,8.5,2.5,1.2,'console']]),
-      makeDeck('Frachtkiel',[210,181,394],['Frachtbüro','Staukammer','Palettenlager','Schleuse'],
-        [[1,11],[2,2],[3,19]],'#463b32',[null,6.2,-6.5,6.5],
-        [[-6.6,-7.8,2.4,1.3,'console'],[6,-8.3,2.8,1.4,'cargo'],[-6.4,8.4,3.4,1.2,'cargo'],[6.1,8.5,2.8,1.1,'machinery']])
-    ]
+      [724,139],[734,174],[699,182],[641,182],[613,218],[193,218],[173,178],[62,150]]
   },
   {
     name:'USF Meridian', type:'Forschungsschiff', start:0,
@@ -87,7 +69,7 @@ const legacyShips = [
 ];
 const ships = createFleet(legacyShips);
 
-const player = { x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, hostExpiresAt: null, cooldown: 0 };
+const player = { x: -8.5, z: -6.5, heading: 0, type: 0, hp: levels[0].hp, coreHp: levels[0].hp, hostExpiresAt: null, batteryBonus:0, cooldown: 0 };
 const camera = { yaw: 0, pitch: 1.02, zoom: 16 };
 const keys = new Set();
 const shots = [];
@@ -100,12 +82,13 @@ let duel = null;
 let doors = [];
 let noticeTime = 0;
 let libraryStep = null;
+let chargeSession = null;
+const RECHARGE_TIME = 15;
+const BATTERY_PACK_TIME = 10;
 
 function levelOf(body) { return levels[body.type]; }
 function activeDeck() { return ship.decks[deckIndex]; }
-function chargerOnDeck() {
-  return deckIndex === ship.start || deckIndex % 4 === 0 ? activeDeck().charger ?? chargeStation : null;
-}
+function chargerOnDeck() { return activeDeck().charger ?? null; }
 function foes() { return activeDeck().foes; }
 function shaftsAt(index) { return ship.shafts.filter(shaft => shaft.stops.includes(index)); }
 function shaftStop(shaft,index = deckIndex) { return shaft.locations?.[index] ?? shaft; }
@@ -129,20 +112,42 @@ function roomAt(body,deck = activeDeck()) {
 }
 function secured(deck) { return deck.foes.length === 0; }
 
+function deckSection(deck, body) {
+  if (deck.areaBoundary !== undefined) return Number(body.x>=deck.areaBoundary);
+  if (deck.divideAt !== undefined) return Number(body.z>=deck.divideAt);
+  return 0;
+}
+
+function deckSectionCount(deck) {
+  return deck.areaBoundary !== undefined || deck.divideAt !== undefined ? 2 : 1;
+}
+
+function deckSectionNumber(index,deck,section) {
+  return String(index+1) + (deckSectionCount(deck)===2 ? 'ab'[section] : '');
+}
+
 function resetRun() {
   deckIndex = ship.start;
   disabledStops.clear();
   missionTime = 0;
   Object.assign(statistics, {destroyed:0, captured:0, rejected:0});
   Object.assign(player, activeDeck().spawn ?? {x:-8.5,z:-6.5}, {heading:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
-    cooldown:0,minesPlaced:0,mineReadyAt:0,hostExpiresAt:null});
+    cooldown:0,minesPlaced:0,mineReadyAt:0,hostExpiresAt:null,batteryBonus:0});
   resetDroidBehavior(player);
+  const cabinets = ship.decks.flatMap(deck=>deck.cabinets ?? []);
+  for (const cabinet of cabinets) {
+    cabinet.searched = false;
+    cabinet.hasPack = Math.random()<.20;
+  }
+  if (cabinets.length && !cabinets.some(cabinet=>cabinet.hasPack)) {
+    cabinets[Math.floor(Math.random()*cabinets.length)].hasPack = true;
+  }
   ship.decks.forEach(deck => {
     deck.wrecks = [];
     deck.mines = [];
     deck.blasts = [];
-    deck.foes = deck.roster.map(([room,type], index) => {
-      const {x,z} = deck.zones[room].spawn;
+    deck.foes = deck.roster.map(([room,type,spawn], index) => {
+      const {x,z} = spawn ?? deck.zones[room].spawn;
       return resetDroidBehavior({
         x,z,home:room,type,hp:levels[type].hp,heading:index*1.7,
         cooldown:.5+index*.2,waypoint:index%deck.zones[room].patrol.length,attacking:false,minesPlaced:0,mineReadyAt:0
@@ -153,6 +158,7 @@ function resetRun() {
 }
 
 function resetDeck() {
+  chargeSession = null;
   doors = activeDeck().doorways.map(door => ({ ...door, open: false }));
   shots.length = 0;
   hud();
@@ -161,14 +167,38 @@ function resetDeck() {
 function hud() {
   const level = levelOf(player);
   $('#ship-label').textContent = ship.name + ' · ' + t(ship.type);
-  $('#deck').textContent = (deckIndex + 1) + ' · ' + t(activeDeck().name);
+  const deck = activeDeck();
+  const number = deck.areaBoundary === undefined ? String(deckIndex+1) :
+    deckSectionNumber(deckIndex,deck,deckSection(deck,player));
+  $('#deck').textContent = number + ' · ' + t(deck.name);
   $('#chassis').textContent = t(level.name) + ' · ' + String(level.level).padStart(3,'0');
   $('#health').textContent = Math.ceil(player.hp) + ' / ' + level.hp;
   const timer = $('#host-time');
   const remaining = player.hostExpiresAt === null ? null : Math.max(0,Math.ceil(player.hostExpiresAt-missionTime));
   timer.textContent = remaining === null ? '—' : remaining + ' s';
   timer.classList.toggle('host-critical', remaining !== null && remaining <= 10);
-  $('#hostiles').textContent = t('{here} hier · {secured}/{total} Decks gesichert',{here:foes().length,secured:ship.decks.filter(secured).length,total:ship.decks.length});
+  $('#battery-bonus').textContent = '+' + player.batteryBonus + ' s';
+  const recharge = $('#charging-status');
+  const charging = chargeSession && chargeSession.until > missionTime;
+  recharge.hidden = !charging;
+  recharge.textContent = charging ? t('Lädt · {seconds} s',{seconds:Math.ceil(chargeSession.until-missionTime)}) : '';
+  if (ship.wideDecks) {
+    const here = deckSection(deck,player);
+    let total = 0, cleared = 0;
+    for (const floor of ship.decks) {
+      const areaCount = deckSectionCount(floor);
+      const occupied = new Set(floor.foes.map(foe=>deckSection(floor,foe)));
+      total += areaCount;
+      cleared += areaCount-occupied.size;
+    }
+    $('#hostiles').textContent = t('{here} hier · {secured}/{total} Bereiche gesichert',{
+      here:foes().filter(foe=>deckSection(deck,foe)===here).length,secured:cleared,total
+    });
+  } else {
+    $('#hostiles').textContent = t('{here} hier · {secured}/{total} Decks gesichert',{
+      here:foes().length,secured:ship.decks.filter(secured).length,total:ship.decks.length
+    });
+  }
   $('#room').textContent = t(activeDeck().rooms[roomAt(player)]);
 }
 
@@ -318,7 +348,9 @@ function currentEvent() {
     consider(shaftStop(shaft).platform,1.65,t('Schacht {shaft}',{shaft:shaft.label}) + status,useLift);
   }
   consider(localConsole(player).fixture,1.65,t('Bordcomputer'),openConsole);
-  consider(chargerOnDeck(),1.65,t('Aufladen'),rechargeChassis);
+  for (const cabinet of activeDeck().cabinets ?? []) {
+    if (!cabinet.searched) consider(cabinet,1.65,t('Schrank durchsuchen'),()=>searchCabinet(cabinet));
+  }
   const wreck = hasAbility(player,'helper') ? nearestWreck(player) : null;
   if (wreck) consider(wreck,1.6,t('{droid} reparieren',{droid:t(levelOf(wreck.body).name)}),() => {
     if (beginRepair(player,wreck)) notice(t('Reparatur läuft. Bleib 30 Sekunden beim Wrack.'));
@@ -335,16 +367,47 @@ function triggerEvent() {
   else notice(t('Hier ist kein Ereignis in Reichweite.'));
 }
 
-function rechargeChassis() {
-  const maxHealth = levelOf(player).hp;
-  if (player.hp >= maxHealth) {
-    notice(t('Integrität ist bereits vollständig geladen.'));
+function searchCabinet(cabinet) {
+  if (cabinet.searched) return;
+  cabinet.searched = true;
+  if (!cabinet.hasPack) {
+    notice(t('Der Schrank ist leer.'));
     return;
   }
-  player.hp = maxHealth;
-  if (player.type === 0) player.coreHp = maxHealth;
+  player.batteryBonus += BATTERY_PACK_TIME;
+  if (player.hostExpiresAt !== null) player.hostExpiresAt += BATTERY_PACK_TIME;
   hud();
-  notice(t('Chassis vollständig aufgeladen.'));
+  notice(t('Akkupack gefunden · +{seconds} s Wirtszeit.',{seconds:BATTERY_PACK_TIME}));
+}
+
+function tickPlayerCharge(dt) {
+  const pad = chargerOnDeck();
+  if (!pad || Math.abs(player.x-pad.x)>.80 || Math.abs(player.z-pad.z)>.67) {
+    chargeSession = null;
+    return;
+  }
+
+  const model = levelOf(player);
+  const integrityMissing = Math.max(0,model.hp-player.hp);
+  const hostCapacity = player.hostExpiresAt === null ? 0 : hostLifetime(model.level)+player.batteryBonus;
+  const before = missionTime-dt;
+  const hostRemaining = clamp((player.hostExpiresAt ?? before)-before,0,hostCapacity);
+  if ((!chargeSession || chargeSession.type!==player.type || chargeSession.until<=before) &&
+      (integrityMissing>1e-6 || hostRemaining<hostCapacity-1e-6)) {
+    chargeSession = {
+      type:player.type,until:before+RECHARGE_TIME,
+      integrityRate:integrityMissing/RECHARGE_TIME,
+      batteryRate:(hostCapacity-hostRemaining)/RECHARGE_TIME
+    };
+  }
+  const elapsed = chargeSession ? clamp(chargeSession.until-before,0,dt) : 0;
+  player.hp = Math.min(model.hp,player.hp+(chargeSession?.integrityRate ?? 0)*elapsed);
+  if (player.type===0) player.coreHp = player.hp;
+  if (hostCapacity) {
+    const charged = hostRemaining + (chargeSession?.batteryRate ?? 0)*elapsed;
+    player.hostExpiresAt = missionTime+Math.min(hostCapacity,charged);
+  }
+  if (chargeSession && chargeSession.until<=missionTime) chargeSession = null;
 }
 
 function fire(body, angle, friendly) {
@@ -384,6 +447,7 @@ function hostLifetime(level) {
 }
 
 function returnToFunke() {
+  chargeSession = null;
   cancelRepair(player);
   Object.assign(player,{
     type:0,hp:player.coreHp,hostExpiresAt:null,cooldown:0,minesPlaced:0,mineReadyAt:0
@@ -394,6 +458,8 @@ function returnToFunke() {
 function tickHostWear() {
   if (player.hostExpiresAt === null || missionTime < player.hostExpiresAt) return;
   const name = levelOf(player).name;
+  // Burnout adds a visual effect only. The discarded host never damages Funke.
+  activeDeck().blasts.push({x:player.x,z:player.z,until:missionTime+.32});
   returnToFunke();
   notice(t('{droid} ausgebrannt. Du steuerst wieder {core} (001).',{droid:t(name),core:t(levels[0].name)}));
 }
@@ -417,6 +483,7 @@ function tickShip(dt) {
     player.heading = Math.atan2(x, z);
     move(player, x * levelOf(player).speed * dt, z * levelOf(player).speed * dt);
   }
+  tickPlayerCharge(dt);
   player.cooldown -= dt;
   if (keys.has('Space')) {
     const target = nearestFoe(8.5);
@@ -521,28 +588,36 @@ function layoutShipDiagram(vessel) {
   const step = 23;
   const sortedShafts = [...vessel.shafts].sort((a,b)=>a.x-b.x);
   const xByShaft = new Map(sortedShafts.map((shaft,index)=>[
-    shaft, 108 + index*544/Math.max(1,sortedShafts.length-1)
+    shaft, vessel.wideDecks ? shaft.x : 108 + index*544/Math.max(1,sortedShafts.length-1)
   ]));
   const rows = [];
   const sections = [];
   for (const [index,deck] of vessel.decks.entries()) {
     const served = sortedShafts.filter(shaft=>shaft.stops.includes(index));
-    const groups = deck.divideAt === undefined ? [served] : [
-      served.filter(shaft=>shaftStop(shaft,index).platform.z<deck.divideAt),
-      served.filter(shaft=>shaftStop(shaft,index).platform.z>deck.divideAt)
-    ];
-    const splitX = groups.length===2 ?
-      (xByShaft.get(groups[0].at(-1))+xByShaft.get(groups[1][0]))/2 : null;
+    const count = deckSectionCount(deck);
+    const groups = Array.from({length:count},(_,section)=>
+      served.filter(shaft=>deckSection(deck,shaftStop(shaft,index).platform)===section));
+    const splitX = deck.areaBoundary !== undefined ? 380+deck.areaBoundary*vigilantMapScale :
+      count===2 ? (xByShaft.get(groups[0].at(-1))+xByShaft.get(groups[1][0]))/2 : null;
     const spread = Math.round(deck.profile[2]*.23);
     const blocks = groups.map((shafts,section)=>{
+      const number = deckSectionNumber(index,deck,section);
+      if (vessel.wideDecks) {
+        const [left,,span] = deck.profile;
+        return {
+          left:section===1 ? splitX : left,
+          right:splitX !== null && section===0 ? splitX : left+span,
+          section,number,shafts
+        };
+      }
       const firstX = xByShaft.get(shafts[0]);
       const lastX = xByShaft.get(shafts.at(-1));
       const skew = ((index % 5)-2)*8;
       const left = Math.max(26,section===1 ? splitX+9 : 26,firstX-spread-skew);
       const right = Math.min(width-26,splitX !== null && section === 0 ? splitX-9 : width-26,lastX+spread+skew);
-      return {left,right,number:String(index+1)+(groups.length===2 ? 'ab'[section] : ''),shafts};
+      return {left,right,section,number,shafts};
     });
-    let y = 31;
+    let y = vessel.wideDecks ? 31+index*step : 31;
     for (const earlier of sections) {
       if (blocks.some(block=>block.left<earlier.right+5 && block.right>earlier.left-5)) {
         y = Math.max(y,earlier.y+step);
@@ -596,12 +671,12 @@ const shipContactClasses = [
 ];
 
 function shipContactGroups(deck, section, live) {
-  const droids = live ? deck.foes : deck.roster.map(([room,type])=>({
-    type,z:deck.zones[room].spawn.z
+  const droids = live ? deck.foes : deck.roster.map(([room,type,spawn])=>({
+    type,...(spawn ?? deck.zones[room].spawn)
   }));
   const counts = [0,0,0];
   for (const body of droids) {
-    if (deck.divideAt !== undefined && Number(body.z>=deck.divideAt)!==section) continue;
+    if (deckSection(deck,body)!==section) continue;
     const droidClass = levelOf(body).droidClass;
     if (droidClass>0) counts[Math.floor((droidClass-1)/3)]++;
   }
@@ -648,14 +723,23 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
     const current = showDisabled && index===deckIndex;
     for (const block of blocks) {
       const cleared = showDisabled && contacts.get(block).every(count=>count===0);
-      const here = current && (blocks.length===1 ||
-        (player.z<deck.divideAt) === (block===blocks[0]));
+      const here = current && deckSection(deck,player)===block.section;
       const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
       ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
       ctx.strokeStyle = here ? '#85ead0' : cleared ? '#8a999b' : '#74909b';
       ctx.lineWidth = here ? 2 : 1;
       ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
       ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
+      if (vessel.wideDecks) {
+        ctx.lineWidth = .65;
+        ctx.strokeStyle = '#52717f';
+        for (const zone of deck.zones) {
+          if (zone.corridor || deckSection(deck,zone)!==block.section) continue;
+          const [left,top,right,bottom] = zone.bounds;
+          const mapZ = z=>y+(z+11)/22*deckHeight;
+          ctx.strokeRect(380+left*vigilantMapScale,mapZ(top),(right-left)*vigilantMapScale,mapZ(bottom)-mapZ(top));
+        }
+      }
     }
   }
 
@@ -756,6 +840,103 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
   parent.append(legend);
 }
 
+let menuParade = null;
+const paradeModels = [999,729,683,821,742].map(level=>levels.find(type=>type.level===level));
+
+function makeTitleParade() {
+  const stage = document.createElement('div');
+  stage.className = 'title-parade';
+  stage.setAttribute('aria-hidden','true');
+  const canvases = ['far','hero'].map(depth=>{
+    const canvas = document.createElement('canvas');
+    canvas.className = 'title-droid title-droid-' + depth;
+    canvas.width = 700;
+    canvas.height = 620;
+    stage.append(canvas);
+    return canvas;
+  });
+  return {stage,canvases,started:performance.now(),previous:-Infinity};
+}
+
+function renderTitleParade(now) {
+  if (!menuParade?.stage.isConnected || now-menuParade.previous<42) return;
+  const {canvases,started} = menuParade;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still && menuParade.still) return;
+  menuParade.still = still;
+  menuParade.previous = now;
+  const elapsed = still ? 0 : (now-started)/1000;
+  for (const [index,canvas] of canvases.entries()) {
+    const far = index===0;
+    const pass = elapsed/(far ? 12 : 9.5) + (far ? .21 : .54);
+    const progress = pass%1;
+    const model = paradeModels[(Math.floor(pass)+(far ? 1 : 0))%paradeModels.length];
+    const x = far ? 117-155*progress : -42+201*progress;
+    const yaw = far ? .8-progress*2.7 : -.95+progress*2.6;
+    const bob = still ? 0 : Math.sin(elapsed*(model.hover ? 3 : 7))*(model.hover ? 13 : 3);
+    canvas.style.left = x+'%';
+    canvas.style.setProperty('--parade-bob',bob+'px');
+    drawDroidBadge(canvas,model,1,yaw);
+  }
+}
+
+function showTitlePage(page = 'menu', focus = true) {
+  const pages = {options:'Optionen',help:'Hilfe',multi:'Multiplayer',quit:'Spiel beendet'};
+  show(page==='menu' ? 'title' : 'title-'+page,t(pages[page] ?? 'Neon-Rebels'));
+  modal.className = 'title-screen';
+  if (!menuParade) menuParade = makeTitleParade();
+  const heading = modal.firstElementChild;
+  const content = document.createElement('section');
+  content.className = 'title-content';
+  content.append(heading);
+  modal.prepend(menuParade.stage);
+  modal.append(content);
+
+  if (page==='menu') {
+    heading.className = 'title-logo';
+    const version = $('.version').cloneNode(true);
+    version.className = 'title-version';
+    content.append(version);
+    const navigation = document.createElement('nav');
+    navigation.className = 'title-nav';
+    navigation.setAttribute('aria-label',t('Hauptmenü'));
+    content.append(navigation);
+    const startButton = dialogButton(t('Single Player'),()=>selectShip(),navigation);
+    startButton.className = 'title-primary';
+    dialogButton(t('Multiplayer'),()=>showTitlePage('multi'),navigation);
+    dialogButton(t('Optionen'),()=>showTitlePage('options'),navigation);
+    dialogButton(t('Hilfe'),()=>showTitlePage('help'),navigation);
+    dialogButton(t('Ende'),()=>showTitlePage('quit'),navigation);
+    if (focus) startButton.focus();
+  } else {
+    heading.className = 'title-page-heading';
+    if (page==='options') {
+      content.append(languageControl(()=>showTitlePage('options',false)));
+    }
+    if (page==='help') {
+      const intro = document.createElement('p');
+      intro.textContent = t('Sichere das Schiff, indem du feindliche Droiden ausschaltest oder übernimmst.');
+      content.append(intro);
+      consoleRows(content,[
+        ['WASD',t('Fahren')],
+        [t('Leertaste'),t('Schießen')],
+        ['E',t('Interagieren oder Übernahme starten')],
+        [t('Maus ziehen und scrollen'),t('Kamera steuern')],
+        ['Esc',t('Pause')]
+      ]);
+    }
+    if (page==='multi' || page==='quit') {
+      const message = document.createElement('p');
+      message.textContent = t(page==='multi' ? 'Multiplayer ist in dieser Version noch nicht verfügbar.' :
+        'Du kannst dieses Browserfenster schließen oder ins Hauptmenü zurückkehren.');
+      content.append(message);
+    }
+    const back = dialogButton(t('Zum Hauptmenü'),()=>showTitlePage(),content);
+    if (focus) back.focus();
+  }
+  renderTitleParade(performance.now());
+}
+
 function selectShip(selectedIndex) {
   show('ship-selection', t('Raumschiff wählen'));
   const picker = document.createElement('div');
@@ -777,13 +958,19 @@ function selectShip(selectedIndex) {
   const card = document.createElement('article');
   picker.append(languageControl(()=>selectShip(Number(select.value))),label,card);
   modal.append(picker);
+  dialogButton(t('Zum Hauptmenü'),()=>showTitlePage());
 
   function showSelectedShip() {
     const vessel = ships[Number(select.value)];
     const heading = document.createElement('h3');
     heading.textContent = vessel.name;
     const details = document.createElement('p');
-    details.textContent = t('{decks} Decks · {shafts} Schächte',{decks:vessel.decks.length,shafts:vessel.shafts.length});
+    const deckDetails = {decks:vessel.decks.length,shafts:vessel.shafts.length};
+    details.textContent = vessel.wideDecks
+      ? t('{decks} Stockwerke · {areas} Deckbereiche · {shafts} Schächte',{
+        ...deckDetails,areas:vessel.decks.reduce((sum,deck)=>sum+deckSectionCount(deck),0)
+      })
+      : t('{decks} Decks · {shafts} Schächte',deckDetails);
     card.replaceChildren(heading,details);
     dialogButton(t('{ship} betreten',{ship:vessel.name}), () => {
       ship = vessel;
@@ -847,7 +1034,9 @@ function consoleDeckPlan(panel) {
   const deck = activeDeck();
   plan.setAttribute('aria-label', t('Plan für {deck} mit deiner Position, Fahrstühlen, Bordcomputern und aktiven Droiden',{deck:t(deck.name)}));
   const ctx = plan.getContext('2d');
-  const scale = 17;
+  const halfWidth = deck.halfWidth ?? 13;
+  const referenceWidth = ship.wideDecks ? Math.max(...ship.decks.map(floor=>floor.halfWidth)) : halfWidth;
+  const scale = Math.min(17,(plan.width-28)/(2*referenceWidth));
   const x = value => plan.width / 2 + value * scale;
   const y = value => plan.height / 2 + value * scale;
   function rect({x:cx,z,w,d}, color) {
@@ -860,7 +1049,24 @@ function consoleDeckPlan(panel) {
     ctx.arc(x(body.x), y(body.z), radius, 0, Math.PI * 2);
     ctx.fill();
   }
-  rect({x:0,z:0,w:26,d:22}, '#172931');
+  rect({x:0,z:0,w:2*halfWidth,d:22}, '#172931');
+  if (deck.areaBoundary !== undefined) {
+    const boundary = deck.areaBoundary;
+    rect({x:(boundary-halfWidth)/2,z:0,w:boundary+halfWidth,d:22},'#193743');
+    rect({x:(boundary+halfWidth)/2,z:0,w:halfWidth-boundary,d:22},'#23303f');
+    ctx.strokeStyle = '#b3c9cf';
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.moveTo(x(boundary),y(-11));
+    ctx.lineTo(x(boundary),y(11));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '700 14px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e5f1f0';
+    ctx.fillText(deckSectionNumber(deckIndex,deck,0),x((boundary-halfWidth)/2),y(-12));
+    ctx.fillText(deckSectionNumber(deckIndex,deck,1),x((boundary+halfWidth)/2),y(-12));
+  }
   deck.furniture.forEach(item => rect(item, '#2b424d'));
   deck.walls.forEach(wall => rect(wall, '#63808a'));
   doors.forEach(door => rect(door, door.open ? '#355d55' : '#719691'));
@@ -882,6 +1088,11 @@ function consoleDeckPlan(panel) {
   foes().forEach(foe => dot(foe, mapColors.droid, 4));
   dot(player, mapColors.player, 5);
   panel.append(plan);
+  if (deck.areaBoundary !== undefined) {
+    const hint = document.createElement('p');
+    hint.textContent = t('Beide Deckbereiche sind über den Mittelgang verbunden.');
+    panel.append(hint);
+  }
   if (deck.divideAt !== undefined) {
     const hint = document.createElement('p');
     const lifts = new Intl.ListFormat(language).format(shaftsAt(deckIndex).map(shaft=>shaft.label));
@@ -1324,7 +1535,8 @@ function applyDuelResult(game, won, summary) {
     if (player.type === 0) player.coreHp = player.hp;
     cancelRepair(player);
     player.type = game.target.type;
-    player.hostExpiresAt = missionTime + hostLifetime(levelOf(player).level);
+    chargeSession = null;
+    player.hostExpiresAt = missionTime + hostLifetime(levelOf(player).level) + player.batteryBonus;
     resetDroidBehavior(player);
     player.minesPlaced = game.target.minesPlaced;
     player.mineReadyAt = game.target.mineReadyAt;
@@ -2095,7 +2307,7 @@ function droidUnderPointer(origin, direction, robots, obstacles) {
   }
   if (!picked) return null;
   for (const {x,z,w,d,kind,open} of obstacles) {
-    const height = kind === 'reactor' ? 1.66 : kind === 'table' ? .63 : kind === 'terminal' ? 1.20 : kind ? .97 : open === false ? 1.17 : 1.38;
+    const height = kind === 'reactor' ? 1.66 : kind === 'table' ? .63 : kind === 'terminal' ? 1.20 : kind === 'cabinet' ? 1.25 : kind ? .97 : open === false ? 1.17 : 1.38;
     if (rayBoxDistance(origin, direction, [x-w/2,0,z-d/2], [x+w/2,height,z+d/2]) < nearest) return null;
   }
   return picked;
@@ -2191,12 +2403,13 @@ function makeRenderer() {
 
   function architecture(deck) {
     const mesh = [];
-    box(mesh,0,-.17,0,26.4,.15,22.4,'#102029');
-    for (let col = 0; col < 26; col++) {
+    const halfWidth = deck.halfWidth ?? 13;
+    box(mesh,0,-.17,0,2*halfWidth+.4,.15,22.4,'#102029');
+    for (let col = 0; col < 2*halfWidth; col++) {
       for (let row = 0; row < 22; row++) {
-        const isCorridor = deck.zones[roomAt({x:col-12.5,z:row-10.5},deck)].corridor;
+        const isCorridor = deck.zones[roomAt({x:col-halfWidth+.5,z:row-10.5},deck)].corridor;
         const color = isCorridor ? '#334b57' : (col + row * 3) % 11 === 0 ? '#334e54' : deck.color;
-        box(mesh,col-12.5,-.02,row-10.5,.974,.02,.974,color);
+        box(mesh,col-halfWidth+.5,-.02,row-10.5,.974,.02,.974,color);
       }
     }
     deck.walls.forEach(({x,z,w,d}) => {
@@ -2235,6 +2448,14 @@ function makeRenderer() {
         box(mesh,x,1.12,z,w*.73,.055,d*.76,'#173440');
         box(mesh,x,1.175,z-.22,w*.47,.022,.78,'#ffd18b');
         box(mesh,x,1.175,z+.47,w*.54,.023,.24,'#7adac3');
+      } else if (kind === 'cabinet') {
+        box(mesh,x,0,z,w,1.23,d,'#436776');
+        box(mesh,x,1.23,z,w+.04,.07,d+.04,'#7796a1');
+        for (const side of [-1,1]) {
+          box(mesh,x,.29,z+side*d/2,w*.78,.83,.03,'#345261');
+          box(mesh,x+w*.24,.61,z+side*(d/2+.03),.08,.24,.055,'#b4d7da');
+          box(mesh,x-w*.25,.94,z+side*(d/2+.03),.13,.06,.025,'#78cfe4');
+        }
       } else if (kind === 'reactor') {
         prism(mesh,x,0,z,1.08,.32,'#6d7890');
         prism(mesh,x,.32,z,.78,1.34,'#7fadda',8,0,.62);
@@ -2545,6 +2766,7 @@ window.addEventListener('blur', () => keys.clear());
 modal.addEventListener('cancel', event => {
   event.preventDefault();
   if (state === 'pause' || state === 'lift' || state === 'console') resume();
+  else if (state.startsWith('title-') || state==='ship-selection') showTitlePage();
 });
 document.querySelectorAll('[data-key]').forEach(button => {
   button.addEventListener('pointerdown', event => {
@@ -2571,14 +2793,15 @@ function boot() {
     paragraph(t(error.message));
     return;
   }
-  selectShip();
+  showTitlePage();
   let previous = performance.now();
   function frame(now) {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
     if (state === 'play') tickShip(dt);
     if (state === 'duel') tickDuel(now);
-    render();
+    if (state==='title' || state.startsWith('title-')) renderTitleParade(now);
+    else render();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
