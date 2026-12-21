@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.43 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.43&lang=de) · [Play Neon-Rebels v0.43 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.43&lang=en)**
+**[Neon-Rebels Vers. 0.45 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.45&lang=de) · [Play Neon-Rebels v0.45 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.45&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -10,7 +10,7 @@ Erkunde 19 Raumschiffe mit je 16 Deckbereichen in Low-Poly-3D. Du sicherst ein S
 
 Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. **Optionen** enthält die Sprachwahl, **Hilfe** erklärt die Steuerung und **Ende** beendet den Einsatz im Browser. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
 
-Wähle **Deutsch** oder **English** in den Optionen, bei der Schiffsauswahl oder im Pausenmenü. Die Spracheinstellung wird im Browser gespeichert. Beim Wechsel im Pausenmenü läuft derselbe Einsatz weiter.
+Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl.
 
 Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
 
@@ -29,7 +29,7 @@ Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine A
 
 Jedes Schiff hat 16 Deckbereiche auf 8 bis 12 Stockwerken. Auf der Vigilant sind sie auf zehn Stockwerke verteilt. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Der Einsatz startet in der Einstiegsschleuse des Hangars mit zwei schwachen Droiden der Baureihe 123.
 
-Die Schiffsübersicht der **USF Vigilant** zeigt den Rumpf im Seitenschnitt mit sichtbarem Heckantrieb, blau gerasterten Deckbereichen und grünen Fahrstuhlschächten. Querstriche markieren die tatsächlichen Haltestellen. Gesicherte Bereiche erscheinen grau, der aktuelle Bereich ist hell umrandet. Jeder aktive Feinddroide erscheint als farbiger Punkt in seinem Bereich. Grün steht für die Klassen 1–3, Blau für 4–6 und Rot für 7–9.
+Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt. Jedes Schiff hat eine eigene Silhouette und einen sichtbaren, zum Schiffstyp passenden Antrieb. Die Deckbereiche sind blau gerastert, die Fahrstuhlschächte grün. Querstriche markieren die tatsächlichen Haltestellen. Gesicherte Bereiche erscheinen grau, der aktuelle Bereich ist hell umrandet. Jeder aktive Feinddroide erscheint als farbiger Punkt in seinem Bereich. Grün steht für die Klassen 1–3, Blau für 4–6 und Rot für 7–9.
 
 Am Fahrstuhl kannst du ausschließlich eingeschaltete Halte dieses Schachts wählen. Für manche Ziele musst du umsteigen. Unter **Haltestellen** kannst du am Bordcomputer die Halte des aktuellen Decks einzeln ein- und ausschalten.
 
@@ -55,7 +55,7 @@ Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der S
 
 ## Platinenkampf
 
-1. **Orientierung, 15 Sekunden.** Die kreuzungsfreie Platine wird für jedes Duell neu zusammengestellt. Wähle mit **← / →** oder den Schaltflächen eine Seite. Die Seite mit dem Dreifachabzweig hat auch eine zusätzliche Spule.
+1. **Orientierung, 15 Sekunden.** Die kreuzungsfreie Platine wird für jedes Duell neu zusammengestellt. Alle zwölf Felder tragen von Beginn an eine Seitenfarbe, sechs je Seite. Wähle mit **← / →** oder den Schaltflächen eine Seite. Die Seite mit dem Dreifachabzweig hat auch eine zusätzliche Spule.
 2. **Feuerfenster, 20 Sekunden.** Wähle mit **↑ / ↓** einen angeschlossenen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Aktivierte Spulen liefern bis zur Auswertung Strom. Umkehrer speisen die Gegenseite.
 3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe, wenn die Versorgung erlischt. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Bestätige „Übernommen“ oder „Abgewehrt“ per Taste oder über **Weiter**.
 

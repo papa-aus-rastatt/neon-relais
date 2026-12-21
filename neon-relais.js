@@ -574,16 +574,10 @@ function finish(win) {
 function pause() {
   show('pause', t('Einsatz pausiert'));
   dialogButton(t('Weiterspielen'), resume).className = 'primary';
-  modal.append(languageControl(()=>{
-    $('#notice').textContent = '';
-    $('#context').hidden = true;
-    hud();
-    pause();
-  }));
 }
 
 function shipDiagramX(vessel,x) {
-  return vessel.schematic==='engine-cutaway' ? 152+(x-78)*.89 : x;
+  return vessel.schematic ? 152+(x-78)*.89 : x;
 }
 
 function layoutShipDiagram(vessel) {
@@ -669,14 +663,7 @@ function drawShipHull(ctx,diagram,vessel) {
 }
 
 function drawVigilantCutaway(ctx,width,height) {
-  ctx.fillStyle = '#070d1d';
-  ctx.fillRect(0,0,width,height);
-  for (let index=0;index<126;index++) {
-    const x = (index*173+39)%width;
-    const y = (index*89+Math.floor(index/6)*13)%height;
-    ctx.fillStyle = index%7===0 ? '#8596b2' : '#344764';
-    ctx.fillRect(x,y,index%7===0 ? 1.5 : 1,1);
-  }
+  drawCutawaySpace(ctx,width,height);
 
   const hull = [[39,106],[75,96],[128,96],[143,62],[181,53],[196,30],
     [219,19],[349,19],[374,24],[502,24],[519,18],[588,18],[648,29],
@@ -743,6 +730,144 @@ function drawVigilantCutaway(ctx,width,height) {
   ctx.fillText(t('Heckantrieb'),101.5,202);
 }
 
+function drawCutawaySpace(ctx,width,height,seed=0) {
+  ctx.fillStyle = '#070d1d';
+  ctx.fillRect(0,0,width,height);
+  for (let index=0;index<126;index++) {
+    const x = (index*173+39+seed)%width;
+    const y = (index*89+Math.floor(index/6)*13)%height;
+    ctx.fillStyle = index%7===0 ? '#8596b2' : '#344764';
+    ctx.fillRect(x,y,index%7===0 ? 1.5 : 1,1);
+  }
+}
+
+function fleetHullOutline(diagram,vessel) {
+  const {rows,deckHeight,width} = diagram;
+  const {nose,prow} = vessel.cutaway;
+  const top = rows[0].y-13;
+  const bottom = rows.at(-1).y+deckHeight+13;
+  const height = bottom-top;
+  const hullTop = Math.min(...vessel.hull.map(([,y])=>y));
+  const hullBottom = Math.max(...vessel.hull.map(([,y])=>y));
+  const bowY = top+nose*height;
+  const engineY = top+(1-nose)*height*.42+height*.19;
+  const engineHeight = Math.min(height*.49,vessel.cutaway.units===3 ? 105 : 94);
+  const envelope = rows.flatMap(({y,blocks})=>[y-2,y+deckHeight+2].map(edgeY=>{
+    const normalized = (edgeY-top)/height;
+    const sampleY = hullTop+(hullBottom-hullTop)*normalized;
+    const hullEdges = vessel.hull.flatMap(([x,y0],index)=>{
+      const [x1,y1] = vessel.hull[(index+1)%vessel.hull.length];
+      if (sampleY<Math.min(y0,y1) || sampleY>=Math.max(y0,y1)) return [];
+      return [x+(sampleY-y0)/(y1-y0)*(x1-x)];
+    });
+    const tailEdge = Math.min(...hullEdges);
+    const bowEdge = Math.max(...hullEdges);
+    const aft = Math.abs(edgeY-engineY)<engineHeight/2+11 ? 24 : 132;
+    const bow = Math.abs(edgeY-bowY)/height;
+    return {
+      y:edgeY,
+      left:Math.max(14,Math.min(aft,Math.min(...blocks.map(block=>block.left))-14,tailEdge*.64+38)),
+      right:Math.min(width-10,Math.max(Math.max(...blocks.map(block=>block.right))+13,
+        bowEdge*.80+134, width-13-bow*height*(120/prow)))
+    };
+  }));
+  const first = envelope[0],last = envelope.at(-1);
+  return {
+    points:[[first.left+17,top],[first.right-32,top],
+      ...envelope.map(({right,y})=>[right,y]),
+      [last.right-25,bottom],[last.left+16,bottom],
+      ...[...envelope].reverse().map(({left,y})=>[left,y])],
+    engineY,engineHeight
+  };
+}
+
+function drawDrivePod(ctx,pod,x,y,width,height,light) {
+  const metal = ctx.createLinearGradient(0,y-height/2,0,y+height/2);
+  metal.addColorStop(0,'#263653');
+  metal.addColorStop(.24,'#7291ad');
+  metal.addColorStop(.51,'#c7dce9');
+  metal.addColorStop(.78,'#5b7898');
+  metal.addColorStop(1,'#24324e');
+  const top = y-height/2, bottom = y+height/2, back = x+width;
+  if (pod==='organic') {
+    ctx.beginPath();
+    ctx.ellipse(x+width*.53,y,width*.46,height*.49,-.13,0,Math.PI*2);
+    ctx.fillStyle = '#653a96';
+    ctx.fill();
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x+width*.39,y,width*.24,height*.35,-.18,0,Math.PI*2);
+    ctx.fillStyle = light;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x+width*.39,y,width*.13,height*.22,-.18,0,Math.PI*2);
+    ctx.fillStyle = '#7235a3';
+    ctx.fill();
+    return;
+  }
+  ctx.beginPath();
+  const nose = pod==='ion' ? .22 : .14;
+  [[x,top+height*.13],[x+width*nose,top+height*.23],[x+width*.34,top],
+    [back-10,top],[back,top+height*.18],[back,bottom-height*.18],
+    [back-10,bottom],[x+width*.34,bottom],[x+width*nose,bottom-height*.23],
+    [x,bottom-height*.13]].forEach(([px,py],index)=>index ? ctx.lineTo(px,py) : ctx.moveTo(px,py));
+  ctx.closePath();
+  ctx.fillStyle = metal;
+  ctx.fill();
+  ctx.strokeStyle = '#8faac5';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if (pod==='ion' || pod==='ring') {
+    ctx.fillStyle = '#263d60';
+    ctx.fillRect(x+width*.36,y-height*.30,width*.50,height*.60);
+    ctx.fillStyle = light;
+    ctx.fillRect(x+width*.39,y-height*.19,width*.44,height*.38);
+  }
+  const rings = pod==='armored' ? [.37,.73] : pod==='ring' ? [.27,.48,.69,.88] : [.29,.50,.77];
+  for (const fraction of rings) {
+    ctx.fillStyle = '#263653';
+    ctx.fillRect(x+fraction*width,top+height*.04,4,height*.92);
+    ctx.fillStyle = '#a4bed4';
+    ctx.fillRect(x+fraction*width+4,top+height*.08,1.3,height*.84);
+  }
+  ctx.fillStyle = light;
+  ctx.fillRect(x-2,y-height*.23,4,height*.46);
+}
+
+function drawFleetCutaway(ctx,diagram,vessel) {
+  const {width,height} = diagram;
+  const {points,engineY,engineHeight} = fleetHullOutline(diagram,vessel);
+  const {units,pod,light,drive} = vessel.cutaway;
+  drawCutawaySpace(ctx,width,height,units*23);
+  ctx.beginPath();
+  points.forEach(([x,y],index)=>index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fillStyle = '#172856';
+  ctx.fill();
+  ctx.strokeStyle = vessel.accent || '#637fdd';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const top = engineY-engineHeight/2;
+  ctx.fillStyle = '#0a1429';
+  ctx.fillRect(31,top-5,115,engineHeight+10);
+  const gap = engineHeight/units;
+  for (let unit=0;unit<units;unit++) {
+    const inset = unit%2 && pod==='exposed' ? 13 : 0;
+    drawDrivePod(ctx,pod,40+inset,top+gap*(unit+.5),101-inset,gap-5,light);
+  }
+  ctx.fillStyle = '#0b152d';
+  ctx.fillRect(34,top+engineHeight+9,112,13);
+  ctx.font = '650 9px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#a9bedb';
+  ctx.fillText(t(drive),90,top+engineHeight+15,106);
+}
+
 function drawCutawayGrid(ctx,block,y,height,cleared) {
   ctx.strokeStyle = cleared ? '#a7b3c322' : '#90b4ff38';
   ctx.lineWidth = .55;
@@ -796,9 +921,11 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
     }).join(', '));
   profile.setAttribute('aria-label', vessel.name + ' · ' + stops.join(' · '));
   const ctx = profile.getContext('2d');
-  const cutaway = vessel.schematic==='engine-cutaway';
-  if (cutaway) {
+  const cutaway = Boolean(vessel.schematic);
+  if (vessel.schematic==='engine-cutaway') {
     drawVigilantCutaway(ctx,width,height);
+  } else if (cutaway) {
+    drawFleetCutaway(ctx,diagram,vessel);
   } else {
     ctx.fillStyle = '#0a151d';
     ctx.fillRect(0,0,width,height);
@@ -1017,7 +1144,10 @@ function showTitlePage(page = 'menu', focus = true) {
   } else {
     heading.className = 'title-page-heading';
     if (page==='options') {
-      content.append(languageControl(()=>showTitlePage('options',false)));
+      content.append(languageControl(()=>{
+        hud();
+        showTitlePage('options',false);
+      }));
     }
     if (page==='help') {
       const intro = document.createElement('p');
@@ -1043,7 +1173,7 @@ function showTitlePage(page = 'menu', focus = true) {
   renderTitleParade(performance.now());
 }
 
-function selectShip(selectedIndex) {
+function selectShip() {
   show('ship-selection', t('Raumschiff wählen'));
   const picker = document.createElement('div');
   picker.className = 'ship-picker';
@@ -1051,18 +1181,17 @@ function selectShip(selectedIndex) {
   const label = document.createElement('label');
   label.textContent = t('Schiffstyp und Raumschiff');
   const select = document.createElement('select');
-  const current = Number.isInteger(selectedIndex) ? selectedIndex : ships.indexOf(ship);
   ships.forEach((vessel,index) => {
     const option = document.createElement('option');
     option.value = index;
     option.textContent = t(vessel.type) + ' · ' + vessel.name;
     select.append(option);
   });
-  select.value = String(current);
+  select.value = String(ships.indexOf(ship));
   label.append(select);
 
   const card = document.createElement('article');
-  picker.append(languageControl(()=>selectShip(Number(select.value))),label,card);
+  picker.append(label,card);
   modal.append(picker);
   dialogButton(t('Zum Hauptmenü'),()=>showTitlePage());
 
@@ -1488,7 +1617,15 @@ function makeSide(boosted, flip) {
 function makeBoard() {
   const boostOnLeft = Math.random() < .5;
   const flip = Math.random() < .5;
-  const board = {left:makeSide(boostOnLeft, flip), right:makeSide(!boostOnLeft, !flip)};
+  const fieldColors = Array.from({length:FIELD_COUNT},(_,row)=>sides[Number(row>=FIELD_COUNT/2)]);
+  for (let row=FIELD_COUNT-1;row>0;row--) {
+    const swap = Math.floor(Math.random()*(row+1));
+    [fieldColors[row],fieldColors[swap]] = [fieldColors[swap],fieldColors[row]];
+  }
+  const board = {
+    left:makeSide(boostOnLeft,flip),right:makeSide(!boostOnLeft,!flip),
+    fieldColors,fieldTime:-ORIENTATION
+  };
   const signature = () => sides.map(side => board[side].ports.map(port =>
     [port.component, port.fields, port.mate]));
   if (JSON.stringify(signature()) === previousBoardLayout) {
@@ -1526,15 +1663,11 @@ function ownership(game, time) {
   }
   return Array.from({length: FIELD_COUNT}, (_, field) => {
     const left = feeds.left.has(field), right = feeds.right.has(field);
-    return left && right ? 'contested' : left ? 'left' : right ? 'right' : 'neutral';
+    return left && right ? 'contested' : left ? 'left' : right ? 'right' : null;
   });
 }
 
 function rememberFields(game, time) {
-  if (!game.fieldColors) {
-    game.fieldColors = Array(FIELD_COUNT).fill('neutral');
-    game.fieldTime = -ORIENTATION;
-  }
   time = Math.max(time, game.fieldTime);
   const moments = new Set([time]);
   for (const side of sides) {
@@ -1547,7 +1680,7 @@ function rememberFields(game, time) {
   for (const moment of [...moments].sort((a,b) => a - b)) {
     fields = ownership(game, moment).map((field, row) => {
       if (sides.includes(field)) game.fieldColors[row] = field;
-      return field === 'neutral' ? game.fieldColors[row] : field;
+      return field ?? game.fieldColors[row];
     });
   }
   game.fieldTime = time;
@@ -1585,7 +1718,7 @@ function planEnemy(game, time) {
   const team = game[enemySide];
   if (team.ammo <= 0 || time < game.nextShot) return;
   const margin = () => ownership(game, time).reduce((score, field, row) => {
-    const owner = field === 'neutral' ? game.fieldColors[row] : field;
+    const owner = field ?? game.fieldColors[row];
     return score + Number(owner === enemySide) - Number(owner === game.playerSide);
   }, 0);
   const current = margin();
@@ -2237,8 +2370,7 @@ function drawCircuit(game, fields, time) {
   const lamp = clamp(step * .68, 11, 22);
   const canvasLeft = canvas.getBoundingClientRect().left;
   const palette = {
-    [game.playerSide]: '#71edca', [opposite(game.playerSide)]: '#ff9a79',
-    neutral: '#314853'
+    [game.playerSide]: '#71edca', [opposite(game.playerSide)]: '#ff9a79'
   };
   for (const side of sides) {
     const team = game[side];

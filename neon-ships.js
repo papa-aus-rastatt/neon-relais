@@ -423,6 +423,28 @@ function fleetShaftNetwork(shipIndex,floorCount) {
   }));
 }
 
+// Drive silhouette, nozzle layout, light color and the longitudinal position of the bow.
+const fleetCutaways = {
+  'Science lab':   {drive:'Ionenantrieb',     pod:'ion',       units:2, light:'#7fdbff', nose:.30, prow:25},
+  'Exploration':   {drive:'Langstreckenantrieb',pod:'ring',    units:1, light:'#a9eaff', nose:.39, prow:68},
+  'Military troop':{drive:'Doppeltriebwerk',  pod:'armored',   units:2, light:'#ffb278', nose:.48, prow:30},
+  'Military hangar':{drive:'Triebwerksbank',  pod:'armored',   units:3, light:'#ffdc92', nose:.60, prow:19},
+  'Military battle':{drive:'Schwerer Antrieb',pod:'armored',   units:2, light:'#ffa893', nose:.41, prow:60},
+  'Raider':        {drive:'Offenes Triebwerk',pod:'exposed',   units:2, light:'#ff8a7b', nose:.30, prow:60},
+  'Prison':        {drive:'Geschützter Antrieb',pod:'armored', units:1, light:'#a7c7ed', nose:.52, prow:36},
+  'Habitat':       {drive:'Ringantrieb',      pod:'ring',      units:2, light:'#bdf0ac', nose:.51, prow:19},
+  'Generation':    {drive:'Langzeitantrieb', pod:'ring',      units:3, light:'#b2bbff', nose:.53, prow:39},
+  'Cryo cargo':    {drive:'Kühltriebwerke',   pod:'ion',       units:2, light:'#76e3f7', nose:.57, prow:20},
+  'Exotic life cargo':{drive:'Entkoppelter Antrieb',pod:'ring',units:2, light:'#bbf5a1', nose:.67, prow:31},
+  'Slave cargo':   {drive:'Abgeschirmter Antrieb',pod:'armored',units:2,light:'#e5b6a2', nose:.35, prow:57},
+  'Crate cargo':   {drive:'Frachttriebwerke', pod:'exposed',   units:2, light:'#ffd18b', nose:.49, prow:17},
+  'Dangerous cargo':{drive:'Isolierter Antrieb',pod:'armored', units:1, light:'#ffaf62', nose:.60, prow:44},
+  'Mine':          {drive:'Schubdüsen',       pod:'exposed',   units:3, light:'#f6b49b', nose:.36, prow:22},
+  'Factory':       {drive:'Industrieantrieb', pod:'exposed',   units:1, light:'#f2a9c5', nose:.59, prow:33},
+  'Alien':         {drive:'Impulsorgan',      pod:'organic',   units:1, light:'#d8a1ff', nose:.48, prow:72},
+  'Forschungsschiff':{drive:'Plasmaantrieb',  pod:'ion',       units:1, light:'#9ec5ff', nose:.44, prow:43}
+};
+
 function createFleet(legacyShips) {
   const modelIndex = new Map(levels.map(({level}, index) => [level,index]));
   const legacyProfiles = legacyShips.map(vessel=>[
@@ -468,7 +490,10 @@ function createFleet(legacyShips) {
       for (const {shaft,location} of stops) shaft.locations[i] = location;
       return deck;
     });
-    return {name,type,accent,start,hull:legacy?.hull ?? hullProfiles[shape],wideDecks:true,shafts,decks};
+    return {
+      name,type,accent,start,hull:legacy?.hull ?? hullProfiles[shape],
+      wideDecks:true,schematic:'fleet-cutaway',cutaway:fleetCutaways[type],shafts,decks
+    };
   });
   return [...fleet.slice(-legacyShips.length),...fleet.slice(0,-legacyShips.length)];
 }

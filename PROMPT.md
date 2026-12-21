@@ -8,7 +8,7 @@ Zeige die 3D-Droiden im Hintergrund in Großaufnahme und lass sie am Menü vorbe
 
 ## Sprachen
 
-Die Oberfläche ist auf Deutsch und Englisch spielbar. Die Sprachwahl steht in den Optionen, bei der Schiffsauswahl und im Pausenmenü, bleibt im Browser gespeichert und setzt einen laufenden Einsatz nicht zurück. Auch Bordcomputer, Kartenbeschriftungen, Meldungen, Droidenprofile und Platinenkampf verwenden die gewählte Sprache.
+Die Oberfläche ist auf Deutsch und Englisch spielbar. Die Sprachwahl steht unter **Hauptmenü → Optionen**. Der Browser speichert die Auswahl. Auch Bordcomputer, Kartenbeschriftungen, Meldungen, Droidenprofile und Platinenkampf verwenden die gewählte Sprache.
 
 ## Spielziel
 
@@ -22,7 +22,7 @@ Auf dem Deck fährt der Spieler mit WASD und schießt mit der Leertaste. E löst
 - Jedes spielbare Schiff hat 16 begehbare Deckbereiche auf 8 bis 12 Stockwerken. Die USF Vigilant hat 10 Stockwerke. Nebeneinanderliegende Deckbereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge zu Fuß verbunden. Der Schiffstyp bestimmt Raumaufteilung, Gangführung, Fahrstuhlverbindungen und Besatzung. Räume sind an ihrer Einrichtung erkennbar.
 - Der Einsatz startet immer in der Einstiegsschleuse des Hangars. Dort warten zwei schwache Droiden der Baureihe 123. Weitere Gegner verteilen sich auf die übrigen Räume und Deckbereiche.
 - Die Schiffe sind separat spielbar. Lokale Schächte verbinden benachbarte Decks, zusätzliche Linien erlauben schiffsspezifische Umstiege und Direktfahrten. Pro Deck halten ein bis drei Schächte. Ein Deckbereich zählt als gesichert, sobald dort kein feindlicher Droide mehr aktiv ist. Das Schiff ist erst gesichert, wenn alle 16 Bereiche geräumt sind. Das Seitenprofil zeigt versetzte Decks, separate Sektionen und markierte Schachthalte. Je aktiver Feinddroide erscheint ein Punkt seiner Klassengruppe. Grün steht für 1–3, Blau für 4–6 und Rot für 7–9. Jede Plattform gehört zu einem Schacht, über den nur dessen eingeschaltete Halte direkt erreichbar sind. Am Bordcomputer lassen sich die Halte des aktuellen Decks einzeln deaktivieren und wieder aktivieren. Ein ausgeschalteter Halt ist ausgegraut und kann nicht angefahren oder benutzt werden. Der Schacht kann das Deck weiterhin passieren. Alle Decks sind bei Bedarf über Umsteigedecks erreichbar.
-- Zeige die USF Vigilant im Seitenschnitt mit sichtbarem Heckantrieb, blau gerasterten Deckbereichen und grünen Fahrstuhlschächten. Die Darstellung verwendet die vorhandenen 16 Deckbereiche auf 10 Stockwerken sowie ihre tatsächlichen Schachthalte. Gesicherte Bereiche sind grau, der aktuelle Bereich ist hell umrandet.
+- Zeige jedes Schiff im Seitenschnitt mit eigener Rumpfform, typgerechtem sichtbarem Antrieb, blau gerasterten Deckbereichen und grünen Fahrstuhlschächten. Die Darstellung zeigt alle 16 Deckbereiche und die tatsächlichen Schachthalte. Die USF Vigilant hat zehn Stockwerke. Gesicherte Bereiche sind grau, der aktuelle Bereich ist hell umrandet.
 - Der Bordcomputer im ersten Raum jedes Decks zeigt das Schiffsprofil mit Schachtverbindungen, den aktuellen Deckplan mit Positionen, eine Droidenbibliothek und die Einsatzstatistik. Die Bibliothek zeigt auf dem aktuellen Deck vertretene Droidentypen einschließlich des eigenen Chassis. Ihre Profile zeigen eine der zehn Klassen und werden Buchstabe für Buchstabe eingeblendet. Gehe mit ← und → oder den Pfeilschaltflächen zum nächsten oder vorherigen Bild.
 - Die Kamera folgt dem Droiden. Der Spieler kann sie frei drehen, neigen und zoomen. Die Einstellung bleibt beim Deckwechsel erhalten. Die Kamera ändert weder die Ausrichtung des Droiden noch die Sicht der Gegner.
 
@@ -40,7 +40,7 @@ Der Spieler startet die Übernahme aus kurzer Distanz. Die Leitungen beider Seit
 
 ### Orientierung
 
-Die Platine wird vor jedem Duell aus neu angeordneten kreuzungsfreien Anschlussblöcken aufgebaut. Eine Seite hat den Dreifachabzweig und eine zusätzliche Spule. Der Spieler hat 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Die KI erhält die andere Seite. In der Orientierung füllen sich die Punkteskalen, im Duell leeren sie sich. Danach können beide Seiten nur noch auf das Erlöschen der endlichen Ladungen warten.
+Die Platine wird vor jedem Duell aus neu angeordneten kreuzungsfreien Anschlussblöcken aufgebaut. Die Startbelegung teilt die zwölf Felder zufällig in sechs Felder je Seite. Jedes Feld ist ab der Orientierung farbig belegt. Eine Seite hat den Dreifachabzweig und eine zusätzliche Spule. Der Spieler hat 15 Sekunden zur Seitenwahl mit ← und → oder den Schaltflächen. Die KI erhält die andere Seite. In der Orientierung füllen sich die Punkteskalen, im Duell leeren sie sich. Danach können beide Seiten nur noch auf das Erlöschen der endlichen Ladungen warten.
 
 ### Duell
 

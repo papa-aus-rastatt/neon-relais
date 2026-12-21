@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.43 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.43&lang=en)**
+**[Play Neon-Rebels v0.45 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.45&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -10,7 +10,7 @@ Explore 19 low-poly ships, each with 16 deck areas across 8 to 12 floors. The Vi
 
 The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship, **Options** to change the language, **Help** to review the controls, or **Quit** to end the session. The **Multiplayer** menu entry is reserved for a future release.
 
-Choose **English** or **Deutsch** in Options, ship selection or the pause menu. The browser remembers your choice. Switching languages while paused preserves your mission.
+Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice.
 
 | Input | Action |
 | --- | --- |
@@ -25,13 +25,13 @@ Touch devices have movement, fire and interaction buttons. To play offline, down
 
 ## Ships and droids
 
-Each ship has its own deck layouts, crew and lift network. Adjacent deck areas share a floor and connect through corridors. Lifts serve different sets of floors, so some journeys require a transfer. The ship computer shows deck plans, lift stops, mission statistics and the droid library. The **USF Vigilant** overview shows a side cutaway with a visible main drive, blue gridded deck areas, and green lift shafts. Crossbars mark lift stops. Cleared areas turn gray, and a bright outline marks your current area. Green dots are active enemies in classes 1–3, blue 4–6, and red 7–9. Use **← / →** in the library to browse rotating droid models and their profiles.
+Each ship has its own deck layouts, crew and lift network. Adjacent deck areas share a floor and connect through corridors. Lifts serve different sets of floors, so some journeys require a transfer. The ship computer shows deck plans, lift stops, mission statistics and the droid library. Each ship has a side cutaway with its own hull silhouette and a visible drive suited to its role. Blue grids mark deck areas and green lines mark lift shafts. Crossbars mark lift stops. Cleared areas turn gray, and a bright outline marks your current area. Green dots are active enemies in classes 1–3, blue 4–6, and red 7–9. Use **← / →** in the library to browse rotating droid models and their profiles.
 
 Captured hosts burn out faster at higher levels. Level 500 lasts 80 seconds and Commando (999) lasts 40 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. Fatal enemy fire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time over 15 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
 
 ## Circuit duels
 
-1. **Orient for 15 seconds.** Choose a side with **← / →** or the side buttons.
+1. **Orient for 15 seconds.** All twelve nodes start with a side color, six for each side. Choose a side with **← / →** or the side buttons.
 2. **Fire for 20 seconds.** Choose a connected contact with **↑ / ↓** and fire with **Space**, or click or tap a contact. Standard charges last 15 seconds and attenuated ones last 7.5. Coils stay powered through scoring. Converters power the opposing side.
 3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. Press a key or select **Continue** to return to the deck.
 
