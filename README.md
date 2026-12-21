@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.61.8 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.8&lang=de) · [Play Neon-Rebels v0.61.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.8&lang=en)**
+**[Neon-Rebels Vers. 0.62.4 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.62.4&lang=de) · [Play Neon-Rebels v0.62.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.62.4&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -17,7 +17,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 | Eingabe | Aktion |
 | --- | --- |
 | WASD | Relativ zur Kamera fahren |
-| Leertaste | Feuern |
+| Leertaste | In Blickrichtung feuern |
 | E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen) |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |
@@ -26,6 +26,8 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine Anzeige im Spielfeld nennt das Ereignis, das **E** gerade auslöst.
 
 ## Raumschiffe und Bordcomputer
+
+Die zweiteiligen Schiebetüren öffnen beim Annähern und schließen sich hinter dem Droiden. Schüsse und Sichtlinien können durch den offenen Spalt.
 
 Jedes Schiff hat 16 Deckbereiche auf 8 bis 12 Stockwerken. Auf der Vigilant sind sie auf zehn Stockwerke verteilt. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Jeder Einsatz beginnt in einer leeren Einstiegsschleuse des Hangars. Die Droiden werden neu verteilt. Zwei schwache Droiden der Baureihe 123 starten in nahegelegenen Räumen.
 
@@ -55,15 +57,15 @@ Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der S
 
 ## Platinenkampf
 
-1. **Orientierung, bis zu 15 Sekunden.** Die zwölf Kontrollfelder tragen abwechselnd die beiden Seitenfarben, sechs Felder je Seite. Wähle mit **A / D**, **← / →** oder den Schaltflächen eine Seite. Ein Rahmen markiert die gewählte Schaltfläche. Die Farben von linker und rechter Seite bleiben fest. **Beginnen** oder die **Leertaste** überspringt den Starttimer.
-2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Bei beiden Seiten zeigt die Farbfüllung die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
+1. **Orientierung, bis zu 15 Sekunden.** Die zwölf Kontrollfelder tragen abwechselnd die beiden Seitenfarben, sechs Felder je Seite. Wähle mit **A / D**, **← / →** oder den Schaltflächen eine Seite. Der Rahmen und die Zuordnung Du/KI erscheinen erst nach der Seitenwahl oder beim Duellstart. Die Farben von linker und rechter Seite bleiben fest. Über der Platine zeigen zwei Teslaspulen den Stand. Die stärkere Seite drückt den Funkentreffpunkt zur Gegenseite. **Beginnen** oder die **Leertaste** überspringt den Starttimer.
+2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Die verbleibenden Schüsse stehen auf beiden Seiten als Patronen. Die Farbfüllung zeigt die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
 3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Die Platine bleibt unter „Übernommen“ oder „Abgewehrt“ sichtbar. Spulenausgänge bleiben bis zur Bestätigung per Taste oder über **Weiter** animiert. Bei „Abgewehrt“ explodiert dein gesteuerter Droide kurz. War es 001, erscheint „Spielende“ direkt im Spielfeld.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 
 ## Spielversion
 
-Erhöhe bei jeder Änderung am Spiel die sichtbare Versionsnummer um einen Schritt, bei kleinen Änderungen in der dritten Stelle, zum Beispiel von `0.61.2` auf `0.61.3`. Verwende denselben Stand im Titel, in der kleinen Versionsanzeige und in den `?v=`-Angaben aller Spieldateien. Der lokale Testlink bleibt fest. Aktualisiere den öffentlichen Spiellink beim Veröffentlichen. So kann der Browser die Dateien der jeweiligen Version laden.
+Erhöhe bei jeder Änderung am Spiel die sichtbare Versionsnummer um einen Schritt, bei kleinen Änderungen in der dritten Stelle, zum Beispiel von `0.61.2` auf `0.61.3`. Nach `0.61.9` folgt `0.62.0`. Verwende denselben Stand im Titel, in der kleinen Versionsanzeige und in den `?v=`-Angaben aller Spieldateien. Der lokale Testlink bleibt fest. Aktualisiere den öffentlichen Spiellink beim Veröffentlichen. So kann der Browser die Dateien der jeweiligen Version laden.
 
 ## Referenzen
 

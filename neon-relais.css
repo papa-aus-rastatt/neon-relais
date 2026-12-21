@@ -51,8 +51,13 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
 .droid-badge { display: block; width: 61px; height: 31px; }
 .duelist:last-child .droid-badge { margin-left: auto; }
 .duel-role { display: block; font-size: 12px; color: var(--muted); }
-.duel-phase.player-side { color: var(--player); }
-.duel-phase.enemy-side { color: var(--duel-enemy,var(--enemy)); }
+.duel-tesla {
+  display: block;
+  width: min(300px,38%);
+  height: auto;
+  align-self: center;
+  flex: 0 0 auto;
+}
 .side-choices { display: flex; justify-content: space-between; gap: 5px; margin: 8px 0; }
 .side-choices button { font-size: 12px; padding: 4px 8px; }
 .side-choices [aria-pressed="true"] { border-color: var(--player); color: var(--player); }
@@ -60,8 +65,24 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
   outline: 2px solid var(--player);
   outline-offset: 2px;
 }
-.ammo { display: block; font: bold 12px ui-monospace, monospace; letter-spacing: .04em; overflow-wrap: anywhere; min-height: 1.2em; }
-.duel-phase { align-self: center; font: 700 clamp(10px, 2vw, 14px) ui-monospace, monospace; text-transform: uppercase; letter-spacing: .03em; color: var(--text); }
+.duel-head.awaiting-side-choice .duelist { visibility: hidden; }
+.ammo {
+  display: flex;
+  gap: 2px;
+  max-width: 108px;
+  height: 15px;
+  margin-top: 3px;
+  align-items: flex-end;
+}
+.duelist:last-child .ammo { margin-left: auto; justify-content: flex-end; }
+.ammo-cartridge {
+  display: block;
+  flex: 0 1 7px;
+  min-width: 3px;
+  height: 14px;
+  background: linear-gradient(0deg,#fff9 0 13%,currentColor 13% 64%,#fff 64% 73%,currentColor 73%);
+  clip-path: polygon(0 100%,0 35%,22% 12%,50% 0,78% 12%,100% 35%,100% 100%);
+}
 .board { position: relative; display: grid; grid-template-columns: minmax(36px, 15%) 1fr minmax(36px, 15%); gap: 4px; padding: 5px; background: linear-gradient(120deg,#09141b,color-mix(in srgb,var(--duel-board-accent,var(--enemy)) 16%,#09141b)); border: 1px solid var(--edge); border-radius: 8px; }
 #circuit { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); pointer-events: none; }
 .duel-meter { position: absolute; z-index: 2; top: 5px; bottom: 5px; width: 11px; transform: translateX(-50%); display: flex; flex-direction: column-reverse; gap: 1px; align-items: center; justify-content: space-evenly; background: #0c2027; border: 1px solid #37515a; border-radius: 6px; pointer-events: none; }

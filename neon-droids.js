@@ -315,7 +315,7 @@ function tickDroids(dt) {
       if (foe.attacking) {
         steerTo(foe,player,dt,.61,2.4);
         const heading = aimAt(foe,player);
-        if (Math.abs(angleDelta(foe.heading,heading)) < .15 && seesPlayer(foe)) fire(foe,heading,false);
+        if (Math.abs(angleDelta(foe.heading,heading)) < .15 && seesPlayer(foe)) fire(foe,false);
         const range = distance(foe,player);
         if (range > 2.8 && range < 6.0) layMine(foe,false);
       } else if (foe.lastKnown && missionTime < foe.searchUntil) {

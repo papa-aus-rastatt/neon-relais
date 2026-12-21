@@ -1,6 +1,7 @@
 'use strict';
 
 const english = {
+  "Kontrollfelder · Links {left}, rechts {right}": "Control nodes · Left {left}, right {right}",
   "Spielende": "Game over",
   "Flucht": "Escape",
   "Flucht gelungen. Du hast eine Sekunde Vorsprung.": "You escaped. You have a one-second head start.",

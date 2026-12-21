@@ -179,9 +179,40 @@ function resetRun() {
   resetDeck();
 }
 
+function doorPanels(door) {
+  const {x,z,w,d,travel} = door;
+  if (travel>=1) return [];
+  const vertical = w<d;
+  const span = vertical ? d : w;
+  const panelSpan = span*(1-travel*travel*(3-2*travel))/2;
+  const shift = (span-panelSpan)/2;
+  return [-shift,shift].map(offset=>vertical
+    ? {x,z:z+offset,w,d:panelSpan,open:false}
+    : {x:x+offset,z,w:panelSpan,d,open:false});
+}
+
+function tickDoors(dt) {
+  const bodies = [player,...foes()];
+  for (const door of doors) {
+    const near = bodies.some(body=>{
+      const dx = Math.max(0,Math.abs(body.x-door.x)-door.w/2);
+      const dz = Math.max(0,Math.abs(body.z-door.z)-door.d/2);
+      return Math.hypot(dx,dz)<1.55;
+    });
+    const travel = clamp(door.travel+dt*(near ? 1/.27 : -1/.4),0,1);
+    if (travel===door.travel) continue;
+    door.travel = travel;
+    door.panels = doorPanels(door);
+  }
+}
+
 function resetDeck() {
   chargeSession = null;
-  doors = activeDeck().doorways.map(door => ({ ...door, open: false }));
+  doors = activeDeck().doorways.map(door=>{
+    const animated = {...door,travel:0};
+    animated.panels = doorPanels(animated);
+    return animated;
+  });
   shots.length = 0;
   hud();
 }
@@ -234,14 +265,14 @@ function blocked(x, z, radius = .34) {
     return Math.abs(x - rect.x) < rect.w / 2 + radius && Math.abs(z - rect.z) < rect.d / 2 + radius;
   }
   return activeDeck().walls.some(intersects) || activeDeck().furniture.some(intersects) ||
-    doors.some(door => !door.open && intersects(door));
+    doors.some(door=>door.panels.some(intersects));
 }
 
 const SIGHT_RANGE = 8.5;
 const SIGHT_HALF_ANGLE = Math.PI / 4;
 
 function sightObstacles() {
-  return [...activeDeck().walls, ...activeDeck().furniture, ...doors.filter(door => !door.open)];
+  return [...activeDeck().walls, ...activeDeck().furniture, ...doors.flatMap(door=>door.panels)];
 }
 
 function sightDistance(origin, dx, dz, range, obstacles) {
@@ -433,12 +464,12 @@ function tickPlayerCharge(dt) {
   if (chargeSession && chargeSession.until<=missionTime) chargeSession = null;
 }
 
-function fire(body, angle, friendly) {
+function fire(body, friendly) {
   if (body.cooldown > 0) return;
   const type = levelOf(body);
   body.cooldown = friendly ? type.reload : .77 + type.reload*.95;
   revealDroid(body);
-  shots.push({x:body.x,z:body.z,angle,friendly,damage:type.damage,life:.85});
+  shots.push({x:body.x,z:body.z,angle:body.heading,friendly,damage:type.damage,life:.85});
 }
 
 function removeFoe(foe, captured = false) {
@@ -499,9 +530,7 @@ function tickShip(dt) {
   tickDroidTransit();
   if (noticeTime > 0 && (noticeTime -= dt) <= 0) $('#notice').textContent = '';
   tickHostWear();
-  for (const door of doors) {
-    door.open = [player, ...foes()].some(body => distance(body, door) < 1.45);
-  }
+  tickDoors(dt);
   const before = {x:player.x,z:player.z};
   let x = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
   let z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'));
@@ -515,10 +544,7 @@ function tickShip(dt) {
   }
   tickPlayerCharge(dt);
   player.cooldown -= dt;
-  if (keys.has('Space')) {
-    const target = nearestFoe(8.5);
-    fire(player, target ? aimAt(player, target) : player.heading, true);
-  }
+  if (keys.has('Space')) fire(player,true);
   tickRepair(player,false);
   updateCloak(player,distance(before,player) > .001,dt);
   tickDroids(dt);
@@ -1347,7 +1373,10 @@ function consoleDeckPlan(panel) {
   }
   deck.furniture.forEach(item => rect(item, '#2b424d'));
   deck.walls.forEach(wall => rect(wall, '#63808a'));
-  doors.forEach(door => rect(door, door.open ? '#355d55' : '#719691'));
+  for (const door of doors) {
+    rect(door,'#355d55');
+    door.panels.forEach(panel=>rect(panel,'#719691'));
+  }
   ctx.font = '12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#d1e2e4';
@@ -1806,17 +1835,19 @@ function planEnemy(game, time) {
   game.nextShot = time + clamp(timeLeft / (team.ammo + 1) * .79, .37, 4);
 }
 
-function animateDuelLetter(letter,entryDelay) {
+function animateDuelLetter(letter,entryDelay,won) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   if (!letter.animate || reducedMotion.matches) return;
   const neutral = {translate:'0 0',scale:'1',rotate:'0deg',easing:'ease-in-out'};
 
   function pulseLetter(delay) {
     if (!letter.isConnected || reducedMotion.matches) return;
-    const turn = Math.random()<.5 ? '-10deg' : '10deg';
+    const peak = won
+      ? {translate:'0 -.06em',scale:'1.1',rotate:Math.random()<.5 ? '-10deg' : '10deg'}
+      : {translate:'0 -.045em',scale:'1',rotate:'0deg'};
     const animation = letter.animate([
       neutral,
-      {translate:'0 -.06em',scale:'1.1',rotate:turn,offset:.44+Math.random()*.12,easing:'ease-in-out'},
+      {...peak,offset:.44+Math.random()*.12,easing:'ease-in-out'},
       neutral
     ],{
       duration:1850+Math.random()*850,
@@ -1848,18 +1879,15 @@ function showDuelResult(game, fields) {
   const summary = mine + ' : ' + theirs;
   state = 'duel-result';
   keys.clear();
-  game.phase.textContent = won ? t('Übernommen') : t('Abgewehrt');
-  game.phase.classList.add(won ? 'player-side' : 'enemy-side');
+  const result = won ? t('Übernommen') : t('Abgewehrt');
   const overlay = document.createElement('div');
   overlay.className = 'duel-result-overlay';
   overlay.setAttribute('aria-hidden','true');
-  const lettering = duelResultLettering(game.phase.textContent,won);
+  const lettering = duelResultLettering(result,won);
   overlay.append(lettering);
   game.canvas.parentElement.append(overlay);
-  if (won) {
-    Array.from(lettering.children).forEach((letter,index)=>animateDuelLetter(letter,780+index*52));
-  }
-  game.status.textContent = t('{result} · {score} (Du : KI). Drücke eine Taste, um fortzufahren.',{result:game.phase.textContent,score:summary});
+  Array.from(lettering.children).forEach((letter,index)=>animateDuelLetter(letter,780+index*52,won));
+  game.status.textContent = t('{result} · {score} (Du : KI). Drücke eine Taste, um fortzufahren.',{result,score:summary});
   game.result = {won,summary,fields:[...fields]};
   game.actionButton.textContent = t('Weiter');
   game.actionButton.focus({preventScroll:true});
@@ -2307,8 +2335,20 @@ function duelAction(game) {
   }
 }
 
+function updateDuelSideChoice(game) {
+  game.head.classList.toggle('awaiting-side-choice',!game.sideConfirmed);
+  for (const side of sides) {
+    game[side].choice.setAttribute('aria-pressed',String(game.sideConfirmed && side===game.playerSide));
+  }
+}
+
 function chooseSide(game, playerSide, now = performance.now()) {
-  if (duel !== game || duelTime(game, now) >= 0) return;
+  if (duel !== game || duelTime(game,now)>=0) return;
+  game.sideConfirmed = true;
+  assignDuelSide(game,playerSide);
+}
+
+function assignDuelSide(game,playerSide) {
   game.playerSide = playerSide;
   modal.style.setProperty('--duel-player',game.sideColors[playerSide]);
   modal.style.setProperty('--duel-enemy',game.sideColors[opposite(playerSide)]);
@@ -2322,13 +2362,13 @@ function chooseSide(game, playerSide, now = performance.now()) {
     team.title.textContent = t(type.name) + ' · Level ' + type.level;
     team.role.textContent = own ? t('Du') : t('KI');
     drawDroidBadge(team.portrait, type, side === 'left' ? 1 : -1);
-    team.choice.setAttribute('aria-pressed', String(own));
     team.meter.classList.toggle('enemy-meter', !own);
     team.buttons.forEach((button, row) => {
       button.className = 'port ' + sideClass(game, side);
       button.classList.toggle('disconnected', !team.ports[row].fields.length);
     });
   }
+  updateDuelSideChoice(game);
 }
 
 function duelPlayerColor(enemyColor) {
@@ -2349,12 +2389,13 @@ function openDuel() {
   const playerColor = duelPlayerColor(enemyColor);
   const game = {
     ...makeBoard(),target,sideColors:{left:playerColor,right:enemyColor},started,firingAt:started+ORIENTATION*1000,
-    nextShot:1.2,playerSide:'left',renderedPhase:null
+    nextShot:1.2,playerSide:'left',sideConfirmed:false,renderedPhase:null
   };
   modal.style.setProperty('--duel-board-accent',enemyColor);
   duel = game;
   const head = document.createElement('div');
-  head.className = 'duel-head';
+  head.className = 'duel-head awaiting-side-choice';
+  game.head = head;
   const choices = document.createElement('div');
   choices.className = 'side-choices';
   choices.setAttribute('role', 'group');
@@ -2370,9 +2411,12 @@ function openDuel() {
     const team = game[side];
     const isLeft = side === 'left';
     if (!isLeft) {
-      game.phase = document.createElement('span');
-      game.phase.className = 'duel-phase';
-      head.append(game.phase);
+      game.tesla = document.createElement('canvas');
+      game.tesla.className = 'duel-tesla';
+      game.tesla.width = 300;
+      game.tesla.height = 88;
+      game.tesla.setAttribute('role','img');
+      head.append(game.tesla);
       board.append(document.createElement('div'));
     }
     team.header = document.createElement('div');
@@ -2386,6 +2430,7 @@ function openDuel() {
     team.role.className = 'duel-role';
     team.ammoElement = document.createElement('span');
     team.ammoElement.className = 'ammo';
+    team.ammoElement.setAttribute('role','img');
     team.header.append(team.portrait, team.title, team.role, team.ammoElement);
     head.append(team.header);
     const label = isLeft ? t('Links') : t('Rechts');
@@ -2431,7 +2476,7 @@ function openDuel() {
     });
     board.append(ports);
   }
-  chooseSide(game, 'left', game.started);
+  assignDuelSide(game,'left');
   const legend = document.createElement('div');
   legend.className = 'legend';
   Object.values(components).forEach(({symbol,name}) => {
@@ -2540,6 +2585,103 @@ function drawConverter(ctx, x, y, direction, input, output) {
   ctx.fillRect(x - 1, y - 5, 2, 10);
 }
 
+function teslaStrength(fields) {
+  const left = fields.filter(field=>field==='left').length;
+  const right = fields.filter(field=>field==='right').length;
+  const difference = left-right;
+  return {left,right,meeting:150+96*difference/(Math.abs(difference)+3.5)};
+}
+
+function drawDuelTesla(game,fields,time,motion) {
+  const {left,right,meeting} = teslaStrength(fields);
+  const mark = left+':'+right;
+  if (game.tesla.dataset.score!==mark) {
+    game.tesla.dataset.score = mark;
+    game.tesla.setAttribute('aria-label',t('Kontrollfelder · Links {left}, rechts {right}',{left,right}));
+  }
+  const beat = motion ? Math.floor(time*15) : 0;
+  if (game.teslaBeat===beat && game.teslaScore===mark) return;
+  game.teslaBeat = beat;
+  game.teslaScore = mark;
+  const ctx = game.tesla.getContext('2d');
+  ctx.clearRect(0,0,300,88);
+  const crest = 24;
+  const meetingY = crest+Math.sin(beat*.92)*5;
+  for (const [side,x,strength] of [['left',29,left],['right',271,right]]) {
+    const color = game.sideColors[side];
+    ctx.fillStyle = '#283b4b';
+    ctx.fillRect(x-7,crest,14,41);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    for (let ring=0;ring<5;ring++) {
+      ctx.beginPath();
+      ctx.ellipse(x,35+ring*6,10,2.4,0,0,Math.PI*2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#688297';
+    ctx.fillRect(x-17,64,34,6);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x,crest,15,7,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#ecfaff';
+    ctx.fillRect(x-7,crest-3,14,1.5);
+
+    const direction = side==='left' ? 1 : -1;
+    const source = x+direction*14;
+    ctx.save();
+    const power = strength/12;
+    ctx.globalAlpha = .26+.70*power;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 3+power*7;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(source,crest);
+    for (let segment=1;segment<10;segment++) {
+      const along = segment/10;
+      const wobble = Math.sin(beat*2.7+segment*15.3+direction*6)*Math.sin(Math.PI*along)*(4+power*8);
+      ctx.lineTo(source+(meeting-source)*along,crest+(meetingY-crest)*along+wobble);
+    }
+    ctx.lineTo(meeting,meetingY);
+    ctx.lineWidth = .8+power*3.1;
+    ctx.stroke();
+    ctx.shadowBlur = 1;
+    ctx.strokeStyle = '#ffffffce';
+    ctx.lineWidth = .33+power*.8;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.fillText(String(strength),x,85);
+  }
+  ctx.save();
+  ctx.lineWidth = 1.25;
+  ctx.lineCap = 'round';
+  for (let spark=0;spark<9;spark++) {
+    const angle = spark*2.399963+beat*.24;
+    const length = 6+Math.abs(Math.sin(spark*11.7+beat*.81))*12;
+    const radius = 3+spark%3;
+    ctx.strokeStyle = spark%3===0 ? '#f6ffff' : spark%2===0 ? game.sideColors.left : game.sideColors.right;
+    ctx.globalAlpha = .38+length/30;
+    ctx.beginPath();
+    ctx.moveTo(meeting+Math.cos(angle)*radius,meetingY+Math.sin(angle)*radius);
+    ctx.lineTo(meeting+Math.cos(angle)*length,meetingY+Math.sin(angle)*length);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#f6ffff';
+  ctx.beginPath();
+  ctx.moveTo(meeting-4,meetingY);
+  ctx.lineTo(meeting,meetingY-5);
+  ctx.lineTo(meeting+4,meetingY);
+  ctx.lineTo(meeting,meetingY+5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawCircuit(game, fields, time) {
   const canvas = game.canvas;
   const ctx = canvas.getContext('2d');
@@ -2558,6 +2700,7 @@ function drawCircuit(game, fields, time) {
   const canvasLeft = canvas.getBoundingClientRect().left;
   const palette = game.sideColors;
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  drawDuelTesla(game,fields,time,motion);
   for (const side of sides) {
     const team = game[side];
     const sign = side === 'left' ? -1 : 1;
@@ -2657,22 +2800,39 @@ function drawCircuit(game, fields, time) {
   });
 }
 
+function renderDuelAmmo(team) {
+  if (team.shownAmmo===team.ammo) return;
+  team.shownAmmo = team.ammo;
+  team.ammoElement.setAttribute('aria-label',
+    t(team.ammo===1 ? '{count} Schuss' : '{count} Schüsse',{count:team.ammo}));
+  team.ammoElement.replaceChildren(...Array.from({length:team.ammo},()=>{
+    const cartridge = document.createElement('span');
+    cartridge.className = 'ammo-cartridge';
+    cartridge.setAttribute('aria-hidden','true');
+    return cartridge;
+  }));
+}
+
 function tickDuel(now) {
   const game = duel;
   if (!game) return;
   const time = duelTime(game, now);
   const preparing = time < 0;
   const firing = !preparing && time < FIRING_TIME;
+  if (!preparing && !game.sideConfirmed) {
+    game.sideConfirmed = true;
+    updateDuelSideChoice(game);
+  }
   rememberFields(game, time);
   if (firing) planEnemy(game, time);
 
   const phase = preparing ? t('Orientierung') : firing ? t('Duell') : t('Entladen');
   if (game.renderedPhase !== phase) {
     game.renderedPhase = phase;
-    game.phase.textContent = phase;
-    game.status.textContent = preparing ? t('A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.') : firing ?
+    const instruction = preparing ? t('A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.') : firing ?
       t('W / S oder ↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.') :
       t('Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.');
+    game.status.textContent = phase + ' · ' + instruction;
     sides.forEach(side => game[side].choice.disabled = !preparing);
     game.actionButton.textContent = preparing ? t('Beginnen') : t('Flucht');
   }
@@ -2684,7 +2844,7 @@ function tickDuel(now) {
   for (const side of sides) {
     const team = game[side];
     team.lights.forEach((light, index) => light.classList.toggle('lit', index < lit));
-    team.ammoElement.textContent = t(team.ammo===1 ? '{count} Schuss' : '{count} Schüsse',{count:team.ammo});
+    renderDuelAmmo(team);
     team.buttons.forEach((button, row) => {
       const port = team.ports[row];
       const remaining = portRemainingCharge(port,time);
@@ -2852,9 +3012,10 @@ function makeRenderer() {
     deck.doorways.forEach(({x,z,w,d}) => {
       box(mesh,x,.01,z,w+.20,.025,d+.20,'#598677');
       const vertical = w < d;
+      const frameOffset = Math.max(w,d)/2+.04;
       for (const offset of [-1,1]) {
-        const px = x + (vertical ? 0 : offset * 1.44);
-        const pz = z + (vertical ? offset * 1.44 : 0);
+        const px = x+(vertical ? 0 : offset*frameOffset);
+        const pz = z+(vertical ? offset*frameOffset : 0);
         box(mesh,px,0,pz,.45,1.42,.45,'#70888d');
         box(mesh,px,1.42,pz,.27,.12,.27,'#86ddbb');
       }
@@ -3085,7 +3246,12 @@ function makeRenderer() {
       box(mesh,x,.206,z,.75,.026,.13,color);
       box(mesh,x,.206,z,.13,.026,.75,color);
     }
-    doors.filter(door => !door.open).forEach(({x,z,w,d}) => box(mesh,x,.05,z,w,1.12,d,'#647c88'));
+    for (const door of doors) {
+      for (const {x,z,w,d} of door.panels) {
+        box(mesh,x,.05,z,w,1.12,d,'#647c88');
+        box(mesh,x,.85,z,w*.98,.045,d*.98,'#a8c9cd');
+      }
+    }
     for (const wreck of deck.wrecks) {
       prism(mesh,wreck.x,.055,wreck.z,.44,.21,'#58616c',6,0,.32);
       box(mesh,wreck.x,.275,wreck.z,.52,.06,.10,'#91566a',.6);
