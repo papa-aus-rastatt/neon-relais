@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.61.3 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.3&lang=de) · [Play Neon-Rebels v0.61.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.3&lang=en)**
+**[Neon-Rebels Vers. 0.61.8 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.8&lang=de) · [Play Neon-Rebels v0.61.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.8&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -56,8 +56,8 @@ Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der S
 ## Platinenkampf
 
 1. **Orientierung, bis zu 15 Sekunden.** Die zwölf Kontrollfelder tragen abwechselnd die beiden Seitenfarben, sechs Felder je Seite. Wähle mit **A / D**, **← / →** oder den Schaltflächen eine Seite. Ein Rahmen markiert die gewählte Schaltfläche. Die Farben von linker und rechter Seite bleiben fest. **Beginnen** oder die **Leertaste** überspringt den Starttimer.
-2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Bei beiden Seiten zeigt die Farbfüllung die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Aktivierte Spulen bleiben bis zur Wertung voll. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
-3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Bestätige den animierten Schriftzug „Übernommen“ oder „Abgewehrt“ per Taste oder über **Weiter**.
+2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Bei beiden Seiten zeigt die Farbfüllung die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
+3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Die Platine bleibt unter „Übernommen“ oder „Abgewehrt“ sichtbar. Spulenausgänge bleiben bis zur Bestätigung per Taste oder über **Weiter** animiert. Bei „Abgewehrt“ explodiert dein gesteuerter Droide kurz. War es 001, erscheint „Spielende“ direkt im Spielfeld.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 

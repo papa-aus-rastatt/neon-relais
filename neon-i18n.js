@@ -1,6 +1,7 @@
 'use strict';
 
 const english = {
+  "Spielende": "Game over",
   "Flucht": "Escape",
   "Flucht gelungen. Du hast eine Sekunde Vorsprung.": "You escaped. You have a one-second head start.",
   "A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.": "Select a side with A / D or ← / →. Fire skips the countdown.",

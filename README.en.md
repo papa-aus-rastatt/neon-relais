@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.61.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.3&lang=en)**
+**[Play Neon-Rebels v0.61.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.8&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -32,7 +32,7 @@ Captured hosts burn out faster at higher levels. Level 500 lasts 80 seconds and 
 ## Circuit duels
 
 1. **Orient for up to 15 seconds.** The twelve nodes alternate between the two side colors, six each. Choose a side with **A / D**, **← / →**, or the side buttons. An outline marks your choice. The left and right colors stay fixed. Select **Begin** or press **Space** to skip the countdown.
-2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The colored fill on both sides shows the remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Coils stay powered through scoring. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
-3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. Press a key or select **Continue** to dismiss the animated result.
+2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The colored fill on both sides shows the remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Light pulses show the direction of energy flow. A coil input discharges normally while its output stays powered. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
+3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. The board remains visible and latched coils keep animating until you press a key or select **Continue**. After a failed takeover, the droid you were controlling briefly explodes. If it was 001, the animated **Game over** appears directly in the playfield.
 
 The German [design specification](PROMPT.md) lists the detailed rules. [FreedroidClassic](https://github.com/ReinhardPrix/FreedroidClassic) is a reference for circuit duels.

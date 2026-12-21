@@ -103,7 +103,6 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
   place-items: center;
   overflow: hidden;
   border-radius: inherit;
-  background: #070f1ce5;
   pointer-events: none;
   container-type: inline-size;
 }
@@ -177,6 +176,14 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
 @media (prefers-reduced-motion: reduce) {
   .duel-result-lettering span { animation: none; translate: none !important; rotate: none !important; scale: none !important; }
 }
+.field-game-over {
+  z-index: 4;
+  pointer-events: auto;
+  background: #070f1cc7;
+  text-align: center;
+}
+.field-game-over p { color: #e4edf1; margin: 0 0 18px; }
+.field-game-over-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .duel-action { min-width: 100px; }
 .duel-status { min-height: 4.35em; margin: 7px 0 0; font-size: 13px; }
 

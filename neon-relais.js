@@ -154,6 +154,7 @@ function distributeDroids(deck,entry) {
 }
 
 function resetRun() {
+  $('#field-game-over')?.remove();
   deckIndex = ship.start;
   disabledStops.clear();
   missionTime = 0;
@@ -477,11 +478,18 @@ function returnToFunke() {
   resetDroidBehavior(player);
 }
 
+function playerBlast() {
+  const duration = .62;
+  const until = missionTime+duration;
+  activeDeck().blasts.push({x:player.x,z:player.z,until,duration});
+  return until;
+}
+
 function tickHostWear() {
   if (player.hostExpiresAt === null || missionTime < player.hostExpiresAt) return;
   const name = levelOf(player).name;
   // Burnout adds a visual effect only. The discarded host never damages Funke.
-  activeDeck().blasts.push({x:player.x,z:player.z,until:missionTime+.32});
+  playerBlast();
   returnToFunke();
   notice(t('{droid} ausgebrannt. Du steuerst wieder {core} (001).',{droid:t(name),core:t(levels[0].name)}));
 }
@@ -545,6 +553,7 @@ function tickShip(dt) {
 }
 
 function show(next, title) {
+  $('#field-game-over')?.remove();
   state = next;
   keys.clear();
   modal.className = next === 'duel' ? 'duel' :
@@ -1669,7 +1678,6 @@ function makeBoard() {
 
 function expiresAt(port) {
   if (port.fired === UNFIRED) return UNFIRED;
-  if (port.component === 'coil') return Infinity;
   return port.fired + (port.component === 'damp' ? CHARGE_LIFE / 2 : CHARGE_LIFE);
 }
 
@@ -1680,11 +1688,20 @@ function portPowered(port, time) {
 function portRemainingCharge(port,time) {
   if (!portPowered(port,time)) return 0;
   const expiration = expiresAt(port);
-  return expiration === Infinity ? 1 : (expiration-time)/(expiration-port.fired);
+  return (expiration-time)/(expiration-port.fired);
+}
+
+function coilLatched(port,time) {
+  return port.component==='coil' && port.fired!==UNFIRED && port.fired<=time;
+}
+
+function portAcceptsPulse(port,time) {
+  return Boolean(port?.fields.length) && !portPowered(port,time) && !coilLatched(port,time);
 }
 
 function portOutput(side, row, time) {
   const port = side.ports[row];
+  if (coilLatched(port,time)) return true;
   return portPowered(port, time) && (port.mate === null || portPowered(side.ports[port.mate], time));
 }
 
@@ -1726,7 +1743,7 @@ function rememberFields(game, time) {
 
 function pulse(side, row, time) {
   const port = side.ports[row];
-  if (!port?.fields.length || !side.ammo || time < 0 || time >= FIRING_TIME || portPowered(port, time)) return false;
+  if (!side.ammo || time < 0 || time >= FIRING_TIME || !portAcceptsPulse(port,time)) return false;
   port.fired = time;
   side.ammo--;
   return true;
@@ -1764,7 +1781,7 @@ function planEnemy(game, time) {
   let bestRow = -1;
   let bestScore = 0;
   team.ports.forEach((port, row) => {
-    if (!port.fields.length || portPowered(port, time)) return;
+    if (!portAcceptsPulse(port,time)) return;
     const mate = team.ports[port.mate];
     const needsMate = mate && !portPowered(mate, time);
     if (needsMate && (team.ammo < 2 || time > FIRING_TIME - 1)) return;
@@ -1811,6 +1828,19 @@ function animateDuelLetter(letter,entryDelay) {
   pulseLetter(entryDelay+Math.random()*250);
 }
 
+function duelResultLettering(text,won) {
+  const lettering = document.createElement('div');
+  lettering.setAttribute('aria-hidden','true');
+  lettering.className = 'duel-result-lettering ' + (won ? 'duel-result-win player-side' : 'duel-result-loss enemy-side');
+  Array.from(text).forEach((character,index)=>{
+    const letter = document.createElement('span');
+    letter.textContent = character;
+    letter.style.setProperty('--letter-delay',index*52+'ms');
+    lettering.append(letter);
+  });
+  return lettering;
+}
+
 function showDuelResult(game, fields) {
   const mine = fields.filter(field => field === game.playerSide).length;
   const theirs = fields.filter(field => field === opposite(game.playerSide)).length;
@@ -1823,23 +1853,48 @@ function showDuelResult(game, fields) {
   const overlay = document.createElement('div');
   overlay.className = 'duel-result-overlay';
   overlay.setAttribute('aria-hidden','true');
-  const lettering = document.createElement('div');
-  lettering.className = 'duel-result-lettering ' + (won ? 'duel-result-win player-side' : 'duel-result-loss enemy-side');
-  Array.from(game.phase.textContent).forEach((character,index)=>{
-    const letter = document.createElement('span');
-    letter.textContent = character;
-    letter.style.setProperty('--letter-delay',index*52+'ms');
-    lettering.append(letter);
-  });
+  const lettering = duelResultLettering(game.phase.textContent,won);
   overlay.append(lettering);
   game.canvas.parentElement.append(overlay);
   if (won) {
     Array.from(lettering.children).forEach((letter,index)=>animateDuelLetter(letter,780+index*52));
   }
   game.status.textContent = t('{result} · {score} (Du : KI). Drücke eine Taste, um fortzufahren.',{result:game.phase.textContent,score:summary});
-  game.result = {won,summary};
+  game.result = {won,summary,fields:[...fields]};
   game.actionButton.textContent = t('Weiter');
   game.actionButton.focus({preventScroll:true});
+}
+
+let duelLoss = null;
+
+function showFieldGameOver(summary) {
+  state = 'end';
+  const display = document.createElement('section');
+  display.id = 'field-game-over';
+  display.className = 'duel-result-overlay field-game-over';
+  display.setAttribute('aria-label',t('Spielende'));
+  const content = document.createElement('div');
+  content.append(duelResultLettering(t('Spielende'),false));
+  const score = document.createElement('p');
+  score.textContent = t('{score} · Platinenkampf verloren.',{score:summary});
+  content.append(score);
+  const actions = document.createElement('div');
+  actions.className = 'field-game-over-actions';
+  const restart = dialogButton(t('Neuer Einsatz'),start,actions);
+  restart.className = 'primary';
+  dialogButton(t('Schiff wechseln'),selectShip,actions);
+  content.append(actions);
+  display.append(content);
+  $('.viewport').append(display);
+  restart.focus({preventScroll:true});
+}
+
+function tickDuelLoss(dt) {
+  missionTime += dt;
+  if (missionTime < duelLoss.until) return;
+  const {summary} = duelLoss;
+  duelLoss = null;
+  showFieldGameOver(summary);
 }
 
 function applyDuelResult(game, won, summary) {
@@ -1863,13 +1918,17 @@ function applyDuelResult(game, won, summary) {
     removeFoe(game.target, true);
     if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}));
   } else if (player.type !== 0) {
+    playerBlast();
     returnToFunke();
     resume();
     hud();
     notice(t('{score} · Übernahme verloren. Du steuerst wieder {core}.',{score:summary,core:t(levels[0].name)}));
   } else {
-    finish(false);
-    paragraph(t('{score} · Platinenkampf verloren.',{score:summary}));
+    duelLoss = {until:playerBlast(),summary};
+    player.hp = 0;
+    state = 'duel-loss-blast';
+    modal.close();
+    hud();
   }
 }
 
@@ -2426,12 +2485,24 @@ function drawCoilMarker(ctx, x, y, direction, tint, active) {
   ctx.shadowBlur = 0;
 }
 
-function drawTrace(ctx, tint, powered, points) {
+function drawTrace(ctx,tint,powered,points,flowOffset = null) {
   ctx.strokeStyle = tint;
   ctx.lineWidth = powered ? 2 : 1;
   ctx.beginPath();
-  points.forEach(([x,y], index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
   ctx.stroke();
+  if (!powered || flowOffset === null) return;
+
+  ctx.save();
+  ctx.setLineDash([9,17]);
+  ctx.lineDashOffset = flowOffset;
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#eafff5c2';
+  ctx.shadowColor = tint;
+  ctx.shadowBlur = 5;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawJunction(ctx, x, y, direction, size, tint) {
@@ -2486,6 +2557,7 @@ function drawCircuit(game, fields, time) {
   const lamp = clamp(step * .68, 11, 22);
   const canvasLeft = canvas.getBoundingClientRect().left;
   const palette = game.sideColors;
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const side of sides) {
     const team = game[side];
     const sign = side === 'left' ? -1 : 1;
@@ -2494,6 +2566,10 @@ function drawCircuit(game, fields, time) {
     const startX = (side === 'left' ? contacts.right : contacts.left) - canvasLeft;
     const endX = middle + sign * lamp * .65;
     const componentX = startX + (endX - startX) * .4;
+    const trace = (tint,powered,points) => {
+      const flowOffset = motion ? Math.abs(points[0][0]-startX)-time*92 : null;
+      drawTrace(ctx,tint,powered,points,flowOffset);
+    };
     const rows = team.ports.map((port, row) => ({port, row, active:portOutput(team, row, time)}));
     rows.sort((a, b) => Number(a.active) - Number(b.active));
     rows.forEach(({port, row, active}) => {
@@ -2513,18 +2589,18 @@ function drawCircuit(game, fields, time) {
         const centerY = (y(row) + y(port.mate)) / 2;
         for (const input of [row, port.mate]) {
           const lit = portPowered(team.ports[input], time);
-          drawTrace(ctx, lit ? color : restColor, lit, [
+          trace(lit ? color : restColor, lit, [
             [startX, y(input)], [componentX + sign * 22, y(input)], [componentX, centerY]
           ]);
         }
-        drawTrace(ctx, active ? color : restColor, active, [
+        trace(active ? color : restColor, active, [
           [componentX, centerY], [endX + sign * 22, y(port.fields[0])], [endX, y(port.fields[0])]
         ]);
         drawJunction(ctx, componentX, centerY, sign, 2, active ? color : '#a9b5b5');
         return;
       }
 
-      drawTrace(ctx, incomingColor, powered, [[startX, y(row)], [componentX, y(row)]]);
+      trace(incomingColor, powered, [[startX, y(row)], [componentX, y(row)]]);
       const wireColor = active ? outputColor : restColor;
       const markerColor = active ? color : '#a9b5b5';
       const [first, second, third] = port.fields;
@@ -2532,12 +2608,12 @@ function drawCircuit(game, fields, time) {
         const secondNodeX = componentX + (endX - componentX) * .49;
         const secondNodeY = (y(second) + y(third)) / 2;
         const bend = Math.min(20, Math.abs(endX - secondNodeX) * .4);
-        drawTrace(ctx, wireColor, active, [[componentX, y(row)], [endX, y(first)]]);
-        drawTrace(ctx, wireColor, active, [
+        trace(wireColor, active, [[componentX, y(row)], [endX, y(first)]]);
+        trace(wireColor, active, [
           [componentX, y(row)], [secondNodeX + sign * bend, secondNodeY], [secondNodeX, secondNodeY]
         ]);
         for (const field of [second, third]) {
-          drawTrace(ctx, wireColor, active, [
+          trace(wireColor, active, [
             [secondNodeX, secondNodeY], [endX + sign * bend, y(field)], [endX, y(field)]
           ]);
         }
@@ -2545,7 +2621,7 @@ function drawCircuit(game, fields, time) {
       } else {
         for (const field of port.fields) {
           const bend = field === row ? 0 : 24;
-          drawTrace(ctx, wireColor, active, [
+          trace(wireColor, active, [
             [componentX, y(row)], [endX + sign * bend, y(field)], [endX, y(field)]
           ]);
         }
@@ -2614,12 +2690,12 @@ function tickDuel(now) {
       const remaining = portRemainingCharge(port,time);
       const active = remaining>0;
       const isPlayer = side===game.playerSide;
-      if (active && port.component !== 'coil') chargeRemaining = true;
+      if (active) chargeRemaining = true;
       button.style.setProperty('--charge',remaining);
       button.classList.toggle('live',active);
       button.classList.toggle('current-contact',firing &&
         (isPlayer ? row===game.selectedRow : active && row===team.lastShotRow));
-      button.disabled = !firing || !isPlayer || !port.fields.length || !team.ammo || active;
+      button.disabled = !firing || !isPlayer || !team.ammo || !portAcceptsPulse(port,time);
     });
   }
   const fields = rememberFields(game, time);
@@ -2952,6 +3028,35 @@ function makeRenderer() {
     }
   }
 
+  function renderDroidBlast(mesh,blast) {
+    const age = clamp(1-(blast.until-missionTime)/blast.duration,0,1);
+    const {x,z} = blast;
+    const ringRadius = .22+age*1.35;
+    const ringWidth = .12*(1-age)+.008;
+    const ringColor = age<.34 ? '#fff1aa' : age<.7 ? '#ff9c59' : '#9a523a';
+    for (let segment=0;segment<18;segment++) {
+      const start = segment*Math.PI/9;
+      const end = (segment+1)*Math.PI/9;
+      const at = (angle,radius)=>[x+Math.cos(angle)*radius,.075,z+Math.sin(angle)*radius];
+      quad(mesh,at(start,ringRadius),at(end,ringRadius),
+        at(end,ringRadius+ringWidth),at(start,ringRadius+ringWidth),ringColor,1);
+    }
+    if (age<.42) {
+      const flash = 1-age/.42;
+      prism(mesh,x,.18,z,.12+flash*.35,.72*flash+.07,'#ff9348',8,age*3,.22*flash);
+      prism(mesh,x,.35,z,.12+flash*.16,.54*flash+.02,'#fff2b0',6,age*5,.08*flash);
+    }
+    for (let spark=0;spark<16;spark++) {
+      const angle = spark*2.399963;
+      const radius = .14+age*(.65+(spark%5)*.24);
+      const lift = .10+Math.sin(age*Math.PI)*(.23+(spark%4)*.21);
+      const size = .075*(1-age)+.018;
+      const tint = age>.68 ? '#9c5944' : spark%3===0 ? '#fff5a9' : '#ffae61';
+      box(mesh,x+Math.sin(angle)*radius,lift,z+Math.cos(angle)*radius,
+        size,size,size*2.7,tint,angle);
+    }
+  }
+
   const scenery = new Map();
   return function render() {
     const scale = Math.min(devicePixelRatio || 1, 2);
@@ -2996,8 +3101,11 @@ function makeRenderer() {
       box(mesh,mine.x,.175,mine.z,.13,.045,.13,color);
     }
     for (const blast of deck.blasts) {
-      const progress = 1-(blast.until-missionTime)/.32;
-      prism(mesh,blast.x,.07,blast.z,.18+Math.max(0,progress)*1.6,.035,'#ffc177',10);
+      if (blast.duration) renderDroidBlast(mesh,blast);
+      else {
+        const progress = 1-(blast.until-missionTime)/.32;
+        prism(mesh,blast.x,.07,blast.z,.18+Math.max(0,progress)*1.6,.035,'#ffc177',10);
+      }
     }
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
     visibleFoes.forEach(foe => robot(mesh,foe,false));
@@ -3162,6 +3270,8 @@ function boot() {
     previous = now;
     if (state === 'play') tickShip(dt);
     if (state === 'duel') tickDuel(now);
+    if (state === 'duel-result') drawCircuit(duel,duel.result.fields,duelTime(duel,now));
+    if (state === 'duel-loss-blast') tickDuelLoss(dt);
     if (state==='title' || state.startsWith('title-')) renderTitleParade(now);
     else render();
     requestAnimationFrame(frame);
