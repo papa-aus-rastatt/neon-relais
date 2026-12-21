@@ -59,7 +59,7 @@ function hasAbility(body, ability) {
 function resetDroidBehavior(body) {
   Object.assign(body, {
     lastKnown:null, searchUntil:0, route:null, transit:null, stillTime:0, cloaked:false,
-    revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null
+    revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0
   });
   return body;
 }
@@ -301,6 +301,7 @@ function useDroidDevices(foe, dt) {
 
 function tickDroids(dt) {
   for (const foe of [...foes()]) {
+    if (missionTime<foe.retreatUntil) continue;
     const model = levelOf(foe);
     const before = {x:foe.x,z:foe.z};
     foe.cooldown -= dt;

@@ -1,6 +1,10 @@
 'use strict';
 
 const english = {
+  "Flucht": "Escape",
+  "Flucht gelungen. Du hast eine Sekunde Vorsprung.": "You escaped. You have a one-second head start.",
+  "A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.": "Select a side with A / D or ← / →. Fire skips the countdown.",
+  "Beginnen": "Begin",
   "Ionenantrieb": "Ion drive",
   "Langstreckenantrieb": "Long-range drive",
   "Doppeltriebwerk": "Twin drive",
@@ -141,7 +145,7 @@ const english = {
   "Duell": "Duel",
   "Entladen": "Discharging",
   "Wähle deine Seite mit ← oder → oder über die Schaltflächen.": "Choose a side with ← or →, or use the buttons.",
-  "↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.": "↑ / ↓ select a contact · Space to fire. Two-color nodes are contested.",
+  "W / S oder ↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.": "W / S or ↑ / ↓ select a contact · Space to fire. Two-color nodes are contested.",
   "Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.": "Scoring begins when all temporary charges expire. Coils stay powered.",
   "Leitung": "Wire",
   "Drossel": "Attenuator",

@@ -1,14 +1,14 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.45 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.45&lang=en)**
+**[Play Neon-Rebels v0.61.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.61.3&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
-Explore 19 low-poly ships, each with 16 deck areas across 8 to 12 floors. The Vigilant has ten floors. Every mission starts in a hangar airlock with two weak model 123 droids. Secure every section by destroying hostile droids or capturing them in circuit duels.
+Explore 19 low-poly ships, each with 16 deck areas across 8 to 12 floors. The Vigilant has ten floors. Every mission starts in an empty hangar airlock. Droids are redistributed on every run, with two weak model 123 droids in nearby rooms. Secure every section by destroying hostile droids or capturing them in circuit duels.
 
 ## Controls
 
-The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship, **Options** to change the language, **Help** to review the controls, or **Quit** to end the session. The **Multiplayer** menu entry is reserved for a future release.
+The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship, **Options** to change the language, **Help** to review the controls, or the **X** in the top-right corner to open the quit screen. The **Multiplayer** menu entry is reserved for a future release.
 
 Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice.
 
@@ -31,8 +31,8 @@ Captured hosts burn out faster at higher levels. Level 500 lasts 80 seconds and 
 
 ## Circuit duels
 
-1. **Orient for 15 seconds.** All twelve nodes start with a side color, six for each side. Choose a side with **← / →** or the side buttons.
-2. **Fire for 20 seconds.** Choose a connected contact with **↑ / ↓** and fire with **Space**, or click or tap a contact. Standard charges last 15 seconds and attenuated ones last 7.5. Coils stay powered through scoring. Converters power the opposing side.
-3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. Press a key or select **Continue** to return to the deck.
+1. **Orient for up to 15 seconds.** The twelve nodes alternate between the two side colors, six each. Choose a side with **A / D**, **← / →**, or the side buttons. An outline marks your choice. The left and right colors stay fixed. Select **Begin** or press **Space** to skip the countdown.
+2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The colored fill on both sides shows the remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Coils stay powered through scoring. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
+3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. Press a key or select **Continue** to dismiss the animated result.
 
 The German [design specification](PROMPT.md) lists the detailed rules. [FreedroidClassic](https://github.com/ReinhardPrix/FreedroidClassic) is a reference for circuit duels.
