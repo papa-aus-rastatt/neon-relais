@@ -14,7 +14,7 @@ h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; lett
 .hud .host-critical { color: #ff9a79; }
 #charging-status { color: #b4e68b; }
 .viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; }
-#world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: grab; }
+#world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: crosshair; }
 #world:active { cursor: grabbing; }
 .room,.context,.droid-tooltip { position: absolute; }
 .droid-tooltip { top: 0; left: 0; z-index: 2; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: #0b141bf2; color: var(--text); white-space: nowrap; font-size: 13px; pointer-events: none; }

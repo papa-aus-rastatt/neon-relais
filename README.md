@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.64.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.0&lang=de) · [Play Neon-Rebels v0.64.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.0&lang=en)**
+**[Neon-Rebels Vers. 0.64.1 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.1&lang=de) · [Play Neon-Rebels v0.64.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.1&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -16,8 +16,10 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 
 | Eingabe | Aktion |
 | --- | --- |
-| WASD | Relativ zur Kamera fahren |
-| Leertaste | In Blickrichtung feuern |
+| W / S | Vorwärts oder rückwärts fahren |
+| A / D | Seitwärts fahren |
+| Mauszeiger | Zielen |
+| Leertaste | In Zielrichtung feuern |
 | E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen) |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |

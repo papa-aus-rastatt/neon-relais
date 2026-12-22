@@ -531,19 +531,25 @@ function tickShip(dt) {
   tickHostWear();
   tickDoors(dt);
   const before = {x:player.x,z:player.z};
-  let x = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
-  let z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'));
-  const length = Math.hypot(x, z);
+  updatePlayerAim();
+  const side = Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
+  const forward = Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
+  const length = Math.hypot(side,forward);
   if (length) {
-    const side = x / length, forward = z / length;
-    x = Math.cos(camera.yaw) * side + Math.sin(camera.yaw) * forward;
-    z = -Math.sin(camera.yaw) * side + Math.cos(camera.yaw) * forward;
-    player.heading = Math.atan2(x, z);
-    move(player, x * levelOf(player).speed * dt, z * levelOf(player).speed * dt);
+    const heading = aimWithPointer ? player.heading : camera.yaw;
+    const stride = levelOf(player).speed*dt/length;
+    const depth = aimWithPointer ? forward : -forward;
+    const x = Math.cos(heading)*side + Math.sin(heading)*depth;
+    const z = -Math.sin(heading)*side + Math.cos(heading)*depth;
+    if (!aimWithPointer) player.heading = Math.atan2(x,z);
+    move(player,x*stride,z*stride);
   }
   tickPlayerCharge(dt);
   player.cooldown -= dt;
-  if (keys.has('Space')) fire(player,true);
+  if (keys.has('Space')) {
+    if (length) updatePlayerAim();
+    fire(player,true);
+  }
   tickRepair(player,false);
   updateCloak(player,distance(before,player) > .001,dt);
   tickDroids(dt);
@@ -1216,8 +1222,10 @@ function renderGameHelp(content) {
 
   const controls = section('Steuerung und Kamera');
   consoleRows(controls,[
-    ['WASD',t('Fahren')],
-    [t('Leertaste'),t('Schießen')],
+    ['W / S',t('Vorwärts und rückwärts fahren')],
+    ['A / D',t('Seitwärts fahren')],
+    [t('Maus'),t('Zielen')],
+    [t('Leertaste'),t('In Zielrichtung schießen')],
     ['E',t('Interagieren oder Übernahme starten')],
     [t('Maus ziehen und scrollen'),t('Kamera steuern')],
     ['Esc',t('Pause')]
@@ -3237,6 +3245,41 @@ function droidUnderPointer(origin, direction, robots, obstacles) {
   return picked;
 }
 
+function vectorCross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
+function dot(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+function normalize(vector) {
+  const length = Math.hypot(...vector);
+  return vector.map(value => value / length);
+}
+
+function cameraBasis() {
+  const target = [player.x,.32,player.z];
+  const horizontal = Math.cos(camera.pitch) * camera.zoom;
+  const eye = [target[0]+Math.sin(camera.yaw)*horizontal,
+    target[1]+Math.sin(camera.pitch)*camera.zoom,target[2]+Math.cos(camera.yaw)*horizontal];
+  const back = normalize(eye.map((value, index) => value - target[index]));
+  const right = normalize(vectorCross([0,1,0],back));
+  const up = vectorCross(back,right);
+  return {eye,right,up,back,focal:1/Math.tan(Math.PI/7)};
+}
+
+function pointerRay(view,point,width,height) {
+  const horizontal = (2*point.x/width-1)*width/height/view.focal;
+  const vertical = (1-2*point.y/height)/view.focal;
+  return normalize(view.back.map((value,axis)=>-value+view.right[axis]*horizontal+view.up[axis]*vertical));
+}
+
+function updatePlayerAim() {
+  if (!aimWithPointer || !hoverPoint || !world.clientWidth || !world.clientHeight) return;
+  const view = cameraBasis();
+  const ray = pointerRay(view,hoverPoint,world.clientWidth,world.clientHeight);
+  const target = droidUnderPointer(view.eye,ray,foes().filter(foe=>canSeeDroid(player,foe)),sightObstacles());
+  if (ray[1]>=0 && !target) return;
+  const depth = ray[1]<0 ? (.42-view.eye[1])/ray[1] : 0;
+  const point = target ?? {x:view.eye[0]+ray[0]*depth,z:view.eye[2]+ray[2]*depth};
+  if (distance(player,point)>.10) player.heading = aimAt(player,point);
+}
+
 function makeRenderer() {
   const gl = world.getContext('webgl', {alpha:false, antialias:true});
   if (!gl) throw new Error(t('WebGL ist in diesem Browser nicht verfügbar.'));
@@ -3416,22 +3459,9 @@ function makeRenderer() {
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
 
-  function vectorCross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
-  function dot(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-  function normalize(vector) {
-    const length = Math.hypot(...vector);
-    return vector.map(value => value / length);
-  }
-
   function cameraView(aspect) {
-    const target = [player.x,.32,player.z];
-    const horizontal = Math.cos(camera.pitch) * camera.zoom;
-    const eye = [target[0]+Math.sin(camera.yaw)*horizontal,
-      target[1]+Math.sin(camera.pitch)*camera.zoom,target[2]+Math.cos(camera.yaw)*horizontal];
-    const back = normalize(eye.map((value, index) => value - target[index]));
-    const right = normalize(vectorCross([0,1,0],back));
-    const up = vectorCross(back,right);
-    const near = .15, far = 100, focal = 1 / Math.tan(Math.PI / 7);
+    const {eye,right,up,back,focal} = cameraBasis();
+    const near = .15, far = 100;
     const depth = (far + near) / (near - far);
     const matrix = new Float32Array([
       right[0]*focal/aspect,up[0]*focal,back[0]*depth,-back[0],
@@ -3450,10 +3480,7 @@ function makeRenderer() {
       return;
     }
     const {x,y} = hoverPoint;
-    const horizontal = (2 * x / width - 1) * width / height / view.focal;
-    const vertical = (1 - 2 * y / height) / view.focal;
-    const ray = normalize(view.back.map((value, axis) =>
-      -value + view.right[axis] * horizontal + view.up[axis] * vertical));
+    const ray = pointerRay(view,{x,y},width,height);
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
     const robots = player.hp > 0 ? [player, ...visibleFoes] : visibleFoes;
     const picked = droidUnderPointer(view.eye, ray, robots, obstacles);
@@ -3640,6 +3667,7 @@ function adjustCamera(yaw = 0, pitch = 0, zoom = 0) {
 
 let drag = null;
 let hoverPoint = null;
+let aimWithPointer = false;
 
 world.addEventListener('pointerdown', event => {
   if (state !== 'play' || event.button !== 0 || drag) return;
@@ -3649,7 +3677,10 @@ world.addEventListener('pointerdown', event => {
 });
 world.addEventListener('pointermove', event => {
   if (!drag) {
-    if (event.pointerType !== 'touch') hoverPoint = {x:event.offsetX, y:event.offsetY};
+    if (event.pointerType!=='touch' && state==='play') {
+      hoverPoint = {x:event.offsetX,y:event.offsetY};
+      aimWithPointer = true;
+    }
     return;
   }
   if (drag.id !== event.pointerId) return;
@@ -3741,6 +3772,7 @@ document.querySelectorAll('[data-key]').forEach(button => {
     if (state !== 'play') return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
+    if (event.pointerType==='touch') aimWithPointer = false;
     keys.add(button.dataset.key);
   });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {

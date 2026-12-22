@@ -1,6 +1,11 @@
 'use strict';
 
 const english = {
+  "Maus": "Mouse",
+  "Vorwärts und rückwärts fahren": "Move forward and backward",
+  "Seitwärts fahren": "Strafe left and right",
+  "Zielen": "Aim",
+  "In Zielrichtung schießen": "Fire in the aiming direction",
   "W / S oder ↑ / ↓ wählen · Enter fährt zum Ziel.": "Select with W / S or ↑ / ↓ · Press Enter to travel.",
   "{result} · {score}. Drücke eine Taste, um fortzufahren.": "{result} · {score}. Press any key to continue.",
   "Schiff": "Ship",
