@@ -80,14 +80,29 @@ function canSeeDroid(observer, body) {
   return !body.cloaked || distance(observer,body) < 1.65;
 }
 
-function damageDroid(body, amount) {
-  if (body.hp <= 0) return;
-  body.hp = Math.max(0,body.hp - amount * (1 - levelOf(body).shield));
-  revealDroid(body);
-  if (body.hp > 0) return;
-  cancelRepair(body);
-  if (body === player) finish(false);
-  else removeFoe(body);
+function damageDroid(body,amount) {
+  const pending = [[body,amount]];
+  let lastBlast = 0, destroyedFoe = false;
+  for (const [target,damage] of pending) {
+    if (target.hp<=0) continue;
+    target.hp = Math.max(0,target.hp-damage*(1-levelOf(target).shield));
+    revealDroid(target);
+    if (target.hp>0) continue;
+    cancelRepair(target);
+    lastBlast = droidBlast(target);
+    if (target!==player) {
+      removeFoe(target,false,false);
+      destroyedFoe = true;
+    }
+    for (const neighbor of [player,...foes()]) {
+      if (neighbor===target || neighbor.hp<=0) continue;
+      const gap = distance(neighbor,target);
+      if (gap<1.6 && visible(target,neighbor)) pending.push([neighbor,38*(1-gap/1.6)]);
+    }
+  }
+  if (player.hp<=0) finishAfterBlast(false,lastBlast);
+  else if (destroyedFoe && ship.decks.every(secured)) finishAfterBlast(true,lastBlast);
+  else if (destroyedFoe) reportDeckProgress();
 }
 
 function canLayMine(body) {
@@ -294,7 +309,7 @@ function useDroidDevices(foe, dt) {
   const offline = shaftsAt(deckIndex).find(shaft => !stopEnabled(shaft,deckIndex));
   if (!offline) return false;
   const {fixture,access} = localConsole(foe);
-  if (distance(foe,fixture) < 1.6) setCurrentStop(offline,true);
+  if (distance(foe,fixture) < 1.6) setShaftEnabled(offline,true);
   else steerTo(foe,access,dt,.52);
   return true;
 }

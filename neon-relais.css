@@ -2,8 +2,8 @@
 :root { color-scheme: dark; --bg: #0b1117; --panel: #121e27; --edge: #304550; --text: #e7f2ef; --muted: #9eafb4; --player: #71edca; --enemy: #ff9a79; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px system-ui, sans-serif; }
 main { max-width: 1260px; margin: auto; padding: 18px clamp(10px, 3vw, 36px); }
-header,.hud,.controls,.touch,.camera,.duel-head,.legend { display: flex; align-items: center; gap: 12px; }
-header,.hud,.touch,.duel-head { justify-content: space-between; }
+header,.hud,.touch { display: flex; align-items: center; gap: 12px; }
+header,.hud,.touch { justify-content: space-between; }
 h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; letter-spacing: -.075em; }
 .version { display: inline-block; margin-left: .35em; color: var(--muted); font: 650 clamp(11px, 1.7vw, 16px) ui-monospace, monospace; letter-spacing: 0; white-space: nowrap; }
 @media (max-width: 425px) { h1 { font-size: clamp(29px, 8.5vw, 36px); } }
@@ -16,13 +16,10 @@ h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; lett
 .viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; }
 #world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: grab; }
 #world:active { cursor: grabbing; }
-.room,.context,.camera,.droid-tooltip { position: absolute; }
+.room,.context,.droid-tooltip { position: absolute; }
 .droid-tooltip { top: 0; left: 0; z-index: 2; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: #0b141bf2; color: var(--text); white-space: nowrap; font-size: 13px; pointer-events: none; }
 .room { left: 12px; top: 12px; padding: 8px; background: #0b141be8; color: var(--player); border-radius: 6px; pointer-events: none; }
 .context { bottom: 56px; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 90%; padding: 7px 12px; background: #0b141bef; border: 1px solid var(--edge); border-radius: 7px; pointer-events: none; }
-.camera { right: 9px; bottom: 9px; gap: 4px; }
-.camera button { min-width: 32px; padding: 4px; }
-.controls { gap: 8px 14px; flex-wrap: wrap; color: var(--muted); padding-top: 11px; }
 kbd { padding: 3px 5px; background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; color: var(--text); }
 button { padding: 8px 12px; border: 1px solid #44616c; border-radius: 7px; background: #192b35; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
@@ -31,7 +28,7 @@ button:disabled { opacity: .48; cursor: default; }
 .primary { background: var(--player); border-color: var(--player); color: #0a2421; }
 #notice { color: var(--player); min-height: 1.5em; margin: 8px 0 0; }
 .touch { display: none; margin-top: 10px; }
-@media (pointer: coarse) { .touch { display: flex; } .controls { display: none; } }
+@media (pointer: coarse) { .touch { display: flex; } }
 .pad { display: grid; grid-template-columns: repeat(3, auto); gap: 3px; }
 .pad button { touch-action: none; }
 .up { grid-column: 2; } .left { grid-column: 1; }
@@ -49,8 +46,6 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
 .duel-head strong { display: block; }
 .player-side { color: var(--player); } .enemy-side { color: var(--duel-enemy,var(--enemy)); }
 .droid-badge { display: block; width: 61px; height: 31px; }
-.duelist:last-child .droid-badge { margin-left: auto; }
-.duel-role { display: block; font-size: 12px; color: var(--muted); }
 .duel-tesla {
   display: block;
   width: min(300px,38%);
@@ -65,7 +60,6 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
   outline: 2px solid var(--player);
   outline-offset: 2px;
 }
-.duel-head.awaiting-side-choice .duelist { visibility: hidden; }
 .ammo {
   display: flex;
   gap: 2px;
@@ -74,7 +68,6 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
   margin-top: 3px;
   align-items: flex-end;
 }
-.duelist:last-child .ammo { margin-left: auto; justify-content: flex-end; }
 .ammo-cartridge {
   display: block;
   flex: 0 1 7px;
@@ -115,7 +108,6 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
 .port.live { opacity: 1; border-color: currentColor; }
 .port.current-contact { outline: 2px solid currentColor; outline-offset: -2px; opacity: 1; }
 .port.disconnected { color: #78868c; border-color: #3c4b54; border-style: dashed; background: #111d23; }
-.legend { flex-wrap: wrap; color: var(--muted); font-size: 12px; gap: 3px 9px; margin-top: 8px; }
 .duel-result-overlay {
   position: absolute;
   inset: 0;
@@ -215,6 +207,7 @@ dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% 
 .console-data { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
 .console-data dt { color: var(--muted); }
 .console-data dd { margin: 0; text-align: right; }
+.deck-map { position: relative; }
 .deck-plan { display: block; width: 100%; height: auto; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 11px; color: var(--muted); }
 .map-legend li { display: flex; align-items: center; gap: 4px; }
@@ -240,9 +233,6 @@ dialog.ship-dialog { width: min(720px, calc(100% - 18px)); }
 .ship-picker h3 { margin: 0; }
 .ship-picker p { margin: 5px 0 10px; font-size: 13px; }
 
-.stop-list { display: grid; gap: 7px; }
-.stop-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; background: #182b34; border: 1px solid var(--edge); border-radius: 6px; cursor: pointer; }
-.stop-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--player); }
 
 .droid-profile { margin-top: 12px; }
 .droid-text-pending { opacity: 0; }
@@ -348,4 +338,115 @@ dialog .title-logo {
   dialog .title-logo { font-size: clamp(38px,11vw,62px); }
   .title-nav { width: min(76%,310px); }
   .title-droid { bottom: -5%; }
+}
+
+.energy-display {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) clamp(6.5rem, 16vw, 11rem);
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#energy-bar { width: 100%; height: 12px; accent-color: var(--player); }
+#energy-bar[data-low="true"] { accent-color: #ff886d; }
+#charging-status { white-space: nowrap; text-align: right; }
+
+.duel-head {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) min(36%,300px) minmax(0,1fr);
+  align-items: center;
+  gap: 4px;
+}
+.duelist { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+.duelist:last-child { flex-direction: row-reverse; text-align: right; }
+.duel-head .duel-identity { text-align: inherit; overflow-wrap: anywhere; }
+.duel-identity small { display: block; opacity: .8; }
+.duel-head strong { font-size: clamp(9px, 1.65vw, 14px); }
+.duelist .droid-badge { width: min(57%,132px); height: auto; margin: 0; flex: none; }
+.duel-tesla { width: 100%; }
+.side-choices button { height: 36px; min-width: min(115px,44%); }
+.side-choices button:disabled { opacity: 1; }
+.side-choices .ammo { margin: 0; color: var(--shot-color); }
+.side-choices button:last-child .ammo { margin-left: auto; justify-content: flex-end; }
+.ammo[hidden] { display: none; }
+
+dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
+.console-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.console-heading button { padding: 2px 10px; font-size: 22px; }
+.console-ship-map { position: relative; margin-bottom: 10px; }
+.console-ship-map .ship-profile { margin: 0; }
+.shaft-switch { position: absolute; width: clamp(14px, 3%, 24px); transform: translateX(-50%); padding: 0; border: 0; background: transparent; }
+.ship-floor-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr));
+  gap: 5px;
+  margin: 8px 0;
+}
+.ship-floor-list button { padding: 5px 8px; font-size: 12px; }
+.ship-floor-list button[aria-current] { border-color: var(--player); color: var(--player); }
+.console-panel .ship-route { margin: 0; min-height: 1.45em; color: #a7f6b9; }
+.droid-library-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; align-items: start; }
+.droid-library-layout .droid-gallery { display: grid; grid-template-columns: minmax(0,1fr); }
+.droid-gallery h3 { margin: 0; }
+.library-controls { display: flex; justify-content: space-between; }
+.droid-library-layout .droid-profile { max-height: min(58vh, 435px); overflow: auto; margin: 0; scrollbar-color: var(--player) #172a35; }
+.droid-profile table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.droid-profile th,.droid-profile td { text-align: left; padding: 6px; border-bottom: 1px solid var(--edge); }
+.droid-profile th[scope="rowgroup"] { color: var(--player); background: #182b36; }
+.droid-profile th[scope="row"] { color: var(--muted); font-weight: 500; }
+@media (max-width: 470px) {
+  .droid-library-layout { gap: 7px; grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+  .droid-profile th,.droid-profile td { padding: 4px; overflow-wrap: anywhere; }
+}
+
+.title-content.help-content { width: min(100%,1080px); padding: clamp(16px,4vw,48px); }
+.game-help { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(285px,100%),1fr)); gap: 12px; }
+.game-help section { background: #111f2aee; border: 1px solid var(--edge); padding: 12px; border-radius: 8px; }
+.game-help h3 { margin: 0 0 12px; }
+.game-help .console-data { font-size: 13px; margin: 0 0 12px; }
+.help-viewport { height: 106px; overflow: hidden; background: #0a1620; perspective: 300px; border-radius: 6px; }
+.help-floor {
+  height: 210px;
+  margin-top: -39px;
+  background: repeating-linear-gradient(90deg, #577782 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(0deg,#577782 0 1px,#1c303b 1px 24px);
+  transform: rotateX(38deg) rotateZ(var(--heading,0deg)) scale(var(--zoom,1));
+  transition: transform .42s ease;
+}
+.help-floor[data-view="rotate-left"] { --heading: -30deg; }
+.help-floor[data-view="rotate-right"] { --heading: 30deg; }
+.help-floor[data-view="tilt-up"] { transform: rotateX(13deg); }
+.help-floor[data-view="tilt-down"] { transform: rotateX(59deg); }
+.help-floor[data-view="zoom-in"] { --zoom: 1.45; }
+.help-floor[data-view="zoom-out"] { --zoom: .83; }
+.help-floor canvas { position: absolute; top: 57px; width: 58px; animation: help-drive 4s ease-in-out infinite alternate; }
+@keyframes help-drive { from { left: 12%; } to { left: 73%; } }
+.help-camera { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.help-camera button { min-width: 34px; padding: 3px 6px; }
+.help-wiring { margin: 0; display: grid; gap: 7px 10px; grid-template-columns: minmax(0,1fr) minmax(0,1fr); font-size: 13px; }
+.help-wiring dt { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.help-wiring dd { margin: 0; color: var(--muted); }
+.help-trace {
+  position: relative; display: inline-grid; place-items: center; width: 54px; flex: none;
+  background: linear-gradient(transparent 46%,#648893 46% 54%,transparent 54%); color: var(--player);
+}
+.help-trace span { background: #111f2a; z-index: 1; padding-inline: 3px; }
+.help-trace::after {
+  content: ''; position: absolute; left: 0; top: calc(50% - 2px); width: 9px; height: 4px;
+  border-radius: 99px; background: currentColor; box-shadow: 0 0 6px currentColor;
+  animation: help-pulse 1.75s linear infinite;
+}
+.help-trace-open::after { display: none; }
+.help-trace-open { background: linear-gradient(90deg,#648893 35%,transparent 35%) center/100% 1px no-repeat; }
+.help-trace-invert::after { animation-name: help-convert; }
+.help-trace-damp::after { width: 4px; animation-duration: 1s; }
+.help-trace-coil::after { box-shadow: 0 0 10px 2px currentColor; }
+@keyframes help-pulse { to { translate: 45px; } }
+@keyframes help-convert { 49% { color: var(--player); } 50%,100% { color: #f0a5ff; } to { translate: 45px; } }
+@media (prefers-reduced-motion: reduce) {
+  .help-floor canvas,.help-trace::after { animation: none; }
+  .help-floor { transition: none; }
 }

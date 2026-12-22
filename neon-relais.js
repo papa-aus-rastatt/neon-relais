@@ -74,7 +74,7 @@ const camera = { yaw: 0, pitch: 1.02, zoom: 16 };
 const keys = new Set();
 const shots = [];
 const statistics = {destroyed:0, captured:0, rejected:0};
-const disabledStops = new Set();
+const disabledShafts = new Set();
 let ship = ships[0];
 let deckIndex = ship.start;
 let state = 'intro';
@@ -93,16 +93,13 @@ function foes() { return activeDeck().foes; }
 function shaftsAt(index) { return ship.shafts.filter(shaft => shaft.stops.includes(index)); }
 function shaftStop(shaft,index = deckIndex) { return shaft.locations?.[index] ?? shaft; }
 function shaftColor(shaft) { return shaftColors[ship.shafts.indexOf(shaft)]; }
-function stopKey(shaft, index) { return shaft.label + '-' + index; }
-function stopEnabled(shaft, index) {
-  return shaft.stops.includes(index) && !disabledStops.has(stopKey(shaft,index));
+function stopEnabled(shaft,index) {
+  return shaft.stops.includes(index) && !disabledShafts.has(shaft);
 }
 
-function setCurrentStop(shaft, enabled) {
-  if (!shaft.stops.includes(deckIndex)) return;
-  const key = stopKey(shaft,deckIndex);
-  if (enabled) disabledStops.delete(key);
-  else disabledStops.add(key);
+function setShaftEnabled(shaft,enabled) {
+  if (enabled) disabledShafts.delete(shaft);
+  else disabledShafts.add(shaft);
 }
 function roomAt(body,deck = activeDeck()) {
   if (!deck.zones[0].bounds) return Number(body.x >= 0) + 2 * Number(body.z >= 0);
@@ -156,7 +153,7 @@ function distributeDroids(deck,entry) {
 function resetRun() {
   $('#field-game-over')?.remove();
   deckIndex = ship.start;
-  disabledStops.clear();
+  disabledShafts.clear();
   missionTime = 0;
   Object.assign(statistics, {destroyed:0, captured:0, rejected:0});
   Object.assign(player, activeDeck().spawn ?? {x:-8.5,z:-6.5}, {heading:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
@@ -231,10 +228,12 @@ function hud() {
   timer.textContent = remaining === null ? '—' : remaining + ' s';
   timer.classList.toggle('host-critical', remaining !== null && remaining <= 10);
   $('#battery-bonus').textContent = '+' + player.batteryBonus + ' s';
-  const recharge = $('#charging-status');
+  const energy = $('#energy-bar');
+  energy.max = level.hp;
+  energy.value = player.hp;
+  energy.dataset.low = String(player.hp/level.hp<.3);
   const charging = chargeSession && chargeSession.until > missionTime;
-  recharge.hidden = !charging;
-  recharge.textContent = charging ? t('Lädt · {seconds} s',{seconds:Math.ceil(chargeSession.until-missionTime)}) : '';
+  $('#charging-status').textContent = charging ? t('Lädt · {seconds} s',{seconds:Math.ceil(chargeSession.until-missionTime)}) : '';
   if (ship.wideDecks) {
     const here = deckSection(deck,player);
     let total = 0, cleared = 0;
@@ -418,7 +417,6 @@ function currentEvent() {
 function triggerEvent() {
   const interaction = currentEvent();
   if (interaction) interaction.action();
-  else notice(t('Hier ist kein Ereignis in Reichweite.'));
 }
 
 function searchCabinet(cabinet) {
@@ -472,13 +470,17 @@ function fire(body, friendly) {
   shots.push({x:body.x,z:body.z,angle:body.heading,friendly,damage:type.damage,life:.85});
 }
 
-function removeFoe(foe, captured = false) {
+function removeFoe(foe, captured = false, report = true) {
   const index = foes().indexOf(foe);
   if (index < 0) return;
   cancelRepair(foe);
   if (!captured) activeDeck().wrecks.push({body:foe,x:foe.x,z:foe.z,repairer:null});
   statistics[captured ? 'captured' : 'destroyed']++;
   foes().splice(index,1);
+  if (report) reportDeckProgress();
+}
+
+function reportDeckProgress() {
   hud();
   if (ship.decks.every(secured)) {
     finish(true);
@@ -509,10 +511,9 @@ function returnToFunke() {
   resetDroidBehavior(player);
 }
 
-function playerBlast() {
-  const duration = .62;
+function droidBlast(body, duration=.62) {
   const until = missionTime+duration;
-  activeDeck().blasts.push({x:player.x,z:player.z,until,duration});
+  activeDeck().blasts.push({x:body.x,z:body.z,until,duration});
   return until;
 }
 
@@ -520,7 +521,7 @@ function tickHostWear() {
   if (player.hostExpiresAt === null || missionTime < player.hostExpiresAt) return;
   const name = levelOf(player).name;
   // Burnout adds a visual effect only. The discarded host never damages Funke.
-  playerBlast();
+  droidBlast(player);
   returnToFunke();
   notice(t('{droid} ausgebrannt. Du steuerst wieder {core} (001).',{droid:t(name),core:t(levels[0].name)}));
 }
@@ -630,7 +631,15 @@ function finish(win) {
 
 function pause() {
   show('pause', t('Einsatz pausiert'));
-  dialogButton(t('Weiterspielen'), resume).className = 'primary';
+  const heading = document.createElement('div');
+  heading.className = 'ship-picker-header';
+  heading.append(modal.firstElementChild);
+  const close = dialogButton('×',resume,heading);
+  close.setAttribute('aria-label',t('Weiterspielen'));
+  modal.append(heading);
+  const continueButton = dialogButton(t('Weiterspielen'),resume);
+  continueButton.className = 'primary';
+  continueButton.focus({preventScroll:true});
 }
 
 function shipDiagramX(vessel,x) {
@@ -959,7 +968,7 @@ function shipContactGroups(deck, section, live) {
   return counts;
 }
 
-function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
+function shipProfile(parent, vessel, activeShaft = null, showStatus = true, selection = null) {
   const diagram = layoutShipDiagram(vessel);
   const {width,height,deckHeight,rows,xByShaft} = diagram;
   const profile = document.createElement('canvas');
@@ -978,129 +987,141 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true) {
     }).join(', '));
   profile.setAttribute('aria-label', vessel.name + ' · ' + stops.join(' · '));
   const ctx = profile.getContext('2d');
-  const cutaway = Boolean(vessel.schematic);
-  if (vessel.schematic==='engine-cutaway') {
-    drawVigilantCutaway(ctx,width,height);
-  } else if (cutaway) {
-    drawFleetCutaway(ctx,diagram,vessel);
-  } else {
-    ctx.fillStyle = '#0a151d';
-    ctx.fillRect(0,0,width,height);
-    ctx.strokeStyle = '#182a34';
-    ctx.lineWidth = 1;
-    for (let x = 20; x < width; x += 24) {
-      ctx.beginPath();
-      ctx.moveTo(x,0);
-      ctx.lineTo(x,height);
-      ctx.stroke();
-    }
-    for (let y = 12; y < height; y += 24) {
-      ctx.beginPath();
-      ctx.moveTo(0,y);
-      ctx.lineTo(width,y);
-      ctx.stroke();
-    }
-    drawShipHull(ctx,diagram,vessel);
-  }
-  for (const {index,deck,y,blocks} of rows) {
-    const current = showDisabled && index===deckIndex;
-    for (const block of blocks) {
-      const cleared = showDisabled && contacts.get(block).every(count=>count===0);
-      const here = current && deckSection(deck,player)===block.section;
-      const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
-      if (cutaway) {
-        ctx.fillStyle = cleared ? '#353e51' : available ? '#253d85' : '#1c2a52';
-      } else {
-        ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
+  function draw(now = 0) {
+    const cutaway = Boolean(vessel.schematic);
+    if (vessel.schematic==='engine-cutaway') {
+      drawVigilantCutaway(ctx,width,height);
+    } else if (cutaway) {
+      drawFleetCutaway(ctx,diagram,vessel);
+    } else {
+      ctx.fillStyle = '#0a151d';
+      ctx.fillRect(0,0,width,height);
+      ctx.strokeStyle = '#182a34';
+      ctx.lineWidth = 1;
+      for (let x = 20; x < width; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,height);
+        ctx.stroke();
       }
-      ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
-      if (cutaway) drawCutawayGrid(ctx,block,y,deckHeight,cleared);
-      ctx.strokeStyle = here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? '#7898f4' : '#74909b';
-      ctx.lineWidth = here ? 2 : 1;
-      ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
-      if (vessel.wideDecks) {
-        ctx.lineWidth = .65;
-        ctx.strokeStyle = cutaway ? '#a2b8fc67' : '#52717f';
-        for (const zone of deck.zones) {
-          if (zone.corridor || deckSection(deck,zone)!==block.section) continue;
-          const [left,top,right,bottom] = zone.bounds;
-          const mapZ = z=>y+(z+11)/22*deckHeight;
-          const leftX = shipDiagramX(vessel,380+left*vigilantMapScale);
-          const rightX = shipDiagramX(vessel,380+right*vigilantMapScale);
-          ctx.strokeRect(leftX,mapZ(top),rightX-leftX,mapZ(bottom)-mapZ(top));
+      for (let y = 12; y < height; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0,y);
+        ctx.lineTo(width,y);
+        ctx.stroke();
+      }
+      drawShipHull(ctx,diagram,vessel);
+    }
+    for (const {index,deck,y,blocks} of rows) {
+      const current = showDisabled && index===deckIndex;
+      for (const block of blocks) {
+        const cleared = showDisabled && contacts.get(block).every(count=>count===0);
+        const here = current && deckSection(deck,player)===block.section;
+        const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
+        if (cutaway) {
+          ctx.fillStyle = cleared ? '#353e51' : available ? '#253d85' : '#1c2a52';
+        } else {
+          ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
+        }
+        if (selection) ctx.fillStyle = sectionThreatColor(deck,block.section);
+        ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
+        if (cutaway) drawCutawayGrid(ctx,block,y,deckHeight,cleared);
+        ctx.strokeStyle = selection?.floor===index ? '#fff1aa' : current && selection ? '#b5fff1' : here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? '#7898f4' : '#74909b';
+        ctx.lineWidth = here || selection && (current || selection.floor===index) ? 2.5 : 1;
+        ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
+        if (vessel.wideDecks) {
+          ctx.lineWidth = .65;
+          ctx.strokeStyle = cutaway ? '#a2b8fc67' : '#52717f';
+          for (const zone of deck.zones) {
+            if (zone.corridor || deckSection(deck,zone)!==block.section) continue;
+            const [left,top,right,bottom] = zone.bounds;
+            const mapZ = z=>y+(z+11)/22*deckHeight;
+            const leftX = shipDiagramX(vessel,380+left*vigilantMapScale);
+            const rightX = shipDiagramX(vessel,380+right*vigilantMapScale);
+            ctx.strokeRect(leftX,mapZ(top),rightX-leftX,mapZ(bottom)-mapZ(top));
+          }
+        }
+      }
+    }
+
+    ctx.font = '700 13px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const [index,shaft] of vessel.shafts.entries()) {
+      const x = xByShaft.get(shaft);
+      const yAt = stop => rows[stop].y+deckHeight/2;
+      const first = yAt(shaft.stops[0]), last = yAt(shaft.stops.at(-1));
+      const highlight = selection?.shaft===shaft || selection?.route?.includes(shaft);
+      const offline = showDisabled && disabledShafts.has(shaft);
+      const accent = offline ? '#929da4' : highlight ? '#80ff9f' : cutaway ? '#73e994' : shaftColors[index];
+      ctx.globalAlpha = !activeShaft || activeShaft===shaft ? 1 : .40;
+      if (highlight) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 7+5*Math.sin(now/180);
+      }
+      ctx.fillStyle = offline ? '#303941' : cutaway ? '#153a38' : '#111e26';
+      ctx.fillRect(x-5,first,10,last-first);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.25;
+      for (const offset of [-3,3]) {
+        ctx.beginPath();
+        ctx.moveTo(x+offset,first);
+        ctx.lineTo(x+offset,last);
+        ctx.stroke();
+      }
+      for (let y = first+5; y < last; y += 5) {
+        ctx.beginPath();
+        ctx.moveTo(x-3,y);
+        ctx.lineTo(x+3,y);
+        ctx.stroke();
+      }
+      for (const stop of shaft.stops) {
+        ctx.fillStyle = accent;
+        ctx.fillRect(x-6,yAt(stop)-3,12,6);
+      }
+      const labelY = 10;
+      ctx.fillStyle = '#0a151d';
+      ctx.fillRect(x-9,labelY-7,18,14);
+      ctx.fillStyle = accent;
+      ctx.fillText(shaft.label,x,labelY);
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e5f1f0';
+    for (const {y,deck,blocks} of rows) {
+      for (const block of blocks) {
+        const pipes = vessel.shafts.filter(shaft=>{
+          const x = xByShaft.get(shaft);
+          return x>block.left && x<block.right && rows[shaft.stops[0]].y<=y && rows[shaft.stops.at(-1)].y>=y;
+        });
+        const edges = [block.left,...pipes.map(shaft=>xByShaft.get(shaft)).sort((a,b)=>a-b),block.right];
+        let best = [block.left+8,0];
+        for (let i=1;i<edges.length;i++) {
+          const space = edges[i]-edges[i-1]-16;
+          if (space>best[1]) best = [edges[i-1]+8,space];
+        }
+        const full = block.number + ' · ' + t(deck.name);
+        const dots = contacts.get(block).flatMap((count,group)=>Array(count).fill(shipContactClasses[group].color));
+        ctx.fillStyle = '#e5f1f0';
+        ctx.fillText(ctx.measureText(full).width<=best[1] ? full : block.number,
+          best[0],y+(dots.length ? 6.7 : deckHeight/2));
+        if (!dots.length) continue;
+        const spacing = Math.min(7,Math.max(4,best[1]/dots.length));
+        for (const [index,color] of dots.entries()) {
+          ctx.beginPath();
+          ctx.arc(best[0]+spacing*(index+.5),y+14.2,Math.min(2.4,spacing*.36),0,Math.PI*2);
+          ctx.fillStyle = color;
+          ctx.fill();
         }
       }
     }
   }
-
-  ctx.font = '700 13px ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const [index,shaft] of vessel.shafts.entries()) {
-    const x = xByShaft.get(shaft);
-    const yAt = stop => rows[stop].y+deckHeight/2;
-    const first = yAt(shaft.stops[0]), last = yAt(shaft.stops.at(-1));
-    const accent = cutaway ? '#73e994' : shaftColors[index];
-    ctx.globalAlpha = !activeShaft || activeShaft===shaft ? 1 : .40;
-    ctx.fillStyle = cutaway ? '#153a38' : '#111e26';
-    ctx.fillRect(x-5,first,10,last-first);
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.25;
-    for (const offset of [-3,3]) {
-      ctx.beginPath();
-      ctx.moveTo(x+offset,first);
-      ctx.lineTo(x+offset,last);
-      ctx.stroke();
-    }
-    for (let y = first+5; y < last; y += 5) {
-      ctx.beginPath();
-      ctx.moveTo(x-3,y);
-      ctx.lineTo(x+3,y);
-      ctx.stroke();
-    }
-    for (const stop of shaft.stops) {
-      ctx.fillStyle = showDisabled && !stopEnabled(shaft,stop) ? '#61717a' : accent;
-      ctx.fillRect(x-6,yAt(stop)-3,12,6);
-    }
-    const labelY = 10;
-    ctx.fillStyle = '#0a151d';
-    ctx.fillRect(x-9,labelY-7,18,14);
-    ctx.fillStyle = accent;
-    ctx.fillText(shaft.label,x,labelY);
-    ctx.globalAlpha = 1;
-  }
-
-  ctx.font = '700 12px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e5f1f0';
-  for (const {y,deck,blocks} of rows) {
-    for (const block of blocks) {
-      const pipes = vessel.shafts.filter(shaft=>{
-        const x = xByShaft.get(shaft);
-        return x>block.left && x<block.right && rows[shaft.stops[0]].y<=y && rows[shaft.stops.at(-1)].y>=y;
-      });
-      const edges = [block.left,...pipes.map(shaft=>xByShaft.get(shaft)).sort((a,b)=>a-b),block.right];
-      let best = [block.left+8,0];
-      for (let i=1;i<edges.length;i++) {
-        const space = edges[i]-edges[i-1]-16;
-        if (space>best[1]) best = [edges[i-1]+8,space];
-      }
-      const full = block.number + ' · ' + t(deck.name);
-      const dots = contacts.get(block).flatMap((count,group)=>Array(count).fill(shipContactClasses[group].color));
-      ctx.fillStyle = '#e5f1f0';
-      ctx.fillText(ctx.measureText(full).width<=best[1] ? full : block.number,
-        best[0],y+(dots.length ? 6.7 : deckHeight/2));
-      if (!dots.length) continue;
-      const spacing = Math.min(7,Math.max(4,best[1]/dots.length));
-      for (const [index,color] of dots.entries()) {
-        ctx.beginPath();
-        ctx.arc(best[0]+spacing*(index+.5),y+14.2,Math.min(2.4,spacing*.36),0,Math.PI*2);
-        ctx.fillStyle = color;
-        ctx.fill();
-      }
-    }
-  }
+  draw();
   parent.append(profile);
+  if (selection) return draw;
   const markerKey = document.createElement('ul');
   markerKey.className = 'map-legend ship-contact-key';
   for (const {name,color} of shipContactClasses) {
@@ -1170,6 +1191,80 @@ function renderTitleParade(now) {
   }
 }
 
+function renderGameHelp(content) {
+  content.classList.add('help-content');
+  const help = document.createElement('div');
+  help.className = 'game-help';
+  function section(title) {
+    const group = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.textContent = t(title);
+    group.append(heading);
+    help.append(group);
+    return group;
+  }
+
+  const controls = section('Steuerung und Kamera');
+  consoleRows(controls,[
+    ['WASD',t('Fahren')],
+    [t('Leertaste'),t('Schießen')],
+    ['E',t('Interagieren oder Übernahme starten')],
+    [t('Maus ziehen und scrollen'),t('Kamera steuern')],
+    ['Esc',t('Pause')]
+  ]);
+  const excerpt = document.createElement('div');
+  excerpt.className = 'help-viewport';
+  excerpt.setAttribute('aria-hidden','true');
+  const floor = document.createElement('div');
+  floor.className = 'help-floor';
+  const robot = document.createElement('canvas');
+  robot.width = 120;
+  robot.height = 96;
+  drawDroidBadge(robot,levels[0],1);
+  floor.append(robot);
+  excerpt.append(floor);
+  const camera = document.createElement('div');
+  camera.className = 'help-camera';
+  for (const [symbol,label,effect] of [
+    ['↶','Nach links drehen','rotate-left'],['↷','Nach rechts drehen','rotate-right'],
+    ['↑','Kamera anheben','tilt-up'],['↓','Kamera absenken','tilt-down'],
+    ['+','Heranzoomen','zoom-in'],['−','Herauszoomen','zoom-out']
+  ]) {
+    const button = dialogButton(symbol,()=>{ floor.dataset.view = effect; },camera);
+    button.title = t(label);
+    button.setAttribute('aria-label',t(label));
+  }
+  controls.append(excerpt,camera);
+
+  const wiring = section('Platinenkampf');
+  const examples = {
+    direct:'Leitet den Impuls zum Kontakt.',
+    damp:'Verkürzt die Ladungsdauer.',
+    coil:'Speist den Kontakt nach dem ersten Impuls weiter.',
+    split:'Verteilt einen Impuls auf mehrere Kontakte.',
+    join:'Benötigt Impulse an beiden Eingängen.',
+    invert:'Speist den Kontakt in der Farbe der Gegenseite.',
+    open:'Ohne Verbindung. Hier kann kein Impuls abgegeben werden.'
+  };
+  const library = document.createElement('dl');
+  library.className = 'help-wiring';
+  for (const [kind,component] of Object.entries(components)) {
+    const name = document.createElement('dt');
+    const trace = document.createElement('span');
+    trace.className = 'help-trace help-trace-'+kind;
+    trace.setAttribute('aria-hidden','true');
+    const symbol = document.createElement('span');
+    symbol.textContent = component.symbol;
+    trace.append(symbol);
+    name.append(trace,t(component.name));
+    const explanation = document.createElement('dd');
+    explanation.textContent = t(examples[kind]);
+    library.append(name,explanation);
+  }
+  wiring.append(library);
+  content.append(help);
+}
+
 function showTitlePage(page = 'menu', focus = true) {
   const pages = {options:'Optionen',help:'Hilfe',multi:'Multiplayer',quit:'Spiel beendet'};
   show(page==='menu' ? 'title' : 'title-'+page,t(pages[page] ?? 'Neon-Rebels'));
@@ -1208,18 +1303,7 @@ function showTitlePage(page = 'menu', focus = true) {
         showTitlePage('options',false);
       }));
     }
-    if (page==='help') {
-      const intro = document.createElement('p');
-      intro.textContent = t('Sichere das Schiff, indem du feindliche Droiden ausschaltest oder übernimmst.');
-      content.append(intro);
-      consoleRows(content,[
-        ['WASD',t('Fahren')],
-        [t('Leertaste'),t('Schießen')],
-        ['E',t('Interagieren oder Übernahme starten')],
-        [t('Maus ziehen und scrollen'),t('Kamera steuern')],
-        ['Esc',t('Pause')]
-      ]);
-    }
+    if (page==='help') renderGameHelp(content);
     if (page==='multi' || page==='quit') {
       const message = document.createElement('p');
       message.textContent = t(page==='multi' ? 'Multiplayer ist in dieser Version noch nicht verfügbar.' :
@@ -1343,63 +1427,118 @@ function consoleDeckPlan(panel) {
   const scale = Math.min(17,(plan.width-28)/(2*referenceWidth));
   const x = value => plan.width / 2 + value * scale;
   const y = value => plan.height / 2 + value * scale;
+  const map = document.createElement('div');
+  map.className = 'deck-map';
+  const tooltip = document.createElement('div');
+  tooltip.className = 'droid-tooltip';
+  tooltip.setAttribute('role','tooltip');
+  tooltip.hidden = true;
+  map.append(plan,tooltip);
+  const markers = [];
+  let pointer = null;
+  function showMarker() {
+    const marker = pointer && markers.findLast(({contains})=>contains(pointer.x,pointer.y));
+    tooltip.hidden = !marker;
+    if (!marker) return;
+    if (tooltip.textContent!==marker.label) tooltip.textContent = marker.label;
+    tooltip.style.left = pointer.x/plan.width*100+'%';
+    tooltip.style.top = pointer.y/plan.height*100+'%';
+    tooltip.style.transform = pointer.x>plan.width/2 ? 'translate(calc(-100% - 8px),-100%)' : 'translate(8px,-100%)';
+  }
+  function pointAt(event) {
+    const bounds = plan.getBoundingClientRect();
+    pointer = {
+      x:(event.clientX-bounds.left)/bounds.width*plan.width,
+      y:(event.clientY-bounds.top)/bounds.height*plan.height
+    };
+    showMarker();
+  }
+  plan.addEventListener('pointermove',pointAt);
+  plan.addEventListener('pointerdown',pointAt);
+  plan.addEventListener('pointerleave',()=>{
+    pointer = null;
+    showMarker();
+  });
   function rect({x:cx,z,w,d}, color) {
     ctx.fillStyle = color;
     ctx.fillRect(x(cx - w/2), y(z - d/2), w * scale, d * scale);
   }
-  function dot(body, color, radius) {
+  function dot(body, color, radius, label) {
+    const cx = x(body.x), cy = y(body.z);
+    markers.push({label,contains:(px,py)=>Math.hypot(px-cx,py-cy)<=Math.max(7,radius)+2});
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x(body.x), y(body.z), radius, 0, Math.PI * 2);
     ctx.fill();
   }
-  rect({x:0,z:0,w:2*halfWidth,d:22}, '#172931');
-  if (deck.areaBoundary !== undefined) {
-    const boundary = deck.areaBoundary;
-    rect({x:(boundary-halfWidth)/2,z:0,w:boundary+halfWidth,d:22},'#193743');
-    rect({x:(boundary+halfWidth)/2,z:0,w:halfWidth-boundary,d:22},'#23303f');
-    ctx.strokeStyle = '#b3c9cf';
-    ctx.setLineDash([4,4]);
-    ctx.beginPath();
-    ctx.moveTo(x(boundary),y(-11));
-    ctx.lineTo(x(boundary),y(11));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.font = '700 14px system-ui, sans-serif';
+  function paint() {
+    markers.length = 0;
+    ctx.clearRect(0,0,plan.width,plan.height);
+    rect({x:0,z:0,w:2*halfWidth,d:22}, '#172931');
+    if (deck.areaBoundary !== undefined) {
+      const boundary = deck.areaBoundary;
+      rect({x:(boundary-halfWidth)/2,z:0,w:boundary+halfWidth,d:22},'#193743');
+      rect({x:(boundary+halfWidth)/2,z:0,w:halfWidth-boundary,d:22},'#23303f');
+      ctx.strokeStyle = '#b3c9cf';
+      ctx.setLineDash([4,4]);
+      ctx.beginPath();
+      ctx.moveTo(x(boundary),y(-11));
+      ctx.lineTo(x(boundary),y(11));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '700 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5f1f0';
+      ctx.fillText(deckSectionNumber(deckIndex,deck,0),x((boundary-halfWidth)/2),y(-12));
+      ctx.fillText(deckSectionNumber(deckIndex,deck,1),x((boundary+halfWidth)/2),y(-12));
+    }
+    deck.furniture.forEach(item => rect(item, '#2b424d'));
+    deck.walls.forEach(wall => rect(wall, '#63808a'));
+    for (const door of doors) {
+      const open = door.travel>.5;
+      rect(door,open ? '#55c996' : '#687783');
+      markers.push({
+        label:t(open ? 'Tür offen' : 'Tür geschlossen'),
+        contains:(px,py)=>Math.abs(px-x(door.x))<=door.w*scale/2+3 &&
+          Math.abs(py-y(door.z))<=door.d*scale/2+3
+      });
+      door.panels.forEach(panel=>rect(panel,'#8a949d'));
+    }
+    ctx.font = '12px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#e5f1f0';
-    ctx.fillText(deckSectionNumber(deckIndex,deck,0),x((boundary-halfWidth)/2),y(-12));
-    ctx.fillText(deckSectionNumber(deckIndex,deck,1),x((boundary+halfWidth)/2),y(-12));
+    ctx.fillStyle = '#d1e2e4';
+    deck.zones.forEach((zone,index) => ctx.fillText(t(deck.rooms[index]),x(zone.x),y(zone.labelZ),(zone.w-.3)*scale));
+    shaftsAt(deckIndex).forEach(shaft => {
+      const {platform} = shaftStop(shaft);
+      dot(platform, stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#82949d', 8, t('Fahrstuhl')+' · '+t('Schacht {shaft}',{shaft:shaft.label}));
+      ctx.fillStyle = '#13232a';
+      ctx.font = '700 10px ui-monospace, monospace';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shaft.label,x(platform.x),y(platform.z));
+    });
+    for (const cabinet of deck.cabinets ?? []) dot(cabinet,cabinet.searched ? '#677881' : '#ce9e71',4,t('Schrank'));
+    for (const {fixture} of deck.consoles) dot(fixture, mapColors.terminal, 6, t('Bordcomputer'));
+    const station = chargerOnDeck();
+    if (station) dot(station, mapColors.charge, 7, t('Ladestation'));
+    foes().forEach(foe => dot(foe, mapColors.droid, 4, t(levelOf(foe).name)+' · Level '+levelOf(foe).level));
+    dot(player, mapColors.player, 5, t('Du'));
+    showMarker();
   }
-  deck.furniture.forEach(item => rect(item, '#2b424d'));
-  deck.walls.forEach(wall => rect(wall, '#63808a'));
-  for (const door of doors) {
-    rect(door,'#355d55');
-    door.panels.forEach(panel=>rect(panel,'#719691'));
+  paint();
+  let lastFrame = performance.now();
+  function trackDroids(now) {
+    if (state!=='console' || !plan.isConnected) return;
+    const dt = Math.min(.05,(now-lastFrame)/1000);
+    lastFrame = now;
+    tickDoors(dt);
+    for (const foe of foes()) {
+      if (!foe.repair) steerTo(foe,nextPatrolGoal(foe),dt,.36);
+    }
+    paint();
+    requestAnimationFrame(trackDroids);
   }
-  ctx.font = '12px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#d1e2e4';
-  deck.zones.forEach((zone,index) => ctx.fillText(t(deck.rooms[index]),x(zone.x),y(zone.labelZ),(zone.w-.3)*scale));
-  shaftsAt(deckIndex).forEach(shaft => {
-    const {platform} = shaftStop(shaft);
-    dot(platform, stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#82949d', 8);
-    ctx.fillStyle = '#13232a';
-    ctx.font = '700 10px ui-monospace, monospace';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(shaft.label,x(platform.x),y(platform.z));
-  });
-  for (const {fixture} of deck.consoles) dot(fixture, mapColors.terminal, 6);
-  const station = chargerOnDeck();
-  if (station) dot(station, mapColors.charge, 7);
-  foes().forEach(foe => dot(foe, mapColors.droid, 4));
-  dot(player, mapColors.player, 5);
-  panel.append(plan);
-  if (deck.areaBoundary !== undefined) {
-    const hint = document.createElement('p');
-    hint.textContent = t('Beide Deckbereiche sind über den Mittelgang verbunden.');
-    panel.append(hint);
-  }
+  requestAnimationFrame(trackDroids);
+  panel.append(map);
   if (deck.divideAt !== undefined) {
     const hint = document.createElement('p');
     const lifts = new Intl.ListFormat(language).format(shaftsAt(deckIndex).map(shaft=>shaft.label));
@@ -1407,21 +1546,6 @@ function consoleDeckPlan(panel) {
     panel.append(hint);
   }
 
-  const legend = document.createElement('ul');
-  legend.className = 'map-legend';
-  const entries = [
-    [t('Du'), mapColors.player], [t('Feinddroiden'), mapColors.droid],
-    [t('Fahrstuhl'), mapColors.lift], [t('Bordcomputer'), mapColors.terminal]
-  ];
-  if (chargerOnDeck()) entries.push([t('Ladestation'), mapColors.charge]);
-  for (const [label, color] of entries) {
-    const item = document.createElement('li');
-    const marker = document.createElement('span');
-    marker.style.backgroundColor = color;
-    item.append(marker, label);
-    legend.append(item);
-  }
-  panel.append(legend);
 }
 
 function typeDroidProfile(profile) {
@@ -1472,68 +1596,87 @@ function activeDroidPictures(panel) {
   let index = 0;
   let rotationStart = performance.now();
   let typeProfile = null;
+  const layout = document.createElement('div');
+  layout.className = 'droid-library-layout';
   const gallery = document.createElement('div');
   gallery.className = 'droid-gallery';
+  const title = document.createElement('h3');
   const portrait = document.createElement('canvas');
-  portrait.width = 224;
-  portrait.height = 116;
-  portrait.setAttribute('role', 'img');
+  portrait.width = 380;
+  portrait.height = 340;
+  portrait.setAttribute('role','img');
   const profile = document.createElement('section');
   profile.className = 'droid-profile';
+  profile.tabIndex = 0;
+  profile.setAttribute('aria-label',t('Eigenschaften'));
   function drawPortrait() {
     const type = levels[types[index]];
-    const titleText = t(type.name) + ' · Level ' + String(type.level).padStart(3,'0');
-    portrait.setAttribute('aria-label', t('{title} · Bild {index} von {total}',{title:titleText,index:index+1,total:types.length}));
+    const level = String(type.level).padStart(3,'0');
+    title.textContent = t(type.name);
+    portrait.setAttribute('aria-label',t('{title} · Bild {index} von {total}',{
+      title:t(type.name),index:index+1,total:types.length
+    }));
     rotationStart = performance.now();
-    drawDroidBadge(portrait, type, 1);
-    profile.replaceChildren();
-    const title = document.createElement('h3');
-    title.textContent = titleText;
-    profile.append(title);
-    const rows = [[t('Klasse'),type.droidClass + ' · ' + t(droidClassNames[type.droidClass])]];
-    if (type.technical) {
-      const {class: equipmentType, sensors, brain, armament, drive} = type.technical;
-      rows.push(
-        [t('Typ'),equipmentType], [t('Sensoren'),sensors], [t('Gehirn'),brain],
-        [t('Bewaffnung'),armament], [t('Antrieb'),drive]
-      );
-    }
-    if (type.drive) rows.push([t('Antrieb'),t(type.drive)]);
-    rows.push(
-      [t('Waffenstärke'),t('{damage} Schaden',{damage:type.damage})],
-      [t('Schildstärke'),t('{shield} % Schadensreduktion',{shield:Math.round(type.shield*100)})],
-      [t('Geschwindigkeit'),type.speed.toLocaleString(language) + ' m/s'],
-      [t('Wendigkeit'),type.turnRate.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1}) + ' rad/s'],
-      [t('Intelligenz'),type.intelligence + ' / 100'],
-      [t('Suche nach Sichtverlust'),type.level >= 500 ? t('{seconds} s · deckübergreifend',{seconds:Math.round(type.searchTime)}) : Math.round(type.searchTime) + ' s']
-    );
-    consoleRows(profile,rows);
-    if (type.abilities.length) {
-      const list = document.createElement('ul');
-      list.className = 'droid-abilities';
-      for (const ability of type.abilities) {
-        const [name, description] = abilityLabels[ability];
-        const item = document.createElement('li');
-        const label = document.createElement('strong');
-        label.textContent = t(name);
-        item.append(label,' – ' + t(description));
-        list.append(item);
+    drawDroidBadge(portrait,type,1);
+    const table = document.createElement('table');
+    const groups = [
+      ['Level '+level, [
+        [t('Klasse'),type.droidClass+' · '+t(droidClassNames[type.droidClass])],
+        [t('Antrieb'),t(type.drive ?? type.technical?.drive ?? '—')],
+        [t('Geschwindigkeit'),type.speed.toLocaleString(language)+' m/s'],
+        [t('Wendigkeit'),type.turnRate.toLocaleString(language,{maximumFractionDigits:1})+' rad/s'],
+        [t('Intelligenz'),type.intelligence+' / 100']
+      ]],
+      [t('Bewaffnung'), [
+        [t('Waffe'),type.technical?.armament ?? t('Laser')],
+        [t('Waffenstärke'),t('{damage} Schaden',{damage:type.damage})],
+        [t('Schild'),t(type.shield ? 'Schutzschild' : 'Kein Schild')],
+        [t('Schildstärke'),t('{shield} % Schadensreduktion',{shield:Math.round(type.shield*100)})]
+      ]],
+      [t('Eigenschaften'), [
+        [t('Sensoren'),t('Optisch')],
+        [t('Akustisch'), '—'], [t('Radar'), '—'], [t('Ultraschall'), '—'],
+        [t('Besondere Eigenschaft'),type.abilities.map(ability=>{
+          const [name,description] = abilityLabels[ability];
+          return t(name)+' – '+t(description);
+        }).join(' · ') || '—'],
+        [t('Suchzeit'),type.level>=500 ? t('{seconds} s · deckübergreifend',{seconds:Math.round(type.searchTime)}) : Math.round(type.searchTime)+' s']
+      ]]
+    ];
+    for (const [heading,rows] of groups) {
+      const group = table.createTBody();
+      const header = document.createElement('th');
+      header.colSpan = 2;
+      header.scope = 'rowgroup';
+      header.textContent = heading;
+      group.insertRow().append(header);
+      for (const [label,value] of rows) {
+        const row = group.insertRow();
+        const key = document.createElement('th');
+        key.scope = 'row';
+        key.textContent = label;
+        row.append(key);
+        row.insertCell().textContent = value;
       }
-      profile.append(list);
     }
+    profile.replaceChildren(table);
+    profile.scrollTop = 0;
     typeProfile = typeDroidProfile(profile);
   }
   libraryStep = direction => {
     index = (index + direction + types.length) % types.length;
     drawPortrait();
   };
-  const previous = dialogButton('←', () => libraryStep(-1), gallery);
+  const controls = document.createElement('div');
+  controls.className = 'library-controls';
+  const previous = dialogButton('←', () => libraryStep(-1), controls);
   previous.setAttribute('aria-label', t('Vorheriger Droide'));
-  gallery.append(portrait);
-  const next = dialogButton('→', () => libraryStep(1), gallery);
+  const next = dialogButton('→', () => libraryStep(1), controls);
   next.setAttribute('aria-label', t('Nächster Droide'));
   previous.disabled = next.disabled = types.length < 2;
-  panel.append(gallery,profile);
+  gallery.append(title,portrait,controls);
+  layout.append(gallery,profile);
+  panel.append(layout);
   drawPortrait();
 
   function rotatePortrait(now) {
@@ -1560,24 +1703,116 @@ function consoleRows(panel, rows) {
   panel.append(list);
 }
 
-function consoleStops(panel) {
-  const hint = document.createElement('p');
-  hint.textContent = t('Haltestellen auf {deck}. Ausgeschaltete Halte werden durchfahren.',{deck:t(activeDeck().name)});
-  const list = document.createElement('div');
-  list.className = 'stop-list';
-  for (const shaft of shaftsAt(deckIndex)) {
-    const row = document.createElement('label');
-    row.className = 'stop-switch';
-    const name = document.createElement('span');
-    name.textContent = t('Schacht {shaft} hält hier',{shaft:shaft.label});
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = stopEnabled(shaft,deckIndex);
-    checkbox.addEventListener('change', () => setCurrentStop(shaft,checkbox.checked));
-    row.append(name,checkbox);
-    list.append(row);
+const threatColors = ['#253d85','#247b8d','#428b56','#a08b36','#a65f33','#a23948'];
+
+function sectionThreatColor(deck,section) {
+  const highestLevel = deck.foes.reduce((maximum,foe)=>deckSection(deck,foe)===section
+    ? Math.max(maximum,levelOf(foe).level) : maximum,0);
+  return threatColors[Math.ceil(Math.floor(highestLevel/100)/2)];
+}
+
+function liftRoute(destination) {
+  const queue = [{index:deckIndex,section:deckSection(activeDeck(),player),route:[]}];
+  const visited = new Set();
+  for (const {index,section,route} of queue) {
+    const key = index+':'+section;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    if (index===destination) return route;
+    for (const shaft of shaftsAt(index)) {
+      if (!stopEnabled(shaft,index)) continue;
+      const floor = ship.decks[index];
+      if (floor.divideAt!==undefined && deckSection(floor,shaftStop(shaft,index).platform)!==section) continue;
+      for (const next of shaft.stops) {
+        if (next===index || !stopEnabled(shaft,next)) continue;
+        queue.push({index:next,section:deckSection(ship.decks[next],shaftStop(shaft,next).exit),route:[...route,shaft]});
+      }
+    }
   }
-  panel.append(hint,list);
+  return null;
+}
+
+function consoleShipPanel(panel) {
+  const selection = {floor:null,shaft:null,route:null};
+  const map = document.createElement('div');
+  map.className = 'console-ship-map';
+  panel.append(map);
+  const draw = shipProfile(map,ship,null,true,selection);
+  const canvas = map.querySelector('canvas');
+  const {width,height,rows,deckHeight,xByShaft} = layoutShipDiagram(ship);
+  canvas.addEventListener('pointermove',event=>{
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX-rect.left)*width/rect.width;
+    const y = (event.clientY-rect.top)*height/rect.height;
+    const shaft = ship.shafts.find(item=>Math.abs(x-xByShaft.get(item))<8 &&
+      y>=rows[item.stops[0]].y && y<=rows[item.stops.at(-1)].y+deckHeight);
+    if (selection.shaft===shaft) return;
+    selection.shaft = shaft;
+    draw(performance.now());
+  });
+  canvas.addEventListener('pointerleave',()=>{
+    selection.shaft = null;
+    draw();
+  });
+  const floors = document.createElement('div');
+  floors.className = 'ship-floor-list';
+  const status = document.createElement('p');
+  status.className = 'ship-route';
+  const updateRoute = () => {
+    selection.route = selection.floor===null ? null : liftRoute(selection.floor);
+    status.textContent = selection.floor===null || selection.floor===deckIndex ? '' :
+      selection.route ? selection.route.map(shaft=>shaft.label).join(' → ') : t('Kein aktiver Fahrstuhlweg');
+  };
+
+  function preview(element, callback) {
+    const update = () => {
+      callback(element.matches(':hover, :focus-visible'));
+      draw(performance.now());
+    };
+    for (const event of ['pointerenter','pointerleave','focus','blur']) element.addEventListener(event,update);
+  }
+
+  for (const shaft of ship.shafts) {
+    const button = dialogButton('',() => {
+      setShaftEnabled(shaft,disabledShafts.has(shaft));
+      updateStop();
+      updateRoute();
+      draw(performance.now());
+    },map);
+    button.className = 'shaft-switch';
+    button.style.left = xByShaft.get(shaft)/width*100+'%';
+    const first = rows[shaft.stops[0]].y;
+    const last = rows[shaft.stops.at(-1)].y+deckHeight;
+    button.style.top = first/height*100+'%';
+    button.style.height = (last-first)/height*100+'%';
+    function updateStop() {
+      const enabled = !disabledShafts.has(shaft);
+      button.title = t('Schacht {shaft}',{shaft:shaft.label})+' · '+t(enabled ? 'Fahrstuhl ein' : 'Fahrstuhl aus');
+      button.setAttribute('aria-label',button.title);
+      button.setAttribute('aria-pressed',String(enabled));
+    }
+    updateStop();
+    preview(button, active=>{ selection.shaft = active ? shaft : null; });
+  }
+  ship.decks.forEach((deck,index)=>{
+    const button = dialogButton((index+1)+' · '+t(deck.name),()=>{ button.focus(); },floors);
+    if (index===deckIndex) button.setAttribute('aria-current','location');
+    preview(button,active=>{
+      selection.floor = active ? index : null;
+      updateRoute();
+    });
+  });
+  panel.append(floors,status);
+  let frame = 0;
+  function animateHighlight(now) {
+    if (!canvas.isConnected || state!=='console') return;
+    if ((selection.shaft || selection.route?.length) && now-frame>36) {
+      draw(now);
+      frame = now;
+    }
+    requestAnimationFrame(animateHighlight);
+  }
+  requestAnimationFrame(animateHighlight);
 }
 
 function openConsole() {
@@ -1586,23 +1821,23 @@ function openConsole() {
     return;
   }
   show('console', t('Bordcomputer'));
-  paragraph(ship.name + ' · Deck ' + (deckIndex + 1) + ' · ' + t(activeDeck().name));
+  modal.className = 'computer-dialog';
+  const heading = document.createElement('div');
+  heading.className = 'console-heading';
+  heading.append(modal.firstElementChild);
+  const close = dialogButton('×',resume,heading);
+  close.setAttribute('aria-label',t('Abmelden'));
+  modal.append(heading);
+  paragraph(ship.name + ' · ' + t('Stockwerk') + ' ' + (deckIndex + 1) + ' · ' + t(activeDeck().name));
   const links = document.createElement('nav');
   links.className = 'console-nav';
   links.setAttribute('aria-label', t('Bordcomputer'));
   const panel = document.createElement('section');
   panel.className = 'console-panel';
   const pages = [
-    [t('Schiffsdaten'), () => {
-      shipProfile(panel, ship);
-      consoleRows(panel, ship.decks.map((deck, index) => [
-        (index + 1) + ' · ' + t(deck.name),
-        shaftsAt(index).map(shaft => shaft.label + (stopEnabled(shaft,index) ? '' : ' ' + t('aus'))).join(' / ') + ' · ' + (secured(deck) ? t('Gesichert') : t('{count} aktiv',{count:deck.foes.length}))
-      ]));
-    }],
-    [t('Deckdaten'), () => consoleDeckPlan(panel)],
-    [t('Haltestellen'), () => consoleStops(panel)],
-    [t('Droidenbibliothek'), () => activeDroidPictures(panel)],
+    [t('Schiff'), () => consoleShipPanel(panel)],
+    [t('Deck'), () => consoleDeckPlan(panel)],
+    [t('Roboter'), () => activeDroidPictures(panel)],
     [t('Einsatzstatistik'), () => consoleRows(panel, [
       [t('Decks gesichert'), ship.decks.filter(secured).length + ' / ' + ship.decks.length],
       [t('Droiden ausgeschaltet'), statistics.destroyed],
@@ -1619,7 +1854,6 @@ function openConsole() {
     render();
   }, links));
   modal.append(links, panel);
-  dialogButton(t('Abmelden'), resume);
   buttons[0].click();
   buttons[0].focus();
 }
@@ -1806,14 +2040,18 @@ function planEnemy(game, time) {
     return score + Number(owner === enemySide) - Number(owner === game.playerSide);
   }, 0);
   const current = margin();
-  const skill = levelOf(game.target).level / 999;
+  const enemyLevel = levelOf(game.target).level;
+  const skill = enemyLevel / 999;
+  const connected = team.ports.filter(port=>port.fields.length).length;
+  // A large magazine needs some reusable contacts early enough to discharge twice.
+  const earlyReload = charges(enemyLevel)>connected && time<FIRING_TIME-CHARGE_LIFE-.15;
   let bestRow = -1;
-  let bestScore = 0;
+  let bestScore = -Infinity;
+  let bestMate = null;
   team.ports.forEach((port, row) => {
     if (!portAcceptsPulse(port,time)) return;
     const mate = team.ports[port.mate];
-    const needsMate = mate && !portPowered(mate, time);
-    if (needsMate && (team.ammo < 2 || time > FIRING_TIME - 1)) return;
+    const needsMate = mate && portAcceptsPulse(mate,time) && team.ammo>=2 && time<FIRING_TIME-.4;
 
     const previous = port.fired;
     const matePrevious = mate?.fired;
@@ -1822,17 +2060,22 @@ function planEnemy(game, time) {
     const gain = margin() - current;
     port.fired = previous;
     if (needsMate) mate.fired = matePrevious;
-    if (gain <= 0) return;
 
-    const score = gain * (needsMate ? .39 : 1) + (port.component === 'coil' ? .35 : 0) + Math.random() * (.65 - .5 * skill);
+    const reuseBonus = earlyReload && port.component!=='coil' ? 8 : 0;
+    const score = gain*(needsMate ? .39 : 1) + (port.component==='coil' ? .35 : 0)
+      + reuseBonus + Math.random()*(.65-.5*skill);
     if (score > bestScore) {
       bestScore = score;
       bestRow = row;
+      bestMate = needsMate ? port.mate : null;
     }
   });
-  if (bestRow >= 0) fireContact(game, enemySide, bestRow, time);
+  if (bestRow>=0) {
+    fireContact(game,enemySide,bestRow,time);
+    if (bestMate!==null) fireContact(game,enemySide,bestMate,time);
+  }
   const timeLeft = FIRING_TIME - time;
-  game.nextShot = time + clamp(timeLeft / (team.ammo + 1) * .79, .37, 4);
+  game.nextShot = time+clamp(timeLeft/(team.ammo+1)*.70,.065,earlyReload ? .55 : 3);
 }
 
 function animateDuelLetter(letter,entryDelay,won) {
@@ -1887,13 +2130,29 @@ function showDuelResult(game, fields) {
   overlay.append(lettering);
   game.canvas.parentElement.append(overlay);
   Array.from(lettering.children).forEach((letter,index)=>animateDuelLetter(letter,780+index*52,won));
-  game.status.textContent = t('{result} · {score} (Du : KI). Drücke eine Taste, um fortzufahren.',{result,score:summary});
+  game.status.textContent = t('{result} · {score}. Drücke eine Taste, um fortzufahren.',{result,score:summary});
   game.result = {won,summary,fields:[...fields]};
   game.actionButton.textContent = t('Weiter');
   game.actionButton.focus({preventScroll:true});
 }
 
 let duelLoss = null;
+let battleEnd = null;
+
+function finishAfterBlast(win,until) {
+  if (battleEnd && !battleEnd.win) return;
+  battleEnd = {win,until};
+  state = 'battle-end-blast';
+  hud();
+}
+
+function tickBattleEnd(dt) {
+  missionTime += dt;
+  if (missionTime<battleEnd.until) return;
+  const {win} = battleEnd;
+  battleEnd = null;
+  finish(win);
+}
 
 function showFieldGameOver(summary) {
   state = 'end';
@@ -1946,13 +2205,13 @@ function applyDuelResult(game, won, summary) {
     removeFoe(game.target, true);
     if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}));
   } else if (player.type !== 0) {
-    playerBlast();
+    droidBlast(player);
     returnToFunke();
     resume();
     hud();
     notice(t('{score} · Übernahme verloren. Du steuerst wieder {core}.',{score:summary,core:t(levels[0].name)}));
   } else {
-    duelLoss = {until:playerBlast(),summary};
+    duelLoss = {until:droidBlast(player),summary};
     player.hp = 0;
     state = 'duel-loss-blast';
     modal.close();
@@ -2336,9 +2595,10 @@ function duelAction(game) {
 }
 
 function updateDuelSideChoice(game) {
-  game.head.classList.toggle('awaiting-side-choice',!game.sideConfirmed);
   for (const side of sides) {
-    game[side].choice.setAttribute('aria-pressed',String(game.sideConfirmed && side===game.playerSide));
+    game[side].choice.setAttribute('aria-pressed',String(side===game.playerSide));
+    game[side].choiceText.hidden = game.sideConfirmed;
+    game[side].ammoElement.hidden = !game.sideConfirmed;
   }
 }
 
@@ -2359,8 +2619,8 @@ function assignDuelSide(game,playerSide) {
     const type = levelOf(own ? player : game.target);
     team.ammo = charges(type.level);
     team.header.className = 'duelist ' + sideClass(game, side);
-    team.title.textContent = t(type.name) + ' · Level ' + type.level;
-    team.role.textContent = own ? t('Du') : t('KI');
+    team.title.textContent = t(type.name);
+    team.level.textContent = 'Level ' + String(type.level).padStart(3,'0');
     drawDroidBadge(team.portrait, type, side === 'left' ? 1 : -1);
     team.meter.classList.toggle('enemy-meter', !own);
     team.buttons.forEach((button, row) => {
@@ -2394,7 +2654,7 @@ function openDuel() {
   modal.style.setProperty('--duel-board-accent',enemyColor);
   duel = game;
   const head = document.createElement('div');
-  head.className = 'duel-head awaiting-side-choice';
+  head.className = 'duel-head';
   game.head = head;
   const choices = document.createElement('div');
   choices.className = 'side-choices';
@@ -2422,19 +2682,27 @@ function openDuel() {
     team.header = document.createElement('div');
     team.portrait = document.createElement('canvas');
     team.portrait.className = 'droid-badge';
-    team.portrait.width = 70;
-    team.portrait.height = 36;
-    team.portrait.setAttribute('aria-hidden', 'true');
+    team.portrait.width = 180;
+    team.portrait.height = 144;
+    team.portrait.setAttribute('aria-hidden','true');
+    const identity = document.createElement('div');
+    identity.className = 'duel-identity';
     team.title = document.createElement('strong');
-    team.role = document.createElement('span');
-    team.role.className = 'duel-role';
+    team.level = document.createElement('small');
+    identity.append(team.title,team.level);
+    team.header.append(identity,team.portrait);
+    head.append(team.header);
+    const label = isLeft ? t('Links') : t('Rechts');
+    const choiceLabel = label + (team.boosted ? ' · ' + t('Dreifachabzweig + Spule') : '');
+    team.choice = dialogButton('',()=>chooseSide(game,side),choices);
+    team.choice.setAttribute('aria-label',choiceLabel);
+    team.choice.style.setProperty('--shot-color',game.sideColors[side]);
+    team.choiceText = document.createElement('span');
+    team.choiceText.textContent = choiceLabel;
     team.ammoElement = document.createElement('span');
     team.ammoElement.className = 'ammo';
     team.ammoElement.setAttribute('role','img');
-    team.header.append(team.portrait, team.title, team.role, team.ammoElement);
-    head.append(team.header);
-    const label = isLeft ? t('Links') : t('Rechts');
-    team.choice = dialogButton(label + (team.boosted ? ' · ' + t('Dreifachabzweig + Spule') : ''), () => chooseSide(game, side), choices);
+    team.choice.append(team.choiceText,team.ammoElement);
     team.meter = document.createElement('div');
     team.meter.className = 'duel-meter meter-' + side;
     if (isLeft) {
@@ -2477,17 +2745,10 @@ function openDuel() {
     board.append(ports);
   }
   assignDuelSide(game,'left');
-  const legend = document.createElement('div');
-  legend.className = 'legend';
-  Object.values(components).forEach(({symbol,name}) => {
-    const item = document.createElement('span');
-    item.textContent = symbol + ' ' + t(name);
-    legend.append(item);
-  });
   game.status = document.createElement('p');
   game.status.className = 'duel-status';
   game.status.setAttribute('role', 'status');
-  modal.append(head, choices, board, legend, game.status);
+  modal.append(head,choices,board,game.status);
   game.actionButton = dialogButton(t('Beginnen'),()=>duelAction(game));
   game.actionButton.className = 'primary duel-action';
   tickDuel(game.started);
@@ -2593,14 +2854,19 @@ function teslaStrength(fields) {
 }
 
 function drawDuelTesla(game,fields,time,motion) {
-  const {left,right,meeting} = teslaStrength(fields);
+  const {left,right,meeting:balance} = teslaStrength(fields);
+  const settleAt = Math.max(FIRING_TIME,...sides.flatMap(side=>game[side].ports.map(expiresAt)));
+  const overload = clamp((time-(FIRING_TIME-1.6))/(settleAt-FIRING_TIME+1.6),0,1);
+  const loser = left===right ? (game.playerSide==='left' ? 29 : 271) : left>right ? 271 : 29;
+  const meeting = balance+(loser-balance)*overload;
   const mark = left+':'+right;
   if (game.tesla.dataset.score!==mark) {
     game.tesla.dataset.score = mark;
     game.tesla.setAttribute('aria-label',t('Kontrollfelder · Links {left}, rechts {right}',{left,right}));
   }
   const beat = motion ? Math.floor(time*15) : 0;
-  if (game.teslaBeat===beat && game.teslaScore===mark) return;
+  if (game.teslaBeat===beat && game.teslaScore===mark && game.teslaOverload===overload) return;
+  game.teslaOverload = overload;
   game.teslaBeat = beat;
   game.teslaScore = mark;
   const ctx = game.tesla.getContext('2d');
@@ -2626,12 +2892,29 @@ function drawDuelTesla(game,fields,time,motion) {
     ctx.fill();
     ctx.fillStyle = '#ecfaff';
     ctx.fillRect(x-7,crest-3,14,1.5);
+    if (x===loser && overload>.84) {
+      ctx.save();
+      ctx.strokeStyle = '#fff2bd';
+      ctx.globalAlpha = (overload-.84)/.16 * (.55+.45*Math.sin(beat*2.2)**2);
+      ctx.shadowColor = '#fff2a1';
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x,crest,18,8,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     const direction = side==='left' ? 1 : -1;
     const source = x+direction*14;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.fillText(String(strength),x,85);
+    if (overload>=1 && x===loser) continue;
     ctx.save();
     const power = strength/12;
-    ctx.globalAlpha = .26+.70*power;
+    ctx.globalAlpha = (.26+.70*power) * (x===loser ? 1-overload : 1);
     ctx.shadowColor = color;
     ctx.shadowBlur = 3+power*7;
     ctx.lineJoin = 'round';
@@ -2651,17 +2934,13 @@ function drawDuelTesla(game,fields,time,motion) {
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = color;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 12px ui-monospace, monospace';
-    ctx.fillText(String(strength),x,85);
   }
   ctx.save();
   ctx.lineWidth = 1.25;
   ctx.lineCap = 'round';
   for (let spark=0;spark<9;spark++) {
     const angle = spark*2.399963+beat*.24;
-    const length = 6+Math.abs(Math.sin(spark*11.7+beat*.81))*12;
+    const length = 6+Math.abs(Math.sin(spark*11.7+beat*.81))*(12+overload*12);
     const radius = 3+spark%3;
     ctx.strokeStyle = spark%3===0 ? '#f6ffff' : spark%2===0 ? game.sideColors.left : game.sideColors.right;
     ctx.globalAlpha = .38+length/30;
@@ -3307,15 +3586,9 @@ function adjustCamera(yaw = 0, pitch = 0, zoom = 0) {
   camera.zoom = clamp(camera.zoom + zoom, 6, 31);
 }
 
-const cameraMoves = {
-  left:[-.22,0,0], right:[.22,0,0], up:[0,.13,0],
-  down:[0,-.13,0], near:[0,0,-1.7], far:[0,0,1.7]
-};
-document.querySelectorAll('[data-camera]').forEach(button => {
-  button.onclick = () => adjustCamera(...cameraMoves[button.dataset.camera]);
-});
 let drag = null;
 let hoverPoint = null;
+
 world.addEventListener('pointerdown', event => {
   if (state !== 'play' || event.button !== 0 || drag) return;
   hoverPoint = null;
@@ -3346,6 +3619,14 @@ world.addEventListener('wheel', event => {
 
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','Space']);
 window.addEventListener('keydown', event => {
+  if (event.code==='Escape' && (state==='play' || state==='pause')) {
+    event.preventDefault();
+    if (!event.repeat) {
+      if (state==='pause') resume();
+      else pause();
+    }
+    return;
+  }
   if (state === 'console' && libraryStep && ['ArrowLeft','ArrowRight'].includes(event.code)) {
     if (!event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
@@ -3392,7 +3673,6 @@ window.addEventListener('keydown', event => {
       event.preventDefault();
       triggerEvent();
     }
-    if (event.code === 'Escape') pause();
     if (event.code === 'KeyQ') adjustCamera(-.22);
     if (event.code === 'KeyR') adjustCamera(.22);
   }
@@ -3438,6 +3718,7 @@ function boot() {
     if (state === 'duel') tickDuel(now);
     if (state === 'duel-result') drawCircuit(duel,duel.result.fields,duelTime(duel,now));
     if (state === 'duel-loss-blast') tickDuelLoss(dt);
+    if (state === 'battle-end-blast') tickBattleEnd(dt);
     if (state==='title' || state.startsWith('title-')) renderTitleParade(now);
     else render();
     requestAnimationFrame(frame);
