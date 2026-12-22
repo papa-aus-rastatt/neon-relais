@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.63.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.63.2&lang=en)**
+**[Play Neon-Rebels v0.64.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.0&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -33,11 +33,13 @@ Each ship has its own deck layouts, crew and lift network. Some journeys require
 - **Deck** shows moving droids, lifts, terminals, charging pads, lockers and open or closed doors. Hover over a marker to identify it.
 - **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models. The scrollable table reveals class, drive, weapons and features letter by letter.
 
-Captured hosts burn out faster at higher levels. Level 500 lasts 80 seconds and Commando (999) lasts 40 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. The energy bar beneath the playfield shows your chassis integrity. Droids destroyed by gunfire explode and can damage nearby droids. Losing your chassis to gunfire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time over 15 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
+In the lift, select a reachable floor with **W / S** or **↑ / ↓**. The map animates the route. Press **Enter** to travel.
+
+Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and Commando (999) lasts 80 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. The outlined energy bar beneath the playfield shows whichever is lower: chassis integrity or remaining host charge. Droids destroyed by gunfire explode and can damage nearby droids. Losing your chassis to gunfire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time at a fixed rate. An empty battery takes 15 seconds to fill, and a half-full battery takes 7.5 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
 
 ## Circuit duels
 
-1. **Orient for up to 15 seconds.** The twelve nodes alternate between the two side colors, six each. Choose a side with **A / D**, **← / →**, or the side buttons. The left side is preselected. Once you choose a side, cartridges replace the side labels. The left and right colors stay fixed. Two Tesla coils show the score. The stronger arc pushes the sparks toward the losing coil and overloads it at the end of the round. Select **Begin** or press **Space** to skip the countdown.
+1. **Orient for up to 15 seconds.** The twelve nodes alternate between the two side colors, six each. Choose a side with **A / D**, **← / →**, or the side buttons. The left side is preselected. Droids are shown at the outer edges, with their names and levels alongside them. Cartridges replace the side labels when the firing window opens. The left and right colors stay fixed. Two Tesla coils show the score. The stronger arc pushes the sparks toward the losing coil and overloads it at the end of the round. Select **Begin** or press **Space** to skip the countdown.
 2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The AI tries to spend all its shots before the firing window closes. Cartridge icons show how many shots each side has left. The colored fill shows each contact’s remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Light pulses show the direction of energy flow. A coil input discharges normally while its output stays powered. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
 3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. The board remains visible and latched coils keep animating until you press a key or select **Continue**. After a failed takeover, the droid you were controlling briefly explodes. If it was 001, the animated **Game over** appears directly in the playfield.
 

@@ -1,6 +1,7 @@
 'use strict';
 
 const english = {
+  "W / S oder ↑ / ↓ wählen · Enter fährt zum Ziel.": "Select with W / S or ↑ / ↓ · Press Enter to travel.",
   "{result} · {score}. Drücke eine Taste, um fortzufahren.": "{result} · {score}. Press any key to continue.",
   "Schiff": "Ship",
   "Roboter": "Robots",

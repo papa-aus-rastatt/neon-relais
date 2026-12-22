@@ -37,8 +37,9 @@ dialog { width: min(475px, calc(100% - 18px)); max-height: calc(100% - 18px); ov
 dialog::backdrop { background: #050b12c9; }
 dialog h2 { margin: 0 0 9px; font-size: clamp(23px, 4vw, 33px); letter-spacing: -.045em; }
 dialog p { color: var(--muted); line-height: 1.45; }
-.lift-list { display: grid; gap: 6px; margin: 12px 0; }
+.lift-list { display: grid; gap: 6px; margin: 12px 0; max-height: 28vh; overflow-y: auto; padding: 3px; }
 .lift-list button { text-align: left; }
+.lift-list button[aria-current] { border-color: #fff1aa; color: #fff1aa; }
 dialog.duel { --player: var(--duel-player,#71edca); width: min(850px, calc(100% - 14px)); }
 .duel-head { margin: 6px 0; align-items: flex-start; }
 .duel-head div { min-width: 0; }
@@ -350,8 +351,20 @@ dialog .title-logo {
   color: var(--muted);
   font-size: 13px;
 }
-#energy-bar { width: 100%; height: 12px; accent-color: var(--player); }
-#energy-bar[data-low="true"] { accent-color: #ff886d; }
+#energy-bar {
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid #869ea9;
+  border-radius: 5px;
+  background: #101a21;
+  --energy-fill: var(--player);
+}
+#energy-bar[data-low="true"] { --energy-fill: #ff886d; }
+#energy-bar::-webkit-progress-bar { background: #101a21; }
+#energy-bar::-webkit-progress-value { background: var(--energy-fill); }
+#energy-bar::-moz-progress-bar { background: var(--energy-fill); }
 #charging-status { white-space: nowrap; text-align: right; }
 
 .duel-head {
@@ -360,7 +373,7 @@ dialog .title-logo {
   align-items: center;
   gap: 4px;
 }
-.duelist { display: flex; align-items: center; justify-content: space-between; gap: 3px; }
+.duelist { display: flex; align-items: center; justify-content: flex-start; gap: 5px; }
 .duelist:last-child { flex-direction: row-reverse; text-align: right; }
 .duel-head .duel-identity { text-align: inherit; overflow-wrap: anywhere; }
 .duel-identity small { display: block; opacity: .8; }

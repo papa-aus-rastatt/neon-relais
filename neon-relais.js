@@ -229,9 +229,12 @@ function hud() {
   timer.classList.toggle('host-critical', remaining !== null && remaining <= 10);
   $('#battery-bonus').textContent = '+' + player.batteryBonus + ' s';
   const energy = $('#energy-bar');
-  energy.max = level.hp;
-  energy.value = player.hp;
-  energy.dataset.low = String(player.hp/level.hp<.3);
+  const integrity = player.hp/level.hp;
+  const battery = player.hostExpiresAt===null ? 1 :
+    (player.hostExpiresAt-missionTime)/(hostLifetime(level.level)+player.batteryBonus);
+  const energyRemaining = clamp(Math.min(integrity,battery),0,1);
+  energy.value = energyRemaining;
+  energy.dataset.low = String(energyRemaining<.3);
   const charging = chargeSession && chargeSession.until > missionTime;
   $('#charging-status').textContent = charging ? t('Lädt · {seconds} s',{seconds:Math.ceil(chargeSession.until-missionTime)}) : '';
   if (ship.wideDecks) {
@@ -440,26 +443,21 @@ function tickPlayerCharge(dt) {
   }
 
   const model = levelOf(player);
-  const integrityMissing = Math.max(0,model.hp-player.hp);
   const hostCapacity = player.hostExpiresAt === null ? 0 : hostLifetime(model.level)+player.batteryBonus;
-  const before = missionTime-dt;
-  const hostRemaining = clamp((player.hostExpiresAt ?? before)-before,0,hostCapacity);
-  if ((!chargeSession || chargeSession.type!==player.type || chargeSession.until<=before) &&
-      (integrityMissing>1e-6 || hostRemaining<hostCapacity-1e-6)) {
-    chargeSession = {
-      type:player.type,until:before+RECHARGE_TIME,
-      integrityRate:integrityMissing/RECHARGE_TIME,
-      batteryRate:(hostCapacity-hostRemaining)/RECHARGE_TIME
-    };
-  }
-  const elapsed = chargeSession ? clamp(chargeSession.until-before,0,dt) : 0;
-  player.hp = Math.min(model.hp,player.hp+(chargeSession?.integrityRate ?? 0)*elapsed);
+  player.hp = Math.min(model.hp,player.hp+model.hp*dt/RECHARGE_TIME);
   if (player.type===0) player.coreHp = player.hp;
+
+  let batteryMissing = 0;
   if (hostCapacity) {
-    const charged = hostRemaining + (chargeSession?.batteryRate ?? 0)*elapsed;
-    player.hostExpiresAt = missionTime+Math.min(hostCapacity,charged);
+    const before = missionTime-dt;
+    const hostRemaining = clamp(player.hostExpiresAt-before,0,hostCapacity);
+    const charged = Math.min(hostCapacity,hostRemaining+hostCapacity*dt/RECHARGE_TIME);
+    player.hostExpiresAt = missionTime+charged;
+    batteryMissing = (hostCapacity-charged)/hostCapacity;
   }
-  if (chargeSession && chargeSession.until<=missionTime) chargeSession = null;
+
+  const remaining = Math.max(1-player.hp/model.hp,batteryMissing)*RECHARGE_TIME;
+  chargeSession = remaining>1e-6 ? {until:missionTime+remaining} : null;
 }
 
 function fire(body, friendly) {
@@ -498,8 +496,8 @@ function seesPlayer(foe) {
 }
 
 function hostLifetime(level) {
-  // 160 seconds at level 1, 80 at level 500, and 40 at level 999.
-  return Math.round(160 * Math.pow(.25,(level-1)/998));
+  // 320 seconds at level 1, 160 at level 500, and 80 at level 999.
+  return 2 * Math.round(160 * Math.pow(.25,(level-1)/998));
 }
 
 function returnToFunke() {
@@ -1023,7 +1021,7 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
         } else {
           ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
         }
-        if (selection) ctx.fillStyle = sectionThreatColor(deck,block.section);
+        if (selection && !activeShaft) ctx.fillStyle = sectionThreatColor(deck,block.section);
         ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
         if (cutaway) drawCutawayGrid(ctx,block,y,deckHeight,cleared);
         ctx.strokeStyle = selection?.floor===index ? '#fff1aa' : current && selection ? '#b5fff1' : here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? '#7898f4' : '#74909b';
@@ -1078,6 +1076,18 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
       for (const stop of shaft.stops) {
         ctx.fillStyle = accent;
         ctx.fillRect(x-6,yAt(stop)-3,12,6);
+      }
+      if (activeShaft===shaft && selection?.floor!=null) {
+        const from = yAt(deckIndex), to = yAt(selection.floor);
+        const progress = now ? ((now-selection.started)%1250)/1250 : 1;
+        ctx.strokeStyle = '#fff1aa';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x,from);
+        ctx.lineTo(x,to);
+        ctx.stroke();
+        ctx.fillStyle = '#fff1aa';
+        ctx.fillRect(x-5,from+(to-from)*progress-3,10,6);
       }
       const labelY = 10;
       ctx.fillStyle = '#0a151d';
@@ -1396,19 +1406,62 @@ function useLift() {
   }
   show('lift', ship.name + ' · ' + t('Schacht {shaft}',{shaft:shaft.label}));
   paragraph(t('Aktuelles Deck · {deck}',{deck:t(activeDeck().name)}));
+  paragraph(t('W / S oder ↑ / ↓ wählen · Enter fährt zum Ziel.'));
+  const selection = {floor:null,shaft,started:0};
+  const draw = shipProfile(modal,ship,shaft,true,selection);
+  const canvas = modal.querySelector('.ship-profile');
   const list = document.createElement('div');
   list.className = 'lift-list';
-  ship.decks.forEach((deck, index) => {
-    const available = stopEnabled(shaft,index);
-    const current = index === deckIndex;
-    const status = current ? t('Hier') : !shaft.stops.includes(index) ? t('Kein Halt') :
-      !available ? t('Halt aus') : secured(deck) ? t('Gesichert') : t(deck.foes.length===1 ? '{count} Feinddroide' : '{count} Feinddroiden',{count:deck.foes.length});
-    const button = dialogButton((index + 1) + ' · ' + t(deck.name) + ' · ' + status, () => travel(shaft,index), list);
-    button.disabled = current || !available;
+  list.tabIndex = 0;
+  const destinations = new Map();
+  for (const index of [...shaft.stops].sort((a,b)=>a-b)) {
+    if (index===deckIndex || !stopEnabled(shaft,index)) continue;
+    const floor = ship.decks[index];
+    const status = secured(floor) ? t('Gesichert') :
+      t(floor.foes.length===1 ? '{count} Feinddroide' : '{count} Feinddroiden',{count:floor.foes.length});
+    const button = dialogButton((index+1)+' · '+t(floor.name)+' · '+status,()=>travel(shaft,index),list);
+    destinations.set(index,button);
+    button.addEventListener('focus',()=>{
+      destinations.get(selection.floor)?.removeAttribute('aria-current');
+      selection.floor = index;
+      selection.started = performance.now();
+      button.setAttribute('aria-current','true');
+      draw(0);
+    });
+  }
+  list.addEventListener('keydown',event=>{
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    if (event.code==='Enter' || event.code==='NumpadEnter') {
+      event.preventDefault();
+      if (!event.repeat && selection.floor!==null) travel(shaft,selection.floor);
+      return;
+    }
+    const up = event.code==='KeyW' || event.code==='ArrowUp';
+    const down = event.code==='KeyS' || event.code==='ArrowDown';
+    if (!up && !down) return;
+    event.preventDefault();
+    const current = selection.floor ?? deckIndex;
+    const ordered = [...destinations.keys()];
+    if (up) ordered.reverse();
+    const next = ordered.find(index=>up ? index<current : index>current);
+    if (next!==undefined) destinations.get(next).focus();
   });
   modal.append(list);
   dialogButton(t('Schließen'), resume);
-  shipProfile(modal,ship,shaft);
+  list.focus({preventScroll:true});
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let lastFrame = 0;
+    function animateRoute(now) {
+      if (state!=='lift' || !canvas.isConnected) return;
+      if (selection.floor!==null && now-lastFrame>=32) {
+        draw(now);
+        lastFrame = now;
+      }
+      requestAnimationFrame(animateRoute);
+    }
+    requestAnimationFrame(animateRoute);
+  }
 }
 
 const mapColors = { player:'#71edca', droid:'#ff9a79', lift:'#a3dcff', terminal:'#ffd18b', charge:'#b4e68b' };
@@ -2597,14 +2650,11 @@ function duelAction(game) {
 function updateDuelSideChoice(game) {
   for (const side of sides) {
     game[side].choice.setAttribute('aria-pressed',String(side===game.playerSide));
-    game[side].choiceText.hidden = game.sideConfirmed;
-    game[side].ammoElement.hidden = !game.sideConfirmed;
   }
 }
 
 function chooseSide(game, playerSide, now = performance.now()) {
   if (duel !== game || duelTime(game,now)>=0) return;
-  game.sideConfirmed = true;
   assignDuelSide(game,playerSide);
 }
 
@@ -2649,7 +2699,7 @@ function openDuel() {
   const playerColor = duelPlayerColor(enemyColor);
   const game = {
     ...makeBoard(),target,sideColors:{left:playerColor,right:enemyColor},started,firingAt:started+ORIENTATION*1000,
-    nextShot:1.2,playerSide:'left',sideConfirmed:false,renderedPhase:null
+    nextShot:1.2,playerSide:'left',renderedPhase:null
   };
   modal.style.setProperty('--duel-board-accent',enemyColor);
   duel = game;
@@ -2690,7 +2740,7 @@ function openDuel() {
     team.title = document.createElement('strong');
     team.level = document.createElement('small');
     identity.append(team.title,team.level);
-    team.header.append(identity,team.portrait);
+    team.header.append(team.portrait,identity);
     head.append(team.header);
     const label = isLeft ? t('Links') : t('Rechts');
     const choiceLabel = label + (team.boosted ? ' · ' + t('Dreifachabzweig + Spule') : '');
@@ -2701,6 +2751,7 @@ function openDuel() {
     team.choiceText.textContent = choiceLabel;
     team.ammoElement = document.createElement('span');
     team.ammoElement.className = 'ammo';
+    team.ammoElement.hidden = true;
     team.ammoElement.setAttribute('role','img');
     team.choice.append(team.choiceText,team.ammoElement);
     team.meter = document.createElement('div');
@@ -3098,10 +3149,6 @@ function tickDuel(now) {
   const time = duelTime(game, now);
   const preparing = time < 0;
   const firing = !preparing && time < FIRING_TIME;
-  if (!preparing && !game.sideConfirmed) {
-    game.sideConfirmed = true;
-    updateDuelSideChoice(game);
-  }
   rememberFields(game, time);
   if (firing) planEnemy(game, time);
 
@@ -3112,7 +3159,12 @@ function tickDuel(now) {
       t('W / S oder ↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.') :
       t('Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.');
     game.status.textContent = phase + ' · ' + instruction;
-    sides.forEach(side => game[side].choice.disabled = !preparing);
+    for (const side of sides) {
+      const team = game[side];
+      team.choice.disabled = !preparing;
+      team.choiceText.hidden = !preparing;
+      team.ammoElement.hidden = preparing;
+    }
     game.actionButton.textContent = preparing ? t('Beginnen') : t('Flucht');
   }
 

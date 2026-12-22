@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.63.2 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.63.2&lang=de) · [Play Neon-Rebels v0.63.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.63.2&lang=en)**
+**[Neon-Rebels Vers. 0.64.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.0&lang=de) · [Play Neon-Rebels v0.64.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.0&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -37,6 +37,8 @@ Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt mit sichtbarem Antrie
 - **Deck** zeigt die sich bewegenden Droiden, Fahrstühle, Konsolen, Ladepunkte, Schränke sowie offene und geschlossene Türen. Fahre mit der Maus über eine Markierung, um sie zu identifizieren.
 - **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
 
+Im Fahrstuhl wählst du mit **W / S** oder **↑ / ↓** einen erreichbaren Halt. Die Karte animiert den Fahrweg. Mit **Enter** fährst du zum Ziel.
+
 ## Droiden und Sonderfähigkeiten
 
 Die Gegner haben einen sichtbaren 90°-Sichtkegel, der sich beim Angriff rot färbt. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
@@ -53,11 +55,11 @@ Ab Level 600 sind bis zu zwei Fähigkeiten möglich, ab Level 900 bis zu drei. M
 
 ## Wirtsverschleiß
 
-Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der Stufe 500 hält 80 Sekunden, Kommando (999) hält 40 Sekunden. Die Zeit läuft während des Spiels. Beim Ausbrennen übernimmt Funke (001) mit seiner zuvor gespeicherten Integrität und nimmt durch die Selbstzerstörung des Wirts keinen Schaden. Unter dem Spielfeld zeigt ein Energiebalken die Integrität des gesteuerten Chassis. Tödlicher Beschuss lässt Droiden explodieren. Nahe Droiden können dabei Schaden nehmen. Wird dein Chassis durch Beschuss zerstört, endet der Einsatz. Fahre auf einen Ladepunkt und bleib dort stehen. Über 15 Sekunden füllt er Integrität und Wirtsbatterie wieder auf. Mit **E** kannst du Schränke durchsuchen. Jeder gefundene Akkupack erhöht die maximale und aktuelle Wirtszeit um zehn Sekunden. Die Akkureserve bleibt beim Wirtswechsel und beim Rückfall auf Funke erhalten.
+Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der Stufe 500 hält 160 Sekunden, Kommando (999) hält 80 Sekunden. Die Zeit läuft während des Spiels. Beim Ausbrennen übernimmt Funke (001) mit seiner zuvor gespeicherten Integrität und nimmt durch die Selbstzerstörung des Wirts keinen Schaden. Der umrandete Energiebalken unter dem Spielfeld zeigt den niedrigeren Stand von Integrität und Wirtsladung. Tödlicher Beschuss lässt Droiden explodieren. Nahe Droiden können dabei Schaden nehmen. Wird dein Chassis durch Beschuss zerstört, endet der Einsatz. Fahre auf einen Ladepunkt und bleib dort stehen. Er füllt Integrität und Wirtsbatterie mit fester Rate auf. Von leer bis voll dauert es 15 Sekunden, ab halber Ladung 7,5 Sekunden. Mit **E** kannst du Schränke durchsuchen. Jeder gefundene Akkupack erhöht die maximale und aktuelle Wirtszeit um zehn Sekunden. Die Akkureserve bleibt beim Wirtswechsel und beim Rückfall auf Funke erhalten.
 
 ## Platinenkampf
 
-1. **Orientierung, bis zu 15 Sekunden.** Die zwölf Kontrollfelder tragen abwechselnd die beiden Seitenfarben, sechs Felder je Seite. Wähle mit **A / D**, **← / →** oder den Schaltflächen eine Seite. Links ist beim Öffnen vorausgewählt. Nach der Auswahl ersetzen Patronen die Seitenbeschriftungen. Die Farben von linker und rechter Seite bleiben fest. Über der Platine zeigen zwei Teslaspulen den Stand. Die stärkere Seite drückt den Funken zur Gegenseite und überlädt ihre Spule zum Rundenende. **Beginnen** oder die **Leertaste** überspringt den Starttimer.
+1. **Orientierung, bis zu 15 Sekunden.** Die zwölf Kontrollfelder tragen abwechselnd die beiden Seitenfarben, sechs Felder je Seite. Wähle mit **A / D**, **← / →** oder den Schaltflächen eine Seite. Links ist beim Öffnen vorausgewählt. Die Roboter stehen außen, Name und Level jeweils direkt daneben. Mit Beginn des Feuerfensters ersetzen Patronen die Seitenbeschriftungen. Die Farben von linker und rechter Seite bleiben fest. Über der Platine zeigen zwei Teslaspulen den Stand. Die stärkere Seite drückt den Funken zur Gegenseite und überlädt ihre Spule zum Rundenende. **Beginnen** oder die **Leertaste** überspringt den Starttimer.
 2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Die KI versucht, alle Schüsse innerhalb des Feuerfensters abzugeben. Die verbleibenden Schüsse stehen auf beiden Seiten als Patronen. Die Farbfüllung zeigt die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
 3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Die Platine bleibt unter „Übernommen“ oder „Abgewehrt“ sichtbar. Spulenausgänge bleiben bis zur Bestätigung per Taste oder über **Weiter** animiert. Bei „Abgewehrt“ explodiert dein gesteuerter Droide kurz. War es 001, erscheint „Spielende“ direkt im Spielfeld.
 
