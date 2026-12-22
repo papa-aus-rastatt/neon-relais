@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.64.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.1&lang=en)**
+**[Play Neon-Rebels v0.64.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.2&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -16,7 +16,7 @@ Choose **English** or **Deutsch** from **Main menu → Options**. The browser re
 | --- | --- |
 | W / S | Move forward or backward |
 | A / D | Strafe left or right |
-| Mouse pointer | Aim |
+| Mouse pointer | Aim. Turn speed depends on the chassis. |
 | Space | Fire in the aiming direction |
 | E | Interact with the nearest available target |
 | Drag and scroll | Rotate, tilt and zoom the camera |

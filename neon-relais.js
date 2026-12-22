@@ -531,25 +531,24 @@ function tickShip(dt) {
   tickHostWear();
   tickDoors(dt);
   const before = {x:player.x,z:player.z};
-  updatePlayerAim();
+  const model = levelOf(player);
+  const turnStep = model.turnRate*dt;
+  updatePlayerAim(turnStep);
   const side = Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
   const forward = Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
   const length = Math.hypot(side,forward);
   if (length) {
     const heading = aimWithPointer ? player.heading : camera.yaw;
-    const stride = levelOf(player).speed*dt/length;
+    const stride = model.speed*dt/length;
     const depth = aimWithPointer ? forward : -forward;
     const x = Math.cos(heading)*side + Math.sin(heading)*depth;
     const z = -Math.sin(heading)*side + Math.cos(heading)*depth;
-    if (!aimWithPointer) player.heading = Math.atan2(x,z);
+    if (!aimWithPointer) turn(player,Math.atan2(x,z),turnStep);
     move(player,x*stride,z*stride);
   }
   tickPlayerCharge(dt);
   player.cooldown -= dt;
-  if (keys.has('Space')) {
-    if (length) updatePlayerAim();
-    fire(player,true);
-  }
+  if (keys.has('Space')) fire(player,true);
   tickRepair(player,false);
   updateCloak(player,distance(before,player) > .001,dt);
   tickDroids(dt);
@@ -3269,7 +3268,7 @@ function pointerRay(view,point,width,height) {
   return normalize(view.back.map((value,axis)=>-value+view.right[axis]*horizontal+view.up[axis]*vertical));
 }
 
-function updatePlayerAim() {
+function updatePlayerAim(turnStep) {
   if (!aimWithPointer || !hoverPoint || !world.clientWidth || !world.clientHeight) return;
   const view = cameraBasis();
   const ray = pointerRay(view,hoverPoint,world.clientWidth,world.clientHeight);
@@ -3277,7 +3276,7 @@ function updatePlayerAim() {
   if (ray[1]>=0 && !target) return;
   const depth = ray[1]<0 ? (.42-view.eye[1])/ray[1] : 0;
   const point = target ?? {x:view.eye[0]+ray[0]*depth,z:view.eye[2]+ray[2]*depth};
-  if (distance(player,point)>.10) player.heading = aimAt(player,point);
+  if (distance(player,point)>.10) turn(player,aimAt(player,point),turnStep);
 }
 
 function makeRenderer() {
