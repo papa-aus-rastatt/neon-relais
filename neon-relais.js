@@ -165,7 +165,6 @@ function resetRun() {
   resetDroidBehavior(player);
   const cabinets = ship.decks.flatMap(deck=>deck.cabinets ?? []);
   for (const cabinet of cabinets) {
-    cabinet.searched = false;
     cabinet.hasPack = Math.random()<.20;
   }
   if (cabinets.length && !cabinets.some(cabinet=>cabinet.hasPack)) {
@@ -178,6 +177,7 @@ function resetRun() {
     deck.blasts = [];
     deck.foes = distributeDroids(deck,deck===activeDeck());
   });
+  hideParts();
   resetDeck();
 }
 
@@ -451,15 +451,15 @@ function currentEvent() {
   }
   const foe = transferTarget();
   const shaft = nearbyShaft();
-  if (foe) consider(foe,Infinity,t('{droid} übernehmen',{droid:t(levelOf(foe).name)}),startTransfer);
+  if (foe) return {label:t('{droid} übernehmen',{droid:t(levelOf(foe).name)}),action:startTransfer};
   if (shaft) {
     const status = stopEnabled(shaft,deckIndex) ? '' : ' · ' + t('Halt aus');
     consider(shaftStop(shaft).platform,1.65,t('Schacht {shaft}',{shaft:shaft.label}) + status,useLift);
   }
-  consider(localConsole(player).fixture,1.65,t('Bordcomputer'),openConsole);
-  for (const cabinet of activeDeck().cabinets ?? []) {
-    if (!cabinet.searched) consider(cabinet,1.65,t('Schrank durchsuchen'),()=>searchCabinet(cabinet));
-  }
+  const core = deckIndex===coreFloor(ship) && foundParts.size===partKinds.length;
+  consider(localConsole(player).fixture,1.65,t(core ? 'Hauptcomputer übernehmen' : 'Bordcomputer'),core ? takeOverCore : openConsole);
+  const spot = nearestFurniture();
+  if (spot) consider(spot,1.1,t(furnitureNames[spot.item.kind]),()=>searchFurniture(spot.item));
   const wreck = hasAbility(player,'helper') ? nearestWreck(player) : null;
   if (wreck) consider(wreck,1.6,t('{droid} reparieren',{droid:t(levelOf(wreck.body).name)}),() => {
     if (beginRepair(player,wreck)) notice(t('Reparatur läuft. Bleib 30 Sekunden beim Wrack.'));
@@ -474,19 +474,6 @@ function triggerEvent() {
   const interaction = currentEvent();
   if (interaction) interaction.action();
   else startTransfer();
-}
-
-function searchCabinet(cabinet) {
-  if (cabinet.searched) return;
-  cabinet.searched = true;
-  if (!cabinet.hasPack) {
-    notice(t('Der Schrank ist leer.'));
-    return;
-  }
-  player.batteryBonus += BATTERY_PACK_TIME;
-  if (player.hostExpiresAt !== null) player.hostExpiresAt += BATTERY_PACK_TIME;
-  hud();
-  notice(t('Akkupack gefunden · +{seconds} s Wirtszeit.',{seconds:BATTERY_PACK_TIME}));
 }
 
 function tickPlayerCharge(dt) {
@@ -726,13 +713,14 @@ function resume() {
 function start() {
   resetRun();
   resume();
-  notice(ship.name + ' · ' + t('Die Bordcomputer zeigen alle Schachtverbindungen.'));
+  notice(ship.name + ' · ' + t('Übernimm alle Droiden oder finde die fünf Platinenteile.'));
 }
 
-function finish(win) {
+function finish(win, byCore = false) {
   duel = null;
   show('end', win ? t('Raumschiff gesichert') : t('Signal verloren'));
-  paragraph(win ? t('Alle Decks der {ship} sind gesichert.',{ship:ship.name}) : t('Dein Servicedroide ist ausgefallen.'));
+  paragraph(byCore ? t('Du steuerst den Hauptcomputer der {ship}. Alle Droiden sind abgeschaltet.',{ship:ship.name}) :
+    win ? t('Alle Decks der {ship} sind gesichert.',{ship:ship.name}) : t('Dein Servicedroide ist ausgefallen.'));
   dialogButton(t('Neuer Einsatz'), start).className = 'primary';
   dialogButton(t('Schiff wechseln'), selectShip);
 }
@@ -1254,6 +1242,8 @@ function renderGameHelp(content) {
     return group;
   }
 
+  partsHelp(section('Platinenteile und Hauptcomputer'));
+
   const controls = section('Steuerung und Kamera');
   consoleRows(controls,[
     [keyPair('KeyW','KeyS'),t('Vorwärts und rückwärts fahren')],
@@ -1364,7 +1354,7 @@ function showTitlePage(page = 'menu', focus = true) {
       content.append(message);
     }
     const back = dialogButton(t('Zum Hauptmenü'),()=>showTitlePage(),content);
-    if (focus) back.focus();
+    if (focus) back.focus({preventScroll:true});
   }
   renderTitleParade(performance.now());
 }
@@ -1645,7 +1635,7 @@ function consoleDeckPlan(panel) {
       ctx.fillText(deckSectionNumber(deckIndex,deck,0),x((boundary-halfWidth)/2),y(-12));
       ctx.fillText(deckSectionNumber(deckIndex,deck,1),x((boundary+halfWidth)/2),y(-12));
     }
-    deck.furniture.forEach(item => rect(item, '#2b424d'));
+    deck.furniture.forEach(item => rect(item, item.searched ? '#22343d' : furnitureNames[item.kind] ? '#7d6a50' : '#2b424d'));
     deck.walls.forEach(wall => rect(wall, '#63808a'));
     for (const door of doors) {
       const open = door.travel>.5;
@@ -1670,7 +1660,7 @@ function consoleDeckPlan(panel) {
       ctx.fillText(shaft.label,x(platform.x),y(platform.z));
     });
     for (const cabinet of deck.cabinets ?? []) dot(cabinet,cabinet.searched ? '#677881' : '#ce9e71',4,t('Schrank'));
-    for (const {fixture} of deck.consoles) dot(fixture, mapColors.terminal, 6, t('Bordcomputer'));
+    for (const {fixture} of deck.consoles) dot(fixture, mapColors.terminal, 6, t(deckIndex===coreFloor(ship) ? 'Hauptcomputer' : 'Bordcomputer'));
     const station = chargerOnDeck();
     if (station) dot(station, mapColors.charge, 7, t('Ladestation'));
     foes().forEach(foe => dot(foe, mapColors.droid, 4, t(levelOf(foe).name)+' · Level '+levelOf(foe).level));
@@ -2025,7 +2015,8 @@ function openConsole() {
       [t('Droiden übernommen'), statistics.captured],
       [t('Übernahmen abgewehrt'), statistics.rejected],
       [t('Aktuelles Chassis'), t(levelOf(player).name) + ' · Level ' + levelOf(player).level]
-    ])]
+    ])],
+    [t('Platine'), () => consolePartsPanel(panel)]
   ];
   const buttons = pages.map(([label, render], index) => dialogButton(label, () => {
     buttons.forEach((button, current) => button.setAttribute('aria-pressed', String(current === index)));
@@ -3449,6 +3440,16 @@ function makeRenderer() {
         box(mesh,x,1.12,z,w*.73,.055,d*.76,'#173440');
         box(mesh,x,1.175,z-.22,w*.47,.022,.78,'#ffd18b');
         box(mesh,x,1.175,z+.47,w*.54,.023,.24,'#7adac3');
+        if (deckIndex===coreFloor(ship)) {
+          // The main computer towers above every other console and carries five sockets.
+          for (const side of [-1,1]) {
+            box(mesh,x,0,z+side*(d/2+.16),w+.10,2.05,.26,'#39476b');
+            box(mesh,x,2.05,z+side*(d/2+.16),w+.14,.08,.32,'#b9a4ff');
+            box(mesh,x,.45,z+side*(d/2+.30),w*.55,1.25,.03,'#7fe9ff');
+          }
+          box(mesh,x,1.72,z,w*.5,.34,d+.1,'#39476b');
+          partKinds.forEach((kind,index)=>box(mesh,x,2.06,z+(index-2)*d*.19,.30,.05,.20,circuitParts[kind].color));
+        }
       } else if (kind === 'cabinet') {
         box(mesh,x,0,z,w,1.23,d,'#436776');
         box(mesh,x,1.23,z,w+.04,.07,d+.04,'#7796a1');
@@ -3985,6 +3986,13 @@ document.querySelectorAll('[data-key]').forEach(button => {
     button.addEventListener(type, () => keys.delete(button.dataset.key));
   }
 });
+const fullscreenButton = $('#fullscreen');
+fullscreenButton.hidden = !document.fullscreenEnabled;
+fullscreenButton.onclick = () => {
+  const change = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  change.catch(()=>{ fullscreenButton.hidden = true; });
+  fullscreenButton.blur();
+};
 $('#pause').onclick = () => { if (state === 'play') pause(); };
 $('[data-action="event"]').onclick = () => { if (state === 'play') triggerEvent(); };
 

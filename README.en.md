@@ -1,10 +1,21 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=en)**
+**[Play Neon-Rebels v0.66.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
-Explore 20 low-poly ships, with 5 to 22 deck areas across 4 to 12 floors. The Vigilant has ten floors. Every mission starts in an empty hangar airlock. Droids are redistributed on every run, with two weak model 123 droids in nearby rooms. Secure every section by destroying hostile droids or capturing them in circuit duels.
+Explore 20 low-poly ships, with 5 to 22 deck areas across 4 to 12 floors. The Vigilant has ten floors. Every mission starts in an empty hangar airlock. Droids are redistributed on every run, with two weak model 123 droids in nearby rooms. There are two ways to secure a ship: destroy every hostile droid or capture it in a circuit duel, or find the five hidden circuit parts and take over the main computer.
+
+The playfield fills the browser window. **Fullscreen** hides the browser as well.
+
+## Circuit parts and main computer
+
+Five parts are hidden in the ship's furniture: attenuator, coil, splitter, combiner and converter. They move on every run, to different floors where possible.
+
+1. Open the **Circuit board** page of a ship computer. It lists the deck areas that still hide a part and the location of the main computer.
+2. Search cabinets, cargo, tables, consoles, machines and reactors there with **E**. Cabinets sometimes hold battery packs too.
+3. Parts you find appear in the tray at the bottom of the playfield. You keep them when you change hosts.
+4. Take all five to the main computer and press **E** to shut down every droid. It stands on the floor farthest from the start.
 
 ## Controls
 

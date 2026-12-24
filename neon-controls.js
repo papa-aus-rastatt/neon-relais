@@ -40,7 +40,7 @@ const keyPair = (first,second) => keyLabel(first)+' / '+keyLabel(second);
 // Replaces the default keys named in a translated text with the player's own.
 function controlText(text) {
   return text.replaceAll('W / S',keyPair('KeyW','KeyS')).replaceAll('A / D',keyPair('KeyA','KeyD'))
-    .replace(/Leertaste|\bSpace\b/g,()=>keyLabel('Space')).replace(/\b(mit|with) E\b/g,(_,word)=>word+' '+keyLabel('KeyE'));
+    .replace(/Leertaste|\bSpace\b/g,()=>keyLabel('Space')).replace(/\b(mit|with|drücke|press) E\b/g,(_,word)=>word+' '+keyLabel('KeyE'));
 }
 
 function storeBindings() {

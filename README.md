@@ -1,10 +1,13 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.2 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=de) · [Play Neon-Rebels v0.66.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=en)**
+**[Neon-Rebels Vers. 0.66.4 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=de) · [Play Neon-Rebels v0.66.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
-Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
+Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Es gibt zwei Wege, ein Schiff zu sichern:
+
+- **Droiden:** Schalte alle feindlichen Droiden aus oder übernimm sie im Platinenkampf.
+- **Hauptcomputer:** Finde die fünf versteckten Platinenteile und übernimm damit den Hauptcomputer. Er schaltet alle Droiden ab.
 
 ## Spielen
 
@@ -27,6 +30,17 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 
 Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine Anzeige im Spielfeld nennt das Ereignis, das **E** gerade auslöst.
 
+Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser aus.
+
+## Platinenteile und Hauptcomputer
+
+In den Möbeln jedes Schiffs sind fünf Teile versteckt: Drossel, Spule, Teiler, Verbinder und Umkehrer. Sie werden bei jedem Einsatz neu verteilt, möglichst auf verschiedene Stockwerke.
+
+1. Öffne im Bordcomputer die Seite **Platine**. Sie nennt die Deckbereiche, in denen noch ein Teil steckt, und den Standort des Hauptcomputers.
+2. Durchsuche dort Schränke, Fracht, Tische, Konsolen, Maschinen und Reaktoren mit **E**. In Schränken liegen manchmal auch Akkupacks. Im Deckplan sind durchsuchte Möbel dunkler.
+3. Gefundene Teile erscheinen in der Leiste unten im Spielfeld. Sie bleiben beim Wirtswechsel erhalten.
+4. Bring alle fünf Teile zum Hauptcomputer und drücke **E**. Er steht auf dem Stockwerk, das am weitesten vom Start entfernt ist.
+
 ## Raumschiffe und Bordcomputer
 
 Die zweiteiligen Schiebetüren öffnen beim Annähern und schließen sich hinter dem Droiden. Schüsse und Sichtlinien können durch den offenen Spalt.
@@ -37,6 +51,7 @@ Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt mit sichtbarem Antrie
 
 - **Schiff** zeigt die Deckbereiche und Fahrstuhlschächte. Der stärkste aktive Droide bestimmt die Farbe seines gesamten Bereichs. Blau kennzeichnet leere Bereiche. Aufsteigende Gefahrenstufen erscheinen in Cyan (1–2), Grün (3–4), Gelb (5–6), Orange (7–8) und Rot (9). Das aktuelle Stockwerk ist umrandet. Zeige mit der Maus auf ein Stockwerk in der Liste, um den verfügbaren Fahrstuhlweg zu sehen. Ein Klick auf einen Schacht schaltet den gesamten Fahrstuhl ein oder aus. Ein abgeschalteter Schacht mit allen Halten erscheint grau.
 - **Deck** zeigt die sich bewegenden Droiden, Fahrstühle, Konsolen, Ladepunkte, Schränke sowie offene und geschlossene Türen. Fahre mit der Maus über eine Markierung, um sie zu identifizieren.
+- **Platine** zeigt die gefundenen Platinenteile, die Signale der fehlenden und den Standort des Hauptcomputers.
 - **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell, durch Ziehen mit der Maus drehst du es. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
 
 Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an. Mit der Tastatur wählst du es mit **W / S** oder **↑ / ↓** und fährst mit **Enter**, **E** oder der **Leertaste**. Die Karte animiert den Fahrweg. Bei der Fahrt löst sich dein Droide auf und setzt sich auf dem Zieldeck wieder zusammen. Das gilt auch für Verfolger.
@@ -100,6 +115,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-controls.js` | Tastenbelegung |
 | `neon-droids.js` | Werte, Sensorik, Bewaffnung, Trägheit und Verhalten der Droiden |
 | `neon-models.js` | 3D-Modelle und Fahrwerke der Droiden |
+| `neon-parts.js` | Platinenteile, Möbelsuche und Hauptcomputer |
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
 | `neon-i18n.js` | Übersetzungen |

@@ -1,10 +1,11 @@
 * { box-sizing: border-box; }
 :root { color-scheme: dark; --bg: #0b1117; --panel: #121e27; --edge: #304550; --text: #e7f2ef; --muted: #9eafb4; --player: #71edca; --enemy: #ff9a79; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px system-ui, sans-serif; }
-main { max-width: 1260px; margin: auto; padding: 18px clamp(10px, 3vw, 36px); }
+main { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: 10px clamp(8px, 1.2vw, 20px); }
+.window-buttons { display: flex; gap: 8px; }
 header,.hud,.touch { display: flex; align-items: center; gap: 12px; }
 header,.hud,.touch { justify-content: space-between; }
-h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; letter-spacing: -.075em; }
+h1 { margin: 0 0 8px; font-size: clamp(26px, 3vw, 38px); line-height: 1; letter-spacing: -.075em; }
 .version { display: inline-block; margin-left: .35em; color: var(--muted); font: 650 clamp(11px, 1.7vw, 16px) ui-monospace, monospace; letter-spacing: 0; white-space: nowrap; }
 @media (max-width: 425px) { h1 { font-size: clamp(29px, 8.5vw, 36px); } }
 .eyebrow,.room,.hud strong,.duel-head strong,kbd { font: 700 12px ui-monospace, monospace; letter-spacing: .07em; text-transform: uppercase; }
@@ -13,13 +14,13 @@ h1 { margin: 2px 0 15px; font-size: clamp(36px, 6vw, 62px); line-height: 1; lett
 .hud strong { display: block; color: var(--text); margin-top: 3px; }
 .hud .host-critical { color: #ff9a79; }
 #charging-status { color: #b4e68b; }
-.viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; }
-#world { width: 100%; height: clamp(360px, 65vh, 690px); display: block; touch-action: none; cursor: crosshair; }
+.viewport { position: relative; overflow: hidden; border: 1px solid var(--edge); border-top: 0; border-radius: 0 0 12px 12px; background: #070e15; flex: 1 1 auto; min-height: 340px; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
 #world:active { cursor: grabbing; }
 .room,.context,.droid-tooltip { position: absolute; }
 .droid-tooltip { top: 0; left: 0; z-index: 2; padding: 5px 8px; border: 1px solid var(--edge); border-radius: 6px; background: #0b141bf2; color: var(--text); white-space: nowrap; font-size: 13px; pointer-events: none; }
 .room { left: 12px; top: 12px; padding: 8px; background: #0b141be8; color: var(--player); border-radius: 6px; pointer-events: none; }
-.context { bottom: 56px; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 90%; padding: 7px 12px; background: #0b141bef; border: 1px solid var(--edge); border-radius: 7px; pointer-events: none; }
+.context { bottom: 96px; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; max-width: 90%; padding: 7px 12px; background: #0b141bef; border: 1px solid var(--edge); border-radius: 7px; pointer-events: none; }
 kbd { padding: 3px 5px; background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; color: var(--text); }
 button { padding: 8px 12px; border: 1px solid #44616c; border-radius: 7px; background: #192b35; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
@@ -483,3 +484,31 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .key-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .key-grid button { min-width: 112px; padding: 7px 10px; text-align: center; }
 .key-grid .capturing { border-color: #fff1aa; color: #fff1aa; }
+
+.parts { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; justify-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 6px 10px 8px; border: 1px solid var(--edge); border-radius: 9px; background: #0b141bdd; color: var(--muted); font-size: 13px; text-align: center; pointer-events: none; }
+.parts.complete { border-color: #b9a4ff; color: #e2d8ff; }
+#parts-sockets,.parts-board { display: flex; justify-content: center; gap: 6px; }
+.part-socket { display: inline-grid; place-items: center; width: 52px; height: 36px; border: 1px dashed #4b626d; border-radius: 6px; background: #09131a; color: #3c515b; }
+.part-socket svg { width: 42px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.part-socket[data-found="true"] { border: 1px solid var(--part); background: color-mix(in srgb,var(--part) 16%,#09131a); color: var(--part); }
+.part-socket.new { animation: part-found .7s ease-out 2; }
+.parts-board { flex-wrap: wrap; margin: 12px 0; padding: 16px 10px; border-radius: 8px; background: repeating-linear-gradient(90deg,#0d2a26 0 14px,#103029 14px 15px); }
+.parts-board .part-socket { width: 78px; height: 54px; }
+.parts-board svg { width: 62px; height: 42px; }
+.core-board .part-socket { animation: part-insert .5s ease-out both; }
+.help-steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.5; }
+.help-steps li { margin-bottom: 6px; }
+.help-parts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; align-items: center; margin: 0; font-size: 13px; }
+.help-parts dt { display: flex; align-items: center; gap: 9px; }
+.help-parts dd { margin: 0; color: var(--muted); }
+@keyframes part-found { 50% { transform: scale(1.35); box-shadow: 0 0 18px var(--part); } }
+@keyframes part-insert { from { opacity: 0; transform: translateY(-46px) scale(1.4); } to { opacity: 1; transform: none; } }
+@media (max-width: 520px) { .part-socket { width: 42px; height: 30px; } .part-socket svg { width: 34px; height: 23px; } .parts-board .part-socket { width: 52px; height: 38px; } .parts-board svg { width: 42px; height: 28px; } }
+@media (prefers-reduced-motion: reduce) { .part-socket.new,.core-board .part-socket { animation: none; } }
+
+.game-help .help-wide { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(330px,100%),1fr)); gap: 6px 32px; align-items: start; }
+.game-help .help-wide h3 { grid-column: 1 / -1; }
+.core-board { flex-wrap: nowrap; }
+.core-board .part-socket { flex: 0 1 78px; min-width: 0; }
+@media (min-width: 900px) { .game-help { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+.game-help .console-data dt { white-space: nowrap; }

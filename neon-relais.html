@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neon-Rebels · Vers. 0.66.2</title>
-<link rel="stylesheet" href="neon-relais.css?v=0.66.2">
-<script defer src="neon-i18n.js?v=0.66.2"></script>
-<script defer src="neon-controls.js?v=0.66.2"></script>
-<script defer src="neon-droids.js?v=0.66.2"></script>
-<script defer src="neon-hulls.js?v=0.66.2"></script>
-<script defer src="neon-models.js?v=0.66.2"></script>
-<script defer src="neon-ships.js?v=0.66.2"></script>
-<script defer src="neon-relais.js?v=0.66.2"></script>
+<title>Neon-Rebels · Vers. 0.66.4</title>
+<link rel="stylesheet" href="neon-relais.css?v=0.66.4">
+<script defer src="neon-i18n.js?v=0.66.4"></script>
+<script defer src="neon-controls.js?v=0.66.4"></script>
+<script defer src="neon-droids.js?v=0.66.4"></script>
+<script defer src="neon-hulls.js?v=0.66.4"></script>
+<script defer src="neon-models.js?v=0.66.4"></script>
+<script defer src="neon-ships.js?v=0.66.4"></script>
+<script defer src="neon-parts.js?v=0.66.4"></script>
+<script defer src="neon-relais.js?v=0.66.4"></script>
 </head>
 <body>
 <main>
   <header>
-    <div><p id="ship-label" class="eyebrow" data-i18n="Raumschiff · Bergungseinsatz">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.66.2</small></h1></div>
-    <button id="pause" data-i18n="Pause">Pause</button>
+    <div><p id="ship-label" class="eyebrow" data-i18n="Raumschiff · Bergungseinsatz">Raumschiff · Bergungseinsatz</p><h1>Neon-Rebels <small class="version">Vers. 0.66.4</small></h1></div>
+    <div class="window-buttons"><button id="fullscreen" data-i18n="Vollbild">Vollbild</button><button id="pause" data-i18n="Pause">Pause</button></div>
   </header>
   <section class="hud" aria-label="Spielstatus" data-i18n-label="Spielstatus">
     <div><span data-i18n="Deck">Deck</span><strong id="deck"></strong></div>
@@ -32,6 +33,7 @@
     <div class="room" id="room"></div>
     <div class="droid-tooltip" id="droid-tooltip" role="tooltip" hidden></div>
     <div class="context" id="context" hidden></div>
+    <div class="parts" id="parts"><span id="parts-goal"></span><div id="parts-sockets"></div></div>
   </div>
   <div class="energy-display">
     <label for="energy-bar" data-i18n="Energie">Energie</label>
