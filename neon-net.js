@@ -7,7 +7,6 @@ const BROKERS = window.neonBrokers ?? ['wss://broker.emqx.io:8084/mqtt','wss://b
 const ICE_SERVERS = window.neonIce ?? [{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
 const TOPIC = 'neon-rebels/1/';
 const MAX_PLAYERS = 4;
-const nameStorageKey = 'neon-rebels.name';
 
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),byte=>byte.toString(16).padStart(2,'0')).join('');
 const gameVersion = () => /[\d.]+$/.exec(document.querySelector('.version').textContent)[0];
@@ -15,13 +14,6 @@ const encoder = new TextEncoder(), decoder = new TextDecoder();
 const toBase64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const fromBase64 = text => Uint8Array.from(atob(text),char=>char.charCodeAt(0));
 const shortText = (value,length) => String(value ?? '').trim().slice(0,length);
-
-let playerName = '';
-try {
-  playerName = shortText(localStorage.getItem(nameStorageKey),20);
-} catch {
-  // Without storage the name has to be typed again.
-}
 
 // ---------------------------------------------------------------- MQTT 3.1.1, only what is needed here
 
@@ -265,7 +257,7 @@ function lobbyBeat() {
 function announceRound() {
   if (!round?.host || !round.key) return;
   round.announced = performance.now();
-  publish('lobby',{k:'round',id:net.id,key:round.key,name:round.name,host:round.players[0].name,ship:round.ship,versus:round.versus,
+  publish('lobby',{k:'round',id:net.id,key:round.key,name:round.name,ship:round.ship,versus:round.versus,
     locked:Boolean(round.password),count:round.players.length,running:Boolean(arena && !arena.over),v:gameVersion()});
 }
 
@@ -274,7 +266,7 @@ function netMessage(message) {
   if (message.k==='gone' && rounds.delete(message.id)) refreshLobby();
   if (message.k==='round' && typeof message.id==='string' && ships[message.ship] && typeof message.key==='string') {
     if (!rounds.has(message.id) && rounds.size>=100) return;
-    rounds.set(message.id,{id:message.id,key:message.key,name:shortText(message.name,30),host:shortText(message.host,20),ship:message.ship,
+    rounds.set(message.id,{id:message.id,key:message.key,name:shortText(message.name,30),ship:message.ship,
       versus:Boolean(message.versus),locked:Boolean(message.locked),count:clamp(Number(message.count) || 1,1,MAX_PLAYERS),
       running:Boolean(message.running),v:shortText(message.v,12),seen:performance.now()});
     refreshLobby();
@@ -288,8 +280,8 @@ function netMessage(message) {
 
 async function hostRound({name,password,versus,ship:chosen}) {
   openNet();
-  const own = {id:net.id,name:playerName,lang:language,link:null};
-  const created = {host:true,id:net.id,name,password,versus,ship:chosen,players:[own],pending:0,announced:0};
+  const own = {id:net.id,slot:0,lang:language,link:null};
+  const created = {host:true,slot:0,id:net.id,name,password,versus,ship:chosen,players:[own],pending:0,announced:0};
   round = created;
   created.pair = await makeKeys();
   created.key = await publicKey(created.pair);
@@ -323,7 +315,7 @@ async function answerJoin({from,key,iv,data}) {
       setTimeout(()=>deny('password'),700);
       return;
     }
-    const player_ = {id:from,name:shortText(request.name,20) || '?',lang:request.lang==='en' ? 'en' : 'de'};
+    const player_ = {id:from,slot:-1,lang:request.lang==='en' ? 'en' : 'de'};
     const leave = () => {
       settle();
       removePlayer(hosted,player_);
@@ -335,6 +327,7 @@ async function answerJoin({from,key,iv,data}) {
           player_.link.close();
           return;
         }
+        player_.slot = PILOT_COLORS.findIndex((_,slot)=>hosted.players.every(other=>other.slot!==slot));
         hosted.players.push(player_);
         announceRound();
         shareRoom();
@@ -376,7 +369,7 @@ function removePlayer(hosted, gone) {
 }
 
 function shareRoom() {
-  for (const {id,link} of round.players) link?.send({c:'room',you:id,name:round.name,ship:round.ship,versus:round.versus,players:round.players.map(({name})=>name)});
+  for (const {slot:own,link} of round.players) link?.send({c:'room',you:own,name:round.name,ship:round.ship,versus:round.versus,players:round.players.map(({slot})=>slot)});
   if (state==='title-room') showTitlePage('room');
 }
 
@@ -410,7 +403,7 @@ async function joinRound(chosen, password) {
   if (joining!==attempt) return;
   attempt.waiting = true;
   attempt.timer = setTimeout(()=>{ if (joining===attempt) joinFailed('Der Gastgeber antwortet nicht oder euer Netz lässt keine direkte Verbindung zu.'); },20000);
-  publish(chosen.id,{k:'join',from:net.id,key:await publicKey(pair),...await seal(attempt.key,{offer,name:playerName,lang:language})});
+  publish(chosen.id,{k:'join',from:net.id,key:await publicKey(pair),...await seal(attempt.key,{offer,lang:language})});
 }
 
 async function finishJoin(message) {
@@ -433,8 +426,8 @@ function fromHost(message, link) {
   if (round?.link!==link) return;
   const {c} = message;
   if (c==='room') {
-    Object.assign(round,{name:shortText(message.name,30),versus:Boolean(message.versus),ship:ships[message.ship] ? message.ship : round.ship,
-      players:message.players.slice(0,MAX_PLAYERS).map(name=>({name:shortText(name,20)}))});
+    Object.assign(round,{slot:message.you,name:shortText(message.name,30),versus:Boolean(message.versus),ship:ships[message.ship] ? message.ship : round.ship,
+      players:message.players.slice(0,MAX_PLAYERS).map(slot=>({slot}))});
     if (state==='title-room') showTitlePage('room');
   }
   if (c==='begin') enterArena(message,link);
@@ -560,16 +553,9 @@ function lobbyPage(content) {
   content.append(intro);
   if (!supported) return;
   openNet();
-  const name = field(content,t('Dein Name'),textInput(playerName,20));
-  name.id = 'player-name';
-  name.addEventListener('input',()=>{
-    playerName = shortText(name.value,20);
-    try {
-      localStorage.setItem(nameStorageKey,playerName);
-    } catch {
-      // The name still applies to this session.
-    }
-  });
+  const heading = document.createElement('h3');
+  heading.textContent = t('Offene Runden');
+  content.append(heading);
   const status = document.createElement('p');
   status.id = 'lobby-status';
   status.setAttribute('role','status');
@@ -577,17 +563,10 @@ function lobbyPage(content) {
   list.id = 'lobby-list';
   list.className = 'round-list';
   content.append(list,status);
-  dialogButton(t('Neue Runde'),()=>{ if (named()) showTitlePage('host'); },content).className = 'primary';
+  const create = dialogButton(t('Neue Runde'),()=>showTitlePage('host'),content);
+  create.className = 'primary';
   refreshLobby();
-  if (!playerName) name.focus();
-}
-
-function named() {
-  if (playerName) return true;
-  lobbyMessage = t('Gib zuerst deinen Namen ein.');
-  refreshLobby();
-  $('#player-name')?.focus();
-  return false;
+  create.focus({preventScroll:true});
 }
 
 let askedRound = null;
@@ -609,13 +588,13 @@ function refreshLobby() {
     const title = document.createElement('strong');
     title.textContent = (entry.locked ? '🔒 ' : '')+entry.name;
     const details = document.createElement('small');
-    details.textContent = [entry.host,ships[entry.ship].name,modeName(entry.versus),
+    details.textContent = [ships[entry.ship].name,modeName(entry.versus),
       t('{count} von {max} Spielern',{count:entry.count,max:MAX_PLAYERS}),t(entry.running ? 'läuft' : 'wartet')].join(' · ');
     const info = document.createElement('div');
     info.append(title,details);
     row.append(info);
     const fits = entry.v===gameVersion();
-    const join = password => { if (named()) joinRound(entry,password).catch(()=>joinFailed('Die Verbindung kam nicht zustande.')); };
+    const join = password => joinRound(entry,password).catch(()=>joinFailed('Die Verbindung kam nicht zustande.'));
     const button = dialogButton(t(!fits ? 'Andere Version' : entry.count>=MAX_PLAYERS ? 'Voll' : 'Beitreten'),()=>{
       if (!entry.locked) {
         join('');
@@ -652,7 +631,7 @@ function createRoundPage(content) {
   draft ??= {name:'',password:'',versus:false,ship:ships.indexOf(ship)};
   const form = document.createElement('form');
   form.className = 'round-form';
-  const name = field(form,t('Name der Runde'),textInput(draft.name,30,t('Runde von {name}',{name:playerName})));
+  const name = field(form,t('Name der Runde'),textInput(draft.name,30,t('Runde auf der {ship}',{ship:ships[draft.ship].name})));
   const password = field(form,t('Passwort (leer lassen für eine offene Runde)'),textInput(draft.password,40));
   const modes = document.createElement('fieldset');
   const legend = document.createElement('legend');
@@ -698,7 +677,7 @@ function createRoundPage(content) {
     event.preventDefault();
     keep();
     open.disabled = true;
-    hostRound({...draft,name:shortText(draft.name,30) || t('Runde von {name}',{name:playerName})}).catch(()=>{ open.disabled = false; });
+    hostRound({...draft,name:shortText(draft.name,30) || t('Runde auf der {ship}',{ship:ships[draft.ship].name})}).catch(()=>{ open.disabled = false; });
   });
   content.append(form);
   const back = dialogButton(t('Zurück'),()=>{
@@ -718,8 +697,9 @@ function roomPage(content) {
   list.className = 'round-players';
   for (let index=0; index<MAX_PLAYERS; index++) {
     const row = document.createElement('li');
-    row.textContent = players[index]?.name ?? t('frei');
-    row.style.color = players[index] ? PILOT_COLORS[index] : '';
+    const taken = players.some(({slot})=>slot===index);
+    row.textContent = playerLabel(index)+(!taken ? ' · '+t('frei') : index===round.slot ? ' ('+t('du')+')' : '');
+    row.style.color = taken ? PILOT_COLORS[index] : '';
     list.append(row);
   }
   const hint = document.createElement('p');

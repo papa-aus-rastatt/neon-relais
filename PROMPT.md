@@ -18,7 +18,7 @@ Auf dem Deck richtet der Spieler den Droiden mit dessen modellabhängiger Wendig
 
 ## Multiplayer
 
-Die Rundenliste zeigt alle offenen Runden mit Gastgeber, Schiff, Spielart, Spielerzahl und Zustand. Eine Runde fasst höchstens vier Spieler. Der Gastgeber wählt Name, Passwort, Spielart (gemeinsam oder gegeneinander) und Raumschiff. Das Spiel läuft immer auf seinem Rechner, Mitspieler verbinden sich direkt damit. Er berechnet jedes besetzte Deck. Pause und Dialoge halten das Spiel nicht an. Jeder Spieler hat drei Leben und schaut danach zu. Gemeinsam gelten gefundene Platinenteile für alle. Gegeneinander sucht jeder seine eigenen, und wer zuerst den Hauptcomputer übernimmt, gewinnt. Verbindungsdaten gehen nur verschlüsselt über die öffentliche Vermittlung, das Passwort nie.
+Die Rundenliste zeigt alle offenen Runden mit Rundenname, Schiff, Spielart, Spielerzahl und Zustand. Eine Runde fasst höchstens vier Spieler. Sie heißen immer Spieler 1 bis Spieler 4, niemand muss einen Namen eingeben. Der Gastgeber wählt Name, Passwort, Spielart (gemeinsam oder gegeneinander) und Raumschiff. Das Spiel läuft immer auf seinem Rechner, Mitspieler verbinden sich direkt damit. Er berechnet jedes besetzte Deck. Pause und Dialoge halten das Spiel nicht an. Jeder Spieler hat drei Leben und schaut danach zu. Gemeinsam gelten gefundene Platinenteile für alle. Gegeneinander sucht jeder seine eigenen, und wer zuerst den Hauptcomputer übernimmt, gewinnt. Verbindungsdaten gehen nur verschlüsselt über die öffentliche Vermittlung, das Passwort nie.
 
 ## Raumschiff und Kamera
 

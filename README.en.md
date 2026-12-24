@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=en)**
+**[Play Neon-Rebels v0.66.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.9&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -19,7 +19,7 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 
 ## Multiplayer
 
-Under **Multiplayer** you enter your name, then join a round or open your own with **New round**. The host sets name, password, mode and ship and starts the mission. Players can also join a running round. Everyone needs the same game version.
+Under **Multiplayer** you join an open round or open your own with **New round**. Players are always called Player 1 to Player 4, and the host is Player 1. The host sets round name, password, mode and ship and starts the mission. Players can also join a running round. Everyone needs the same game version.
 
 - **Up to four players** each steer a droid in their own color and can be on different decks.
 - **Co-op:** everyone against the ship's droids. Circuit parts count for all of you.
@@ -29,7 +29,7 @@ Under **Multiplayer** you enter your name, then join a round or open your own wi
 
 The game runs on the host's computer and the other players connect to it directly (WebRTC). If the host leaves, the round ends for everyone.
 
-**Round list:** it uses the public test servers `broker.emqx.io` and `broker.hivemq.com`. Round name, host name, ship and mode are readable by anyone there. Connection data is encrypted and the password is never transmitted. These free services come without an availability guarantee. The browser asks STUN servers by Google and Cloudflare for its own address. Players in a round can see each other's IP addresses. Some company and mobile networks do not allow direct connections.
+**Round list:** it uses the public test servers `broker.emqx.io` and `broker.hivemq.com`. Round name, ship and mode are readable by anyone there. Connection data is encrypted and the password is never transmitted. These free services come without an availability guarantee. The browser asks STUN servers by Google and Cloudflare for its own address. Players in a round can see each other's IP addresses. Some company and mobile networks do not allow direct connections.
 
 ## Controls
 

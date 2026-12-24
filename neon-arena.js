@@ -97,9 +97,12 @@ function tellAudience(message) {
 
 // ---------------------------------------------------------------- Host
 
-function makeMember({id,name,lang,link}, slot) {
+// Players have no names, only numbers. The getter answers in the language of whoever reads it.
+const playerLabel = slot => t('Spieler {number}',{number:slot+1});
+
+function makeMember({id,slot,lang,link}) {
   const color = PILOT_COLORS[slot];
-  return {id,name,lang,link,color,body:{paint:color},floor:0,state:'play',lives:ARENA_LIVES,safeUntil:0,
+  return {id,slot,get name() { return playerLabel(slot); },lang,link,color,body:{paint:color},floor:0,state:'play',lives:ARENA_LIVES,safeUntil:0,
     input:{keys:new Set(),yaw:0,pointer:false,aim:null},seq:0,ack:null,charge:null,found:null,searched:null,duel:null,beam:null,watch:null};
 }
 
@@ -124,8 +127,7 @@ const arenaGoal = () => t(arena.versus ? 'Wer zuerst den Hauptcomputer übernimm
   'Übernimm alle Droiden oder finde die fünf Platinenteile.');
 
 function admitMember(entry) {
-  const slot = PILOT_COLORS.findIndex(color=>arena.members.every(member=>member.color!==color));
-  const member = makeMember(entry,slot);
+  const member = makeMember(entry);
   member.found = arena.versus ? new Set() : arena.lead;
   member.searched = arena.versus ? new Set() : arena.looked;
   arena.members.push(member);
@@ -147,7 +149,7 @@ function announce(message) {
   audience = saved;
 }
 
-const crewList = () => arena.members.map(({id,name,color})=>[id,name,color]);
+const crewList = () => arena.members.map(({id,slot})=>[id,slot]);
 const itemKey = item => {
   const floor = ship.decks.findIndex(deck=>deck.furniture.includes(item));
   return floor+':'+ship.decks[floor].furniture.indexOf(item);
@@ -318,7 +320,7 @@ function dropMember(id) {
 function endArena({win, winner = null}) {
   if (arena.over) return;
   arena.over = true;
-  const result = {c:'end',win,winner:winner?.name ?? null,id:winner?.id ?? null};
+  const result = {c:'end',win,id:winner?.id ?? null,slot:winner?.slot ?? null};
   arena.later.push(()=>{
     for (const member of arena.members) member.link?.send(result);
     showArenaEnd(result);
@@ -484,12 +486,12 @@ function enterArena(message, link) {
 }
 
 function updateCrew(list) {
-  arena.members = list.slice(0,PILOT_COLORS.length).map(([id,name,color])=>{
+  arena.members = list.slice(0,PILOT_COLORS.length).map(([id,slot])=>{
     const known = arena.members.find(member=>member.id===id);
     if (known) return known;
-    const body = freshPilot({paint:PILOT_COLORS.includes(color) ? color : PILOT_COLORS[0]},ship.decks[ship.start].spawn ?? {x:-8.5,z:-6.5});
+    const body = freshPilot({paint:PILOT_COLORS[slot] ?? PILOT_COLORS[0]},ship.decks[ship.start].spawn ?? {x:-8.5,z:-6.5});
     body.fade = 0;
-    return {id,name:String(name).slice(0,20),color:body.paint,body,floor:ship.start,state:'play',lives:ARENA_LIVES};
+    return {id,slot,get name() { return playerLabel(slot); },color:body.paint,body,floor:ship.start,state:'play',lives:ARENA_LIVES};
   });
   arena.me = arena.members.find(member=>member.id===arena.id);
   if (!arena.members.some(member=>member.body===player)) player = arena.me.body;
@@ -716,8 +718,8 @@ function arenaEvent() {
 
 function updateSquad() {
   const list = $('#squad');
-  const rows = arena.members.map(member=>({color:member.color,out:member.state==='out',
-    text:member.name+' '+'●'.repeat(member.lives)+'○'.repeat(ARENA_LIVES-member.lives)+' · '+
+  const rows = [...arena.members].sort((a,b)=>a.slot-b.slot).map(member=>({color:member.color,out:member.state==='out',
+    text:member.name+(member===arena.me ? ' ('+t('du')+')' : '')+' '+'●'.repeat(member.lives)+'○'.repeat(ARENA_LIVES-member.lives)+' · '+
       (member.state==='out' ? t('ausgeschieden') : t('Deck')+' '+(member.floor+1))}));
   const signature = JSON.stringify(rows);
   if (list.dataset.rows===signature) return;
@@ -748,7 +750,8 @@ function updateNameTags(matrix, width, height) {
   });
 }
 
-function showArenaEnd({win,winner,id}) {
+function showArenaEnd({win,id,slot}) {
+  const winner = id===null ? null : playerLabel(slot);
   duel = null;
   const mine = id===arena.me.id;
   show('end',!win ? t('Signal verloren') : arena.versus ? t(mine ? 'Du hast gewonnen' : '{name} hat gewonnen',{name:winner}) : t('Raumschiff gesichert'));

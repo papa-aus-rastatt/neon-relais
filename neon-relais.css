@@ -525,6 +525,9 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .help-cards .help-keys { min-height: 56px; align-content: flex-start; margin-bottom: 0; }
 
 /* Multiplayer */
+.title-content.lobby h3 { margin: 18px 0 8px; font-size: 16px; }
+#lobby-status { max-width: 520px; padding: 12px 13px; border: 1px dashed #3a5562; border-radius: 3px; background: #11212dc4; }
+#lobby-status:empty { display: none; }
 .title-content input:not([type="radio"]) { width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid #54717e; border-radius: 3px; background: #0b151ee8; color: var(--text); font: inherit; }
 .title-content input:focus-visible { outline: 2px solid #ffba83; outline-offset: 1px; }
 .title-content.lobby p { max-width: 520px; }

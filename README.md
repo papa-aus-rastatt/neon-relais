@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.8 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=de) · [Play Neon-Rebels v0.66.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=en)**
+**[Neon-Rebels Vers. 0.66.9 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.9&lang=de) · [Play Neon-Rebels v0.66.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.9&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -34,7 +34,7 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 
 ## Multiplayer
 
-Unter **Multiplayer** gibst du deinen Namen ein, trittst einer Runde bei oder eröffnest mit **Neue Runde** eine eigene. Der Gastgeber legt Name, Passwort, Spielart und Raumschiff fest und startet den Einsatz. Mitspieler können auch in eine laufende Runde einsteigen. Alle brauchen dieselbe Spielversion.
+Unter **Multiplayer** trittst du einer offenen Runde bei oder eröffnest mit **Neue Runde** eine eigene. Die Spieler heißen immer Spieler 1 bis Spieler 4, der Gastgeber ist Spieler 1. Er legt Rundenname, Passwort, Spielart und Raumschiff fest und startet den Einsatz. Mitspieler können auch in eine laufende Runde einsteigen. Alle brauchen dieselbe Spielversion.
 
 - **Bis zu vier Spieler** steuern je einen Droiden in eigener Farbe. Sie können sich auf verschiedenen Decks bewegen.
 - **Gemeinsam:** Alle gegen die Schiffsdroiden. Gefundene Platinenteile zählen für alle.
@@ -44,7 +44,7 @@ Unter **Multiplayer** gibst du deinen Namen ein, trittst einer Runde bei oder er
 
 Das Spiel läuft auf dem Rechner des Gastgebers. Seine Mitspieler verbinden sich direkt mit ihm (WebRTC). Verlässt er die Runde, endet sie für alle.
 
-**Vermittlung:** Die Rundenliste läuft über die öffentlichen Testserver `broker.emqx.io` und `broker.hivemq.com`. Rundenname, Spielername des Gastgebers, Schiff und Spielart sind dort für jeden lesbar. Verbindungsdaten werden verschlüsselt, das Passwort wird nie übertragen. Für diese kostenlosen Dienste gibt es keine Verfügbarkeitszusage. Zum Ermitteln der eigenen Adresse fragt der Browser STUN-Server von Google und Cloudflare. Die Spieler einer Runde können gegenseitig ihre IP-Adressen sehen. Manche Firmen- und Mobilfunknetze lassen keine direkte Verbindung zu.
+**Vermittlung:** Die Rundenliste läuft über die öffentlichen Testserver `broker.emqx.io` und `broker.hivemq.com`. Rundenname, Schiff und Spielart sind dort für jeden lesbar. Verbindungsdaten werden verschlüsselt, das Passwort wird nie übertragen. Für diese kostenlosen Dienste gibt es keine Verfügbarkeitszusage. Zum Ermitteln der eigenen Adresse fragt der Browser STUN-Server von Google und Cloudflare. Die Spieler einer Runde können gegenseitig ihre IP-Adressen sehen. Manche Firmen- und Mobilfunknetze lassen keine direkte Verbindung zu.
 
 ## Platinenteile und Hauptcomputer
 
