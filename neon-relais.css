@@ -226,13 +226,22 @@ dialog.ship-dialog { width: min(720px, calc(100% - 18px)); }
 .ship-picker-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .ship-picker-header h2 { margin: 0; }
 .ship-picker-header button,.title-quit { min-width: 36px; padding: 3px 8px; font-size: 22px; line-height: 1.3; }
-.ship-picker { display: grid; gap: 12px; }
-.ship-picker-board { margin-top: 12px; }
-.ship-picker label,.language-control { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
-.ship-picker select,.language-control select { width: 100%; padding: 9px 10px; color: var(--text); background: #182b34; border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
+dialog.ship-picker-dialog { width: min(1040px, calc(100% - 18px)); }
+.ship-picker { display: grid; grid-template-columns: 235px minmax(0,1fr); gap: 14px; align-items: start; }
+.ship-picker-menu { display: grid; gap: 8px; }
+.ship-list { position: relative; margin: 0; max-height: min(430px, 55vh); }
+.ship-list small { display: block; margin-top: 2px; color: var(--muted); font-weight: 400; }
+.ship-list button[aria-current] { background: #24414d; }
+@media (max-width: 700px) {
+  .ship-picker { grid-template-columns: minmax(0,1fr); }
+  .ship-list { max-height: 26vh; }
+}
+.language-control { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.language-control select { width: 100%; padding: 9px 10px; color: var(--text); background: #182b34; border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
 .ship-picker article { padding: 12px; border: 1px solid var(--edge); border-radius: 8px; background: #0c171f; }
 .ship-picker h3 { margin: 0; }
 .ship-picker p { margin: 5px 0 10px; font-size: 13px; }
+.ship-picker .ship-picker-menu p { margin: 0; }
 
 
 .droid-profile { margin-top: 12px; }
@@ -463,3 +472,6 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
   .help-floor canvas,.help-trace::after { animation: none; }
   .help-floor { transition: none; }
 }
+
+.droid-turntable { cursor: grab; touch-action: pan-y; }
+.droid-turntable:active { cursor: grabbing; }

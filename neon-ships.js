@@ -1,70 +1,61 @@
 'use strict';
 
-const hullProfiles = {
-  lab: [[48,108],[128,86],[194,47],[247,35],[484,35],[530,60],[669,60],[718,115],[697,173],[548,173],[486,207],[249,207],[190,179],[96,165]],
-  explorer: [[42,121],[147,91],[231,48],[292,34],[471,34],[503,68],[645,80],[724,120],[687,158],[529,172],[472,207],[291,207],[228,182],[108,157]],
-  carrier: [[35,85],[117,85],[161,43],[540,43],[585,74],[699,74],[730,117],[699,169],[584,169],[530,203],[160,203],[122,160],[35,160]],
-  battleship: [[30,123],[119,87],[200,67],[256,33],[448,33],[512,54],[603,54],[646,85],[730,103],[744,137],[669,159],[592,160],[549,181],[445,207],[261,207],[204,181],[119,159]],
-  raider: [[67,119],[153,64],[222,64],[269,33],[474,33],[539,71],[674,87],[725,112],[693,128],[728,151],[651,171],[519,181],[470,206],[265,206],[213,178],[153,178]],
-  transport: [[34,109],[111,83],[183,83],[214,43],[573,43],[619,70],[705,70],[726,101],[726,151],[705,178],[619,178],[573,203],[215,203],[185,165],[110,165]],
-  colony: [[43,121],[115,102],[182,58],[280,32],[478,32],[574,58],[646,93],[722,121],[647,151],[575,184],[478,210],[280,210],[180,184],[113,143]],
-  industrial: [[40,97],[129,97],[190,52],[267,35],[517,35],[556,63],[664,63],[736,96],[736,148],[666,185],[555,185],[517,207],[265,207],[192,182],[128,152],[40,152]],
-  alien: [[23,122],[99,109],[173,58],[282,31],[476,31],[564,58],[639,94],[738,122],[640,147],[557,186],[476,212],[281,212],[174,185],[98,138]]
-};
-
-// Ship type, hull family, deck names, deck furnishings, and droid classes by level.
+// Ship type, deck names, deck furnishings, and droid classes by level.
 const fleetProfiles = [
-  ['USF Axiom','Science lab','lab','#77e5c4',
+  ['USF Axiom','Science lab','#77e5c4',
     [['Diagnostik','lab'],['Experimentierdeck','lab'],['Probenarchiv','cryo']],
     [[123,302,512],[302,512,640],[296,614,734]]],
-  ['USF Far Horizon','Exploration','explorer','#79c8ff',
+  ['USF Far Horizon','Exploration','#79c8ff',
     [['Kartografie','bridge'],['Expeditionshangar','hangar'],['Langstreckensensorik','lab']],
     [[145,123,296],[145,476,612],[415,512,734]]],
-  ['USF Vanguard','Military troop','carrier','#e6b983',
+  ['USF Vanguard','Military troop','#e6b983',
     [['Truppenquartiere','habitat'],['Ausbildungsdeck','security'],['Ausrüstung','cargo']],
     [[614,368,612],[612,742,614],[368,683,729]]],
-  ['USF Kestrel','Military hangar','carrier','#f0b575',
+  ['USF Kestrel','Military hangar','#f0b575',
     [['Flugleitstand','bridge'],['Haupthangar','hangar'],['Wartungsbuchten','works'],['Startschleusen','hangar']],
     [[123,512,368],[145,821,683],[296,640,910],[476,729,821]]],
-  ['USF Bulwark','Military battle','battleship','#ff8a86',
+  ['USF Bulwark','Military battle','#ff8a86',
     [['Einsatzleitung','bridge'],['Geschützdeck','security'],['Reaktor','works'],['Taktikzentrum','security'],['Magazin','cargo']],
     [[612,614,683],[742,821,368],[640,683,910],[612,742,999],[729,476,683]]],
-  ['Red Wake','Raider','raider','#ed8db0',
+  ['Red Wake','Raider','#ed8db0',
     [['Enterdeck','hangar'],['Gefechtsstand','security'],['Beutedepot','cargo']],
     [[145,415,368],[612,821,852],[296,729,683]]],
-  ['USF Lockward','Prison','transport','#f0c181',
+  ['USF Lockward','Prison','#f0c181',
     [['Aufnahme','security'],['Zellentrakt','cells'],['Sicherheitskern','security']],
     [[368,614,123],[476,683,368],[612,640,742]]],
-  ['USF Haven','Habitat','colony','#b3dc90',
+  ['USF Haven','Habitat','#b3dc90',
     [['Gemeinschaftsdeck','habitat'],['Wohnringe','habitat'],['Lebenserhaltung','works']],
     [[123,296,207],[614,207,512],[302,640,910]]],
-  ['USF Long Dawn','Generation','colony','#adbbff',
+  ['USF Long Dawn','Generation','#adbbff',
     [['Siedlungsverwaltung','bridge'],['Gärten','habitat'],['Schlafarchive','cryo'],['Kreislaufanlagen','works'],['Vorräte','cargo']],
     [[123,512,296],[207,302,614],[296,640,734],[512,640,910],[296,476,302]]],
-  ['USF Permafrost','Cryo cargo','transport','#8de5fa',
+  ['USF Permafrost','Cryo cargo','#8de5fa',
     [['Kühlkontrolle','bridge'],['Kryofracht','cryo'],['Kältemaschinen','works']],
     [[123,296,512],[207,302,734],[296,640,683]]],
-  ['USF Blue Orchard','Exotic life cargo','lab','#bcd487',
+  ['USF Blue Orchard','Exotic life cargo','#bcd487',
     [['Bioquarantäne','lab'],['Habitattanks','cryo'],['Tierpflege','habitat']],
     [[123,302,614],[415,476,734],[296,512,910]]],
-  ['Night Manifest','Slave cargo','transport','#dca58d',
+  ['Night Manifest','Slave cargo','#dca58d',
     [['Abfertigung','bridge'],['Gefangenendeck','cells'],['Wachzentrale','security']],
     [[145,296,368],[368,476,683],[612,729,852]]],
-  ['USF Pallet Star','Crate cargo','transport','#e3bf89',
+  ['USF Pallet Star','Crate cargo','#e3bf89',
     [['Frachtbüro','bridge'],['Stückgutlager','cargo'],['Verladebucht','hangar']],
     [[123,296,207],[296,302,368],[302,476,640]]],
-  ['USF Hazard Line','Dangerous cargo','industrial','#f7a963',
+  ['USF Hazard Line','Dangerous cargo','#f7a963',
     [['Sicherheitsfreigabe','security'],['Isolierlager','cryo'],['Entschärfungsdeck','works']],
     [[368,512,614],[415,683,734],[640,729,910]]],
-  ['USF Deep Quarry','Mine','industrial','#cba78b',
+  ['USF Deep Quarry','Mine','#cba78b',
     [['Leitstand','bridge'],['Erzaufbereitung','works'],['Schürfgeräte','hangar']],
     [[145,296,512],[302,476,729],[368,640,910]]],
-  ['USF Foundry','Factory','industrial','#e0a5ae',
+  ['USF Foundry','Factory','#e0a5ae',
     [['Werksteuerung','bridge'],['Montagelinie','works'],['Prüfstände','lab'],['Versand','cargo']],
     [[123,512,296],[302,640,910],[614,683,742],[296,476,729]]],
-  ['Eidolon','Alien','alien','#bc9bf4',
+  ['Eidolon','Alien','#bc9bf4',
     [['Außenmembran','alien'],['Resonanzkammer','alien'],['Tiefenkern','alien']],
-    [[415,734,476],[734,821,852],[852,742,999]]]
+    [[415,734,476],[734,821,852],[852,742,999]]],
+  ['USF Grand Seam','Schürfkombinat','#ffb347',
+    [['Förderleitung','bridge'],['Schaufelradantrieb','works'],['Erzbunker','cargo'],['Grubenhangar','hangar'],['Sprengstofflager','security']],
+    [[123,296,512],[302,476,640],[368,476,729],[145,296,368],[612,683,742]]]
 ];
 
 const fleetRooms = {
@@ -98,7 +89,8 @@ const fleetFloorplans = [
   ['x',[[-4,[-3,4]],[0,[]],[5,[-4,3]],[13,[-5,0,5]]]],
   ['x',[[-6,[-4,4]],[-2,[]],[4,[-2]],[8,[]],[13,[-4,4]]]],
   ['z',[[-6,[-2,6]],[-2,[]],[3,[-6,3]],[7,[]],[11,[-4,5]]]],
-  ['x',[[-7,[-2]],[-3,[-5,5]],[3,[-5,5]],[7,[-5,5]],[13,[2]]]]
+  ['x',[[-7,[-2]],[-3,[-5,5]],[3,[-5,5]],[7,[-5,5]],[13,[2]]]],
+  ['x',[[-5,[-4,3]],[-1,[]],[5,[-2,5]],[13,[-5,2]]]]
 ];
 
 // Additional departments use the ship's own vocabulary and deck functions.
@@ -120,11 +112,12 @@ const fleetDepartments = [
   [['Bohrköpfe','hangar'],['Erzpuffer','cargo'],['Brecherwerk','works'],['Gesteinsprüfung','lab'],['Schürfschleuse','security']],
   [['Gießerei','works'],['Roboterzellen','works'],['Qualitätskontrolle','lab'],['Baugruppenlager','cargo'],['Verladerampe','hangar']],
   [['Nervenleitbahn','alien'],['Membrannest','alien'],['Resonanzader','alien'],['Sporenknoten','alien'],['Pulsgewebe','alien']],
+  [['Förderbänder','works'],['Schmelzöfen','works'],['Kumpelquartiere','habitat'],['Gesteinslabor','lab'],['Schlackekammern','cargo']],
   [['Andockschleusen','hangar'],['Sekundärbrücke','bridge'],['Crewdecks','habitat'],['Versorgungsring','cargo'],['Reaktorschutz','works']],
   [['Forschungsschleuse','lab'],['Antriebsdiagnostik','works'],['Labortrakt','lab'],['Pilotentraining','hangar'],['Gerätedepot','cargo']]
 ];
 
-// Four local shafts each serve four decks; these are the inter-district connections.
+// Local shafts serve neighbouring decks; these are the inter-district connections.
 const fleetTrunks = [
   [[1,5,9,13],[3,7,11,15]], [[0,6,9,15],[2,11]], [[2,5,8,13],[0,7,14]],
   [[0,4,8,12],[3,7,11,15]], [[1,5,9,13],[3,7,12],[2,10,14]],
@@ -134,6 +127,7 @@ const fleetTrunks = [
   [[0,6,11,12],[2,8,15]], [[0,4,8,12],[3,6,11,14]],
   [[2,6,9,15],[0,4,10,12]], [[3,7,8,12],[1,6,10,14]],
   [[0,5,8,13],[2,6,11,15]], [[2,5,11,14],[0,7,9,12]],
+  [[1,4,8,11],[2,7,10,13],[0,5,9,14]],
   [[2,6,10,14],[0,4,8,12],[3,7,11,15]], [[0,5,10,15],[2,7,8,13]]
 ];
 
@@ -211,7 +205,7 @@ function fleetWalls(zones, variant, divideAt, individualCells, halfWidth) {
   return {walls,doorways};
 }
 
-function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops,halfWidth,areaBoundary,entry=false) {
+function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops,halfWidth,areaBoundary,entry=false,offset=0) {
   const [names,kinds] = fleetRooms[role];
   const zones = fleetZones(layout,variant%2===1,names,name,halfWidth);
   const {walls,doorways} = fleetWalls(zones,variant,undefined,role==='cells',halfWidth);
@@ -246,7 +240,7 @@ function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops
   const orderedStops = [...stops].sort((a,b)=>a.shaft.x-b.shaft.x);
   const servedRooms = new Set();
   for (const stop of orderedStops) {
-    const targetX = halfWidth>13 ? (stop.shaft.x-380)/vigilantMapScale : (stop.shaft.x-380)/9;
+    const targetX = halfWidth>13 ? (stop.shaft.x-380)/vigilantMapScale-offset : (stop.shaft.x-380)/9;
     const targetZ = variant%2 ? 3.2 : -3.2;
     const candidates = rooms.filter(room=>!servedRooms.has(room) &&
       (areaBoundary === undefined || (room.x>=areaBoundary)===(targetX>=areaBoundary)));
@@ -324,7 +318,7 @@ function fleetDeck(name,profile,role,color,layout,variant,crews,modelIndex,stops
       .map(([dx,dz])=>({x:zone.x+dx*zone.w,z:zone.z+dz*zone.d})).filter(p=>free(p));
     if (!zone.patrol.length) zone.patrol.push(spot(zone,0,0,0));
   }
-  return {name,profile,halfWidth,areaBoundary,rooms:zones.map(zone=>zone.name),zones,spawn,consoles,entryRoom,charger,cabinets,roster,color,walls,doorways,furniture};
+  return {name,profile,offset,halfWidth,areaBoundary,rooms:zones.map(zone=>zone.name),zones,spawn,consoles,entryRoom,charger,cabinets,roster,color,walls,doorways,furniture};
 }
 
 function fleetCrew(pool, preferred, index, roomCount, role) {
@@ -377,10 +371,8 @@ function createVigilant(legacy,modelIndex) {
     for (const {shaft,location} of stops) shaft.locations[index] = location;
     return deck;
   });
-  return {...legacy,wideDecks:true,schematic:'engine-cutaway',shafts,decks};
+  return {...legacy,surface:{tint:'#54657a',lamp:'#86ddbb',floor:'plain'},wideDecks:true,schematic:'engine-cutaway',shafts,decks};
 }
-
-const fleetFloorCounts = [11,10,12,8,11,8,12,10,12,9,10,9,8,11,9,10,8,10,11];
 
 function widerFleetLayout([axis,bands],halfWidth,boundary,mirrored) {
   const horizontal = axis==='z';
@@ -401,7 +393,7 @@ function widerFleetLayout([axis,bands],halfWidth,boundary,mirrored) {
 }
 
 function fleetShaftNetwork(shipIndex,floorCount) {
-  const districtCount = floorCount>=11 ? 4 : 3;
+  const districtCount = floorCount>=11 ? 4 : floorCount>=7 ? 3 : 2;
   const districts = Array.from({length:districtCount},(_,index)=>{
     const first = Math.floor(index*floorCount/districtCount);
     const end = Math.floor((index+1)*floorCount/districtCount);
@@ -409,7 +401,7 @@ function fleetShaftNetwork(shipIndex,floorCount) {
   });
   const patterns = fleetTrunks[shipIndex];
   const transfers = districts.map((stops,index)=>stops[patterns[0][index%patterns[0].length]%stops.length]);
-  const express = patterns.slice(1).map((pattern,index)=>{
+  const express = patterns.slice(1,floorCount<7 ? 2 : undefined).map((pattern,index)=>{
     const groups = index===0 && (shipIndex%3===0) ? [0,districtCount-1] : districts.map((_,i)=>i);
     return groups.map((group,i)=>{
       const stops = districts[group];
@@ -417,55 +409,57 @@ function fleetShaftNetwork(shipIndex,floorCount) {
       return choices[pattern[i%pattern.length]%choices.length];
     });
   });
-  const lanes = [186,282,471,560,377,430,330];
   return [...districts,transfers,...express].map((stops,index)=>({
-    label:'ABCDEFG'[index],x:lanes[index],stops,locations:[]
+    label:'ABCDEFG'[index],x:380,stops,locations:[]
   }));
 }
 
-// Drive silhouette, nozzle layout, light color and the longitudinal position of the bow.
+// Drive name, nozzle type and light color.
 const fleetCutaways = {
-  'Science lab':   {drive:'Ionenantrieb',     pod:'ion',       units:2, light:'#7fdbff', nose:.30, prow:25},
-  'Exploration':   {drive:'Langstreckenantrieb',pod:'ring',    units:1, light:'#a9eaff', nose:.39, prow:68},
-  'Military troop':{drive:'Doppeltriebwerk',  pod:'armored',   units:2, light:'#ffb278', nose:.48, prow:30},
-  'Military hangar':{drive:'Triebwerksbank',  pod:'armored',   units:3, light:'#ffdc92', nose:.60, prow:19},
-  'Military battle':{drive:'Schwerer Antrieb',pod:'armored',   units:2, light:'#ffa893', nose:.41, prow:60},
-  'Raider':        {drive:'Offenes Triebwerk',pod:'exposed',   units:2, light:'#ff8a7b', nose:.30, prow:60},
-  'Prison':        {drive:'Geschützter Antrieb',pod:'armored', units:1, light:'#a7c7ed', nose:.52, prow:36},
-  'Habitat':       {drive:'Ringantrieb',      pod:'ring',      units:2, light:'#bdf0ac', nose:.51, prow:19},
-  'Generation':    {drive:'Langzeitantrieb', pod:'ring',      units:3, light:'#b2bbff', nose:.53, prow:39},
-  'Cryo cargo':    {drive:'Kühltriebwerke',   pod:'ion',       units:2, light:'#76e3f7', nose:.57, prow:20},
-  'Exotic life cargo':{drive:'Entkoppelter Antrieb',pod:'ring',units:2, light:'#bbf5a1', nose:.67, prow:31},
-  'Slave cargo':   {drive:'Abgeschirmter Antrieb',pod:'armored',units:2,light:'#e5b6a2', nose:.35, prow:57},
-  'Crate cargo':   {drive:'Frachttriebwerke', pod:'exposed',   units:2, light:'#ffd18b', nose:.49, prow:17},
-  'Dangerous cargo':{drive:'Isolierter Antrieb',pod:'armored', units:1, light:'#ffaf62', nose:.60, prow:44},
-  'Mine':          {drive:'Schubdüsen',       pod:'exposed',   units:3, light:'#f6b49b', nose:.36, prow:22},
-  'Factory':       {drive:'Industrieantrieb', pod:'exposed',   units:1, light:'#f2a9c5', nose:.59, prow:33},
-  'Alien':         {drive:'Impulsorgan',      pod:'organic',   units:1, light:'#d8a1ff', nose:.48, prow:72},
-  'Forschungsschiff':{drive:'Plasmaantrieb',  pod:'ion',       units:1, light:'#9ec5ff', nose:.44, prow:43}
+  'Science lab':   {drive:'Ionenantrieb',     pod:'ion', light:'#7fdbff'},
+  'Exploration':   {drive:'Langstreckenantrieb',pod:'ring', light:'#a9eaff'},
+  'Military troop':{drive:'Doppeltriebwerk',  pod:'armored', light:'#ffb278'},
+  'Military hangar':{drive:'Triebwerksbank',  pod:'armored', light:'#ffdc92'},
+  'Military battle':{drive:'Schwerer Antrieb',pod:'armored', light:'#ffa893'},
+  'Raider':        {drive:'Offenes Triebwerk',pod:'exposed', light:'#ff8a7b'},
+  'Prison':        {drive:'Geschützter Antrieb',pod:'armored', light:'#a7c7ed'},
+  'Habitat':       {drive:'Ringantrieb',      pod:'ring', light:'#bdf0ac'},
+  'Generation':    {drive:'Langzeitantrieb', pod:'ring', light:'#b2bbff'},
+  'Cryo cargo':    {drive:'Kühltriebwerke',   pod:'ion', light:'#76e3f7'},
+  'Exotic life cargo':{drive:'Entkoppelter Antrieb',pod:'ring', light:'#bbf5a1'},
+  'Slave cargo':   {drive:'Abgeschirmter Antrieb',pod:'armored', light:'#e5b6a2'},
+  'Crate cargo':   {drive:'Frachttriebwerke', pod:'exposed', light:'#ffd18b'},
+  'Dangerous cargo':{drive:'Isolierter Antrieb',pod:'armored', light:'#ffaf62'},
+  'Mine':          {drive:'Schubdüsen',       pod:'exposed', light:'#f6b49b'},
+  'Factory':       {drive:'Industrieantrieb', pod:'exposed', light:'#f2a9c5'},
+  'Alien':         {drive:'Impulsorgan',      pod:'organic', light:'#d8a1ff'},
+  'Schürfkombinat':{drive:'Schwerlastantrieb',pod:'exposed', light:'#ffb347'},
+  'Forschungsschiff':{drive:'Plasmaantrieb',  pod:'ion', light:'#9ec5ff'}
 };
 
 function createFleet(legacyShips) {
   const modelIndex = new Map(levels.map(({level}, index) => [level,index]));
   const legacyProfiles = legacyShips.map(vessel=>[
-    vessel.name,vessel.type,null,null,(vessel.decks ?? []).map(deck=>[deck.name,'bridge']),
+    vessel.name,vessel.type,null,(vessel.decks ?? []).map(deck=>[deck.name,'bridge']),
     (vessel.decks ?? []).map(deck=>deck.roster.map(([,model])=>levels[model].level))
   ]);
-  const fleet = [...fleetProfiles,...legacyProfiles].map(([name,type,shape,accent,deckSpecs,crews], shipIndex) => {
+  const fleet = [...fleetProfiles,...legacyProfiles].map(([name,type,accent,deckSpecs,crews], shipIndex) => {
     const legacy = legacyShips[shipIndex-fleetProfiles.length];
     if (legacy?.name==='USF Vigilant') return createVigilant(legacy,modelIndex);
 
     const namedHangar = deckSpecs.findIndex(([,role])=>role==='hangar');
     const start = namedHangar<0 ? 0 : namedHangar;
-    const floorCount = fleetFloorCounts[shipIndex];
+    const look = shipLooks[name];
+    const floorCount = look.decks.length;
     const shafts = fleetShaftNetwork(shipIndex,floorCount);
+    placeShafts(shafts,look.decks,shipIndex);
     const pool = [...new Set(crews.flat())].sort((a,b)=>a-b);
     const departments = fleetDepartments[shipIndex];
     const paired = new Set([start]);
     const splitOrder = Array.from({length:floorCount},(_,i)=>i)
       .sort((a,b)=>((a*3+shipIndex)%floorCount)-((b*3+shipIndex)%floorCount));
     for (const floor of splitOrder) {
-      if (paired.size===16-floorCount) break;
+      if (paired.size===look.areas-floorCount) break;
       paired.add(floor);
     }
     const decks = Array.from({length:floorCount},(_,i)=>{
@@ -477,21 +471,21 @@ function createFleet(legacyShips) {
         department + ' ' + ['II','III'][Math.floor(extra/departments.length)-1];
       const stops = shafts.filter(shaft=>shaft.stops.includes(i)).map(shaft=>({shaft}));
       const boundary = paired.has(i) ? (i%2===0 ? -3 : 3) : undefined;
-      const halfWidth = 19 + (shipIndex+i*2)%4 + (boundary===undefined ? 0 : 2);
+      const [halfWidth,offset] = look.decks[i];
       const signature = fleetFloorplans[shipIndex] ?? fleetMissionLayouts[role];
       const base = isEntry ? fleetMissionLayouts.hangar : role==='cells' ? fleetMissionLayouts.cells :
         i<deckSpecs.length || i%3===0 ? signature : fleetMissionLayouts[role];
       const layout = widerFleetLayout(base,halfWidth,boundary,i%2===1);
       const zoneCount = fleetZones(layout,false,fleetRooms[role][0],deckName,halfWidth).filter(zone=>!zone.corridor).length;
       const roster = isEntry ? [145,207,296] : fleetCrew(pool,crews[i] ?? [],Math.round(i*15/(floorCount-1)),zoneCount,role);
-      const profile = [380-halfWidth*vigilantMapScale,0,2*halfWidth*vigilantMapScale];
+      const profile = [380+(offset-halfWidth)*vigilantMapScale,0,2*halfWidth*vigilantMapScale];
       const deck = fleetDeck(deckName,profile,role,fleetDeckColors[role],layout,i,
-        roster,modelIndex,stops,halfWidth,boundary,isEntry);
+        roster,modelIndex,stops,halfWidth,boundary,isEntry,offset);
       for (const {shaft,location} of stops) shaft.locations[i] = location;
       return deck;
     });
     return {
-      name,type,accent,start,hull:legacy?.hull ?? hullProfiles[shape],
+      name,type,accent,start,look,surface:look.surface,
       wideDecks:true,schematic:'fleet-cutaway',cutaway:fleetCutaways[type],shafts,decks
     };
   });

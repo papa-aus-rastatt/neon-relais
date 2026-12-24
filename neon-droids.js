@@ -13,9 +13,36 @@ const droidClassNames = [
   'Mannschaft', 'Bewachung', 'Kampf', 'Sicherheit', 'Kommando-Cyborg'
 ];
 
+// Droids without an entry are unarmed: they raise the alarm and run.
+// reach: close combat distance. tray: thrown, a new one takes five seconds.
+// parcel: dropped on the floor, the droid itself avoids any fight.
+// wipe: leaves a wet trail for WIPE_TIME, then needs the rest of the minute to refill.
+// 001 is unarmed by design: it can only take over other droids.
+const weapons = {
+  123:{name:'Wischwasser',wipe:true}, 207:{name:'Tablett',tray:true}, 296:{name:'Bombenpaket',parcel:true}, 302:{name:'Greifklauen',reach:1.15}, 368:{name:'Turmlaser'},
+  476:{name:'Schweißbrenner',reach:1.15}, 612:{name:'Lanze',reach:1.7}, 614:{name:'Dienstlaser'}, 640:{name:'Werkzeugarme',reach:1.2},
+  683:{name:'Exterminator'}, 729:{name:'Zwillingskanone'}, 742:{name:'Fäuste',reach:1.35}, 821:{name:'Ringlaser'},
+  852:{name:'Klingen',reach:1.35}, 910:{name:'Werkzeugarme',reach:1.3}, 999:{name:'Armkanone'}
+};
+// Sensor equipment: kind, range in metres, opening angle in degrees.
+const sensors = {
+  1:['Optisch',8.5,90], 123:['Ultraschall',4.5,70], 145:['Optisch',11.5,55], 207:['Optisch',5.5,90], 296:['Optisch',6.5,80],
+  302:['Ultraschall',5,60], 368:['Radar',8,90], 415:['Optisch',6,130], 476:['Optisch',9.5,45], 512:['Radar',8,110],
+  612:['Optisch',8,80], 614:['Optisch',7.5,100], 640:['Ultraschall',6,100], 683:['Optisch',11.5,45], 729:['Radar',9,75],
+  734:['Akustisch',5.5,140], 742:['Optisch',6.5,80], 821:['Radar',9,150], 852:['Akustisch',10,60], 910:['Optisch',7.5,100], 999:['Radar',12,110]
+};
+// Time constant in seconds for speeding up and slowing down. 001 reacts instantly.
+const inertia = {
+  1:0, 123:.22, 145:.30, 207:.24, 296:.16, 302:.30, 368:.30, 415:.34, 476:.12, 512:.08, 612:.10, 614:.09, 640:.38,
+  683:.24, 729:.55, 734:.36, 742:.34, 821:.40, 852:.30, 910:.16, 999:.18
+};
+const alarmed = foe => foe.attacking || missionTime < foe.fleeUntil || Boolean(foe.lastKnown) && missionTime < foe.searchUntil;
+const weaponOf = body => levelOf(body).weapon;
+const fights = body => Boolean(weaponOf(body)) && !weaponOf(body).parcel && !weaponOf(body).wipe;
+
 const levels = [
-  {level:1, name:'Funke', hp:82, shield:0, speed:5.4, damage:21, reload:.36, color:'#71edca', drive:'Schwebefeld', hover:.15, abilities:[]},
-  {level:145, name:'Späher', hp:92, shield:.10, speed:6.3, damage:24, reload:.34, color:'#d9ac68', drive:'Schwebefeld', hover:.19, abilities:['cloak']},
+  {level:1, name:'Funke', hp:82, shield:0, speed:5.4, turnRate:10, damage:21, reload:.36, color:'#71edca', drive:'Schwebefeld', hover:0.44, abilities:[]},
+  {level:145, name:'Späher', hp:92, shield:.10, speed:6.3, damage:24, reload:.34, color:'#d9ac68', drive:'Schwebefeld', hover:0.6, abilities:['cloak']},
   {level:368, name:'Wächter', hp:116, shield:.25, speed:4.9, damage:47, reload:.53, color:'#ff9878', drive:'Ketten', abilities:['miner']},
   {level:640, name:'Bastion', hp:145, shield:.90, speed:4.2, damage:76, reload:.86, color:'#c4a0f4', drive:'Räder', abilities:['technician','helper']},
   {level:999, name:'Kommando', hp:172, shield:.45, speed:5.8, damage:180, reload:1.55, color:'#ff789f', drive:'Zweibein', abilities:['hunter','cloak','miner']},
@@ -24,27 +51,32 @@ const levels = [
     reload:1.05, color:'#dcb559', abilities:[],
     technical:{class:'Droid', sensors:'visual', brain:'neutronic', armament:'Exterminator', drive:'Wheels'}
   },
-  {level:123, name:'Relais', hp:88, shield:0.07, speed:6.1, damage:19, reload:0.49, color:'#749ff3', drive:'Schwebefeld', hover:0.22, abilities:[]},
-  {level:207, name:'Puck', hp:94, shield:0.12, speed:5.6, damage:26, reload:0.55, color:'#af9f80', drive:'Schwebefeld', hover:0.26, abilities:[]},
-  {level:296, name:'Kurier', hp:102, shield:0.13, speed:5.7, damage:30, reload:0.59, color:'#66c4ab', drive:'Monorad', abilities:[]},
-  {level:302, name:'Greifer', hp:106, shield:0.18, speed:4.8, damage:36, reload:0.65, color:'#efac52', drive:'Schwebefeld', hover:0.18, abilities:[]},
-  {level:415, name:'Motte', hp:104, shield:0.18, speed:6.0, damage:39, reload:0.63, color:'#d39cd6', drive:'Schwebefeld', hover:0.31, abilities:['cloak']},
+  {level:123, name:'Relais', hp:88, shield:0.07, speed:6.1, damage:19, reload:0.49, color:'#749ff3', drive:'Schwebefeld', hover:0.46, abilities:[]},
+  {level:207, name:'Puck', hp:94, shield:0.12, speed:5.6, damage:14, reload:5, color:'#af9f80', drive:'Schwebefeld', hover:0.4, abilities:[]},
+  {level:296, name:'Kurier', hp:102, shield:0.13, speed:5.7, damage:46, reload:4, color:'#66c4ab', drive:'Monorad', abilities:[]},
+  {level:302, name:'Greifer', hp:106, shield:0.18, speed:4.8, damage:36, reload:0.65, color:'#efac52', drive:'Schwebefeld', hover:0.52, abilities:[]},
+  {level:415, name:'Motte', hp:104, shield:0.18, speed:6.0, damage:39, reload:0.63, color:'#d39cd6', drive:'Schwebefeld', hover:0.66, abilities:['cloak']},
   {level:476, name:'Dreifuß', hp:118, shield:0.23, speed:4.6, damage:51, reload:0.74, color:'#bfc96d', drive:'Dreibein', abilities:[]},
   {level:512, name:'Lotse', hp:122, shield:0.28, speed:5.2, damage:57, reload:0.76, color:'#abc8f1', drive:'Zweibein', abilities:['technician']},
   {level:612, name:'Lanze', hp:130, shield:0.26, speed:5.2, damage:68, reload:0.83, color:'#a1aabc', drive:'Zweibein', abilities:['hunter']},
   {level:614, name:'Kadett', hp:131, shield:0.29, speed:5.1, damage:65, reload:0.8, color:'#f3c677', drive:'Zweibein', abilities:['helper']},
   {level:729, name:'Raupe', hp:153, shield:0.55, speed:4.3, damage:96, reload:1.12, color:'#ba9b57', drive:'Ketten', abilities:['miner']},
-  {level:734, name:'Kapsel', hp:137, shield:0.38, speed:5.3, damage:85, reload:0.97, color:'#a3c8c0', drive:'Schwebefeld', hover:0.23, abilities:['cloak']},
+  {level:734, name:'Kapsel', hp:137, shield:0.38, speed:5.3, damage:85, reload:0.97, color:'#a3c8c0', drive:'Schwebefeld', hover:0.42, abilities:['cloak']},
   {level:742, name:'Koloss', hp:164, shield:0.62, speed:4.1, damage:109, reload:1.25, color:'#958deb', drive:'Zweibein', abilities:['hunter']},
-  {level:821, name:'Orbit', hp:148, shield:0.39, speed:5.4, damage:126, reload:1.3, color:'#f89d68', drive:'Schwebefeld', hover:0.34, abilities:['hunter']},
-  {level:852, name:'Schatten', hp:143, shield:0.36, speed:6.2, damage:117, reload:1.12, color:'#9b8cb5', drive:'Schwebefeld', hover:0.39, abilities:['cloak']},
+  {level:821, name:'Orbit', hp:148, shield:0.39, speed:5.4, damage:126, reload:1.3, color:'#f89d68', drive:'Schwebefeld', hover:0.62, abilities:['hunter']},
+  {level:852, name:'Schatten', hp:143, shield:0.36, speed:6.2, damage:117, reload:1.12, color:'#9b8cb5', drive:'Schwebefeld', hover:0.46, abilities:['cloak']},
   {level:910, name:'Werkarm', hp:155, shield:0.49, speed:4.7, damage:121, reload:1.2, color:'#f2a574', drive:'Zweibein', abilities:['technician', 'helper']}
 ].map(model => ({
   ...model,
+  weapon:weapons[model.level],
+  inertia:inertia[model.level],
+  sensor:sensors[model.level][0],
+  sightRange:sensors[model.level][1],
+  sightHalf:sensors[model.level][2]*Math.PI/360,
   droidClass: Math.floor(model.level / 100),
   intelligence: Math.max(1, Math.round(model.level / 10)),
   searchTime: 3 + model.level / 45,
-  turnRate: 6.05 - model.speed * .68
+  turnRate: model.turnRate ?? 6.05 - model.speed * .68
 }));
 
 const REPAIR_TIME = 30;
@@ -59,7 +91,10 @@ function hasAbility(body, ability) {
 function resetDroidBehavior(body) {
   Object.assign(body, {
     lastKnown:null, searchUntil:0, route:null, transit:null, stillTime:0, cloaked:false,
-    revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0
+    revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0,
+    fleeUntil:0, fleeGoal:null, alarmReadyAt:0, trayBack:0,
+    slipUntil:0, slipReadyAt:0, drift:null, wetFrom:null, wipeUntil:0, wipeReadyAt:0, zap:null,
+    velocityX:0, velocityZ:0, roll:0, thrust:0, thrustTime:0
   });
   return body;
 }
@@ -87,7 +122,10 @@ function damageDroid(body,amount) {
     if (target.hp<=0) continue;
     target.hp = Math.max(0,target.hp-damage*(1-levelOf(target).shield));
     revealDroid(target);
-    if (target.hp>0) continue;
+    if (target.hp>0) {
+      if (target!==player && !fights(target)) flee(target);
+      continue;
+    }
     cancelRepair(target);
     lastBlast = droidBlast(target);
     if (target!==player) {
@@ -126,6 +164,18 @@ function tickMines() {
     const mine = deck.mines[index];
     if (missionTime < mine.armAt) continue;
     const opponents = mine.friendly ? [...foes()] : [player];
+    if (mine.parcel) {
+      if (!mine.fuse && opponents.some(body => distance(body,mine) < 1.05)) mine.fuse = missionTime + .9;
+      if (!mine.fuse || missionTime < mine.fuse) continue;
+      // A parcel does not ask who is standing next to it.
+      deck.mines.splice(index,1);
+      droidBlast(mine);
+      for (const body of [player,...foes()]) {
+        if (distance(body,mine) < 1.7 && visible(mine,body)) damageDroid(body,mine.damage);
+        if (state !== 'play') return;
+      }
+      continue;
+    }
     if (!opponents.some(body => distance(body,mine) < .85)) continue;
     deck.mines.splice(index,1);
     deck.blasts.push({...mine,until:missionTime+.32});
@@ -257,6 +307,11 @@ function droidRoute(from, to, deck) {
   return route;
 }
 
+function approach(value, target, time, dt) {
+  const next = time ? target+(value-target)*Math.exp(-dt/time) : target;
+  return Math.abs(next-target) < .02 ? target : next;
+}
+
 function steerTo(foe, goal, dt, pace, stopAt = .28) {
   const model = levelOf(foe);
   const navigation = navigationFor(activeDeck());
@@ -274,8 +329,12 @@ function steerTo(foe, goal, dt, pace, stopAt = .28) {
   }
   if (distance(foe,waypoint) < .03) return;
   const error = turn(foe,aimAt(foe,waypoint),model.turnRate * dt);
-  if (error < .52 && distance(foe,goal) > stopAt) {
-    const stride = Math.min(model.speed*pace*dt,distance(foe,waypoint));
+  if (error < (rolls(foe) ? .10 : .52) && distance(foe,goal) > stopAt) {
+    // Heavy droids need a moment to pick up speed after standing still.
+    if (missionTime-foe.thrustTime > .1) foe.thrust = 0;
+    foe.thrust = approach(foe.thrust,1,model.inertia,dt);
+    foe.thrustTime = missionTime;
+    const stride = Math.min(model.speed*pace*dt*foe.thrust,distance(foe,waypoint));
     move(foe,Math.sin(foe.heading)*stride,Math.cos(foe.heading)*stride);
   }
 }
@@ -314,23 +373,95 @@ function useDroidDevices(foe, dt) {
   return true;
 }
 
+// The cleaning droid can leave a wet trail. Legs and wheels slip on it, tracks and hovering droids do not.
+const WIPE_TIME = 10;
+const WIPE_INTERVAL = 60;
+const PUDDLE_LIFE = 14;
+const SLIP_TIME = .75;
+
+function startWiping(body) {
+  if (missionTime < body.wipeReadyAt) return false;
+  body.wipeUntil = missionTime+WIPE_TIME;
+  body.wipeReadyAt = missionTime+WIPE_INTERVAL;
+  body.wetFrom = null;
+  return true;
+}
+
+function tickPuddles() {
+  const deck = activeDeck();
+  deck.puddles = deck.puddles.filter(puddle=>puddle.until>missionTime);
+  for (const body of [player,...foes()]) {
+    if (missionTime >= body.wipeUntil || body.wetFrom && distance(body,body.wetFrom)<.42) continue;
+    body.wetFrom = {x:body.x,z:body.z};
+    deck.puddles.push({...body.wetFrom,until:missionTime+PUDDLE_LIFE});
+  }
+}
+
+function tickSlip(body, dt) {
+  if (missionTime < body.slipUntil) {
+    const pace = 5.2*(body.slipUntil-missionTime)/SLIP_TIME;
+    body.velocityX = body.velocityZ = body.roll = 0;
+    move(body,body.drift.x*pace*dt,body.drift.z*pace*dt);
+    body.heading = angleDelta(0,body.heading+9*dt);
+    if (body.hull!==undefined) body.hull = angleDelta(0,body.hull+9*dt);
+    return true;
+  }
+  if (levelOf(body).hover || trackMounts.has(levelOf(body).level) || !body.drift || missionTime<body.slipReadyAt || missionTime-body.drift.time>.05 ||
+      !activeDeck().puddles.some(puddle=>distance(body,puddle)<.40)) return false;
+  body.slipUntil = missionTime+SLIP_TIME;
+  body.slipReadyAt = missionTime+2.4;
+  body.route = null;
+  if (body===player) notice(t('Ausgerutscht! Der Boden ist nass.'));
+  return true;
+}
+
+function flee(foe) {
+  if (missionTime < foe.fleeUntil) return;
+  const deck = activeDeck();
+  const refuges = deck.zones.flatMap(zone=>zone.patrol).filter(point=>deckSection(deck,point)===deckSection(deck,foe));
+  const worth = point => distance(point,player)-.5*distance(point,foe);
+  foe.fleeGoal = refuges.reduce((best,point)=>worth(point)>worth(best) ? point : best);
+  foe.fleeUntil = missionTime+4;
+  if (weaponOf(foe)?.wipe) startWiping(foe);
+  if (missionTime < foe.alarmReadyAt) return;
+  foe.alarmReadyAt = missionTime+7;
+  const helpers = foes().filter(other=>fights(other) && !other.attacking && distance(other,foe)<11);
+  for (const other of helpers) {
+    other.lastKnown = {x:player.x,z:player.z};
+    other.searchUntil = missionTime+levelOf(other).searchTime;
+  }
+  if (helpers.length) notice(t('{droid} schlägt Alarm!',{droid:t(levelOf(foe).name)}));
+}
+
 function tickDroids(dt) {
   for (const foe of [...foes()]) {
     if (missionTime<foe.retreatUntil) continue;
     const model = levelOf(foe);
     const before = {x:foe.x,z:foe.z};
     foe.cooldown -= dt;
-    foe.attacking = seesPlayer(foe);
+    if (tickSlip(foe,dt)) continue;
+    const weapon = weaponOf(foe);
+    const spotted = seesPlayer(foe);
+    foe.attacking = fights(foe) && spotted;
+    if (spotted && !fights(foe)) flee(foe);
     if (foe.attacking) {
       foe.transit = null;
       foe.lastKnown = {x:player.x,z:player.z};
       foe.searchUntil = missionTime + model.searchTime;
     }
-    if (!tickRepair(foe,foe.attacking)) {
-      if (foe.attacking) {
-        steerTo(foe,player,dt,.61,2.4);
+    const fleeing = missionTime < foe.fleeUntil;
+    if (weapon?.parcel && foe.cooldown<=0 && activeDeck().mines.filter(mine=>mine.owner===foe).length<3) {
+      fire(foe,false);
+      foe.cooldown = fleeing ? 1.3 : 9;
+    }
+    if (!tickRepair(foe,spotted || fleeing)) {
+      if (fleeing) {
+        steerTo(foe,foe.fleeGoal,dt,.68);
+      } else if (foe.attacking) {
+        steerTo(foe,player,dt,.61,weapon.reach ? weapon.reach*.75 : 2.4);
         const heading = aimAt(foe,player);
-        if (Math.abs(angleDelta(foe.heading,heading)) < .15 && seesPlayer(foe)) fire(foe,false);
+        if (Math.abs(angleDelta(foe.heading,heading)) < .15 && seesPlayer(foe) &&
+          (!weapon.reach || distance(foe,player) < weapon.reach)) fire(foe,false);
         const range = distance(foe,player);
         if (range > 2.8 && range < 6.0) layMine(foe,false);
       } else if (foe.lastKnown && missionTime < foe.searchUntil) {
@@ -353,7 +484,7 @@ function tickDroids(dt) {
 function followLift(shaft, destination) {
   const {platform,exit} = shaftStop(shaft);
   for (const foe of foes()) {
-    if (levelOf(foe).level < 500) continue;
+    if (levelOf(foe).level < 500 || !fights(foe)) continue;
     const aware = seesPlayer(foe) || (foe.lastKnown && missionTime < foe.searchUntil &&
       distance(foe.lastKnown,platform) < 3.2);
     if (!aware) continue;

@@ -1,24 +1,24 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.64.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.2&lang=en)**
+**[Play Neon-Rebels v0.65.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
-Explore 19 low-poly ships, each with 16 deck areas across 8 to 12 floors. The Vigilant has ten floors. Every mission starts in an empty hangar airlock. Droids are redistributed on every run, with two weak model 123 droids in nearby rooms. Secure every section by destroying hostile droids or capturing them in circuit duels.
+Explore 20 low-poly ships, with 5 to 22 deck areas across 4 to 12 floors. The Vigilant has ten floors. Every mission starts in an empty hangar airlock. Droids are redistributed on every run, with two weak model 123 droids in nearby rooms. Secure every section by destroying hostile droids or capturing them in circuit duels.
 
 ## Controls
 
-The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. The **Multiplayer** menu entry is reserved for a future release.
+The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. The **Multiplayer** menu entry is reserved for a future release.
 
 Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice.
 
 | Input | Action |
 | --- | --- |
 | W / S | Move forward or backward |
-| A / D | Strafe left or right |
+| A / D | Strafe left or right. Droids on wheels or tracks steer their undercarriage while the turret keeps aiming at the pointer. |
 | Mouse pointer | Aim. Turn speed depends on the chassis. |
-| Space | Fire in the aiming direction |
-| E | Interact with the nearest available target |
+| Space | Use the weapon in the aiming direction |
+| E | Interact with the nearest available target. A takeover fires a short bolt ahead, about as long as your droid. It has to reach the enemy. |
 | Drag and scroll | Rotate, tilt and zoom the camera |
 | Q / R | Rotate the camera |
 | Esc | Pause or resume |
@@ -33,9 +33,31 @@ Each ship has its own deck layouts, crew and lift network. Some journeys require
 
 - **Ship** colors each entire area according to its highest-level active droid. Empty areas are blue. Threat colors are cyan (classes 1–2), green (3–4), yellow (5–6), orange (7–8) and red (9). The current floor is outlined. Hover over a floor in the list to see the available lift route. Click a shaft to toggle the entire lift. An offline shaft and all its stops appear gray.
 - **Deck** shows moving droids, lifts, terminals, charging pads, lockers and open or closed doors. Hover over a marker to identify it.
-- **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models. The scrollable table reveals class, drive, weapons and features letter by letter.
+- **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models and drag to turn them. The scrollable table reveals class, drive, weapons and features letter by letter.
 
 In the lift, select a reachable floor with **W / S** or **↑ / ↓**. The map animates the route. Press **Enter** to travel.
+
+Enemies have a visible sight cone. Its range (4.5 to 12 m) and angle (45° to 150°) depend on their sensors. The cone is white and transparent until they notice something. While a droid is alarmed, animated red dashes run around the edge.
+
+### Movement
+
+- **Legs and hover fields** move in any direction.
+- **Wheels and tracks** never move sideways. **W / S** drives and **A / D** steers the undercarriage, while the upper body aims at the pointer.
+- **Inertia:** Heavy droids need a moment to speed up and slow down, and hovering droids drift through turns. Spark (001) responds instantly and turns fastest. The ship computer lists each model's time to full speed.
+- **Wet floors:** Droids on legs or wheels slip and briefly lose control. Tracks keep their grip and hovering droids are unaffected.
+
+### Weapons
+
+| Type | Models |
+| --- | --- |
+| Unarmed | 001, 145, 415, 512, 734 |
+| Wet trail | 123, for at most ten seconds per minute |
+| Thrown serving tray | 207, then five seconds without a tray |
+| Parcel bombs | 296, up to three at a time |
+| Close combat | 302, 476, 612, 640, 742, 852, 910 |
+| Lasers and cannons | 368, 614, 683, 729, 821, 999 |
+
+Spark is a small floating ball that can only take over other droids. Enemies without a combat weapon raise the alarm and run. A parcel bomb blinks rapidly when you get too close and explodes just under a second later, hitting everyone nearby. A shot sets it off from a distance.
 
 Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and Commando (999) lasts 80 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. The outlined energy bar beneath the playfield shows whichever is lower: chassis integrity or remaining host charge. Droids destroyed by gunfire explode and can damage nearby droids. Losing your chassis to gunfire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time at a fixed rate. An empty battery takes 15 seconds to fill, and a half-full battery takes 7.5 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
 

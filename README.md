@@ -1,14 +1,14 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.64.2 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.2&lang=de) · [Play Neon-Rebels v0.64.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.64.2&lang=en)**
+**[Neon-Rebels Vers. 0.65.9 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=de) · [Play Neon-Rebels v0.65.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
-Erkunde 19 Raumschiffe mit je 16 Deckbereichen in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
+Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Du sicherst ein Schiff, indem du alle feindlichen Droiden ausschaltest oder im Platinenkampf übernimmst.
 
 ## Spielen
 
-Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt animierte Beispiele für Steuerung, Kamera und Platinenbauteile und das **X** oben rechts öffnet den Abschlussbildschirm. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
+Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt animierte Beispiele für Steuerung, Kamera und Platinenbauteile und das **X** oben rechts öffnet den Abschlussbildschirm. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
 
 Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl.
 
@@ -17,10 +17,10 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 | Eingabe | Aktion |
 | --- | --- |
 | W / S | Vorwärts oder rückwärts fahren |
-| A / D | Seitwärts fahren |
+| A / D | Seitwärts bewegen. Droiden mit Rädern oder Ketten lenken damit ihr Fahrwerk, der Aufbau zielt weiter auf den Mauszeiger. |
 | Mauszeiger | Zielen. Die Drehgeschwindigkeit hängt vom Chassis ab. |
-| Leertaste | In Zielrichtung feuern |
-| E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen) |
+| Leertaste | Waffe in Zielrichtung einsetzen |
+| E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen). Die Übernahme zündet einen kurzen Blitz nach vorn, etwa so lang wie dein Droide. Er muss den Gegner erreichen. |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |
 | Esc | Pause öffnen oder weiterspielen |
@@ -31,19 +31,41 @@ Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine A
 
 Die zweiteiligen Schiebetüren öffnen beim Annähern und schließen sich hinter dem Droiden. Schüsse und Sichtlinien können durch den offenen Spalt.
 
-Jedes Schiff hat 16 Deckbereiche auf 8 bis 12 Stockwerken. Auf der Vigilant sind sie auf zehn Stockwerke verteilt. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Jeder Einsatz beginnt in einer leeren Einstiegsschleuse des Hangars. Die Droiden werden neu verteilt. Zwei schwache Droiden der Baureihe 123 starten in nahegelegenen Räumen.
+Je nach Schiff gibt es 5 bis 22 Deckbereiche auf 4 bis 12 Stockwerken. Die Schiffsauswahl nennt die Größe. Die Vigilant hat 16 Bereiche auf zehn Stockwerken. Nebeneinanderliegende Bereiche teilen sich die Fläche ihres Stockwerks und sind über Gänge verbunden. Jeder Einsatz beginnt in einer leeren Einstiegsschleuse des Hangars. Die Droiden werden neu verteilt. Zwei schwache Droiden der Baureihe 123 starten in nahegelegenen Räumen.
 
 Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt mit sichtbarem Antrieb. Farbpunkte markieren die aktiven Feinddroiden nach Klassengruppe in Grün (1–3), Blau (4–6) und Rot (7–9).
 
 - **Schiff** zeigt die Deckbereiche und Fahrstuhlschächte. Der stärkste aktive Droide bestimmt die Farbe seines gesamten Bereichs. Blau kennzeichnet leere Bereiche. Aufsteigende Gefahrenstufen erscheinen in Cyan (1–2), Grün (3–4), Gelb (5–6), Orange (7–8) und Rot (9). Das aktuelle Stockwerk ist umrandet. Zeige mit der Maus auf ein Stockwerk in der Liste, um den verfügbaren Fahrstuhlweg zu sehen. Ein Klick auf einen Schacht schaltet den gesamten Fahrstuhl ein oder aus. Ein abgeschalteter Schacht mit allen Halten erscheint grau.
 - **Deck** zeigt die sich bewegenden Droiden, Fahrstühle, Konsolen, Ladepunkte, Schränke sowie offene und geschlossene Türen. Fahre mit der Maus über eine Markierung, um sie zu identifizieren.
-- **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
+- **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell, durch Ziehen mit der Maus drehst du es. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
 
 Im Fahrstuhl wählst du mit **W / S** oder **↑ / ↓** einen erreichbaren Halt. Die Karte animiert den Fahrweg. Mit **Enter** fährst du zum Ziel.
 
 ## Droiden und Sonderfähigkeiten
 
-Die Gegner haben einen sichtbaren 90°-Sichtkegel, der sich beim Angriff rot färbt. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
+Die Gegner haben einen sichtbaren Sichtkegel. Reichweite (4,5 bis 12 m) und Blickwinkel (45° bis 150°) hängen von ihrer Sensorik ab. Der Kegel ist weiß und durchsichtig, solange sie nichts bemerken. Im Alarm läuft eine rote Umrandung um den Kegel. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
+
+### Fortbewegung
+
+- **Beine und Schwebefeld** erlauben Bewegungen in alle Richtungen.
+- **Räder und Ketten** fahren nie seitwärts. **W / S** fährt, **A / D** lenkt das Fahrwerk. Der Aufbau zielt unabhängig davon auf den Mauszeiger.
+- **Trägheit:** Schwere Droiden brauchen einen Moment zum Anfahren und Bremsen, schwebende gleiten in Kurven nach. Funke (001) reagiert sofort und dreht sich am schnellsten. Der Bordcomputer nennt die Anfahrzeit jedes Modells.
+- **Nasser Boden:** Droiden mit Beinen oder Rädern rutschen aus und verlieren kurz die Kontrolle. Ketten halten, schwebende Droiden sind nicht betroffen.
+
+### Bewaffnung
+
+Die Bewaffnung passt zur Aufgabe des Droiden.
+
+| Art | Droiden |
+| --- | --- |
+| Keine Waffe | Funke (001), Späher (145), Motte (415), Lotse (512), Kapsel (734) |
+| Nasse Spur | Relais (123), höchstens zehn Sekunden pro Minute |
+| Geworfenes Tablett | Puck (207), danach fünf Sekunden ohne Tablett |
+| Bombenpakete | Kurier (296), bis zu drei gleichzeitig |
+| Nahkampf | Greifer (302), Dreifuß (476), Lanze (612), Bastion (640), Koloss (742), Schatten (852), Werkarm (910) |
+| Laser und Kanonen | Wächter (368), Kadett (614), Sentinal (683), Raupe (729), Orbit (821), Kommando (999) |
+
+Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Bombenpakete blinken schnell, sobald du ihnen zu nahe kommst, und explodieren nach knapp einer Sekunde. Die Explosion trifft alle in der Nähe. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
 
 Besonders starke Waffen können ein schwächeres Chassis mit einem Treffer ausschalten. Der Bastion-Schild reduziert eingehenden Schaden um 90 Prozent. Besonders schnelle Chassis wenden langsamer.
 
@@ -65,7 +87,21 @@ Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der S
 2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Die KI versucht, alle Schüsse innerhalb des Feuerfensters abzugeben. Die verbleibenden Schüsse stehen auf beiden Seiten als Patronen. Die Farbfüllung zeigt die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
 3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Die Platine bleibt unter „Übernommen“ oder „Abgewehrt“ sichtbar. Spulenausgänge bleiben bis zur Bestätigung per Taste oder über **Weiter** animiert. Bei „Abgewehrt“ explodiert dein gesteuerter Droide kurz. War es 001, erscheint „Spielende“ direkt im Spielfeld.
 
+Die Porträts beider Droiden bewegen sich während des Duells, zucken bei jedem Schuss und reagieren auf das Ergebnis.
+
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
+
+## Dateien
+
+| Datei | Inhalt |
+| --- | --- |
+| `neon-relais.html`, `neon-relais.css` | Seite und Gestaltung |
+| `neon-relais.js` | Spielablauf, Platinenkampf, Bordcomputer und 3D-Darstellung |
+| `neon-droids.js` | Werte, Sensorik, Bewaffnung, Trägheit und Verhalten der Droiden |
+| `neon-models.js` | 3D-Modelle und Fahrwerke der Droiden |
+| `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
+| `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
+| `neon-i18n.js` | Übersetzungen |
 
 ## Spielversion
 

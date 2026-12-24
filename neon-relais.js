@@ -82,6 +82,7 @@ let duel = null;
 let doors = [];
 let noticeTime = 0;
 let libraryStep = null;
+let shipPicker = null;
 let chargeSession = null;
 const RECHARGE_TIME = 15;
 const BATTERY_PACK_TIME = 10;
@@ -156,7 +157,7 @@ function resetRun() {
   disabledShafts.clear();
   missionTime = 0;
   Object.assign(statistics, {destroyed:0, captured:0, rejected:0});
-  Object.assign(player, activeDeck().spawn ?? {x:-8.5,z:-6.5}, {heading:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
+  Object.assign(player, activeDeck().spawn ?? {x:-8.5,z:-6.5}, {heading:0,hull:0,type:0,hp:levels[0].hp,coreHp:levels[0].hp,
     cooldown:0,minesPlaced:0,mineReadyAt:0,hostExpiresAt:null,batteryBonus:0});
   resetDroidBehavior(player);
   const cabinets = ship.decks.flatMap(deck=>deck.cabinets ?? []);
@@ -169,6 +170,7 @@ function resetRun() {
   }
   ship.decks.forEach(deck => {
     deck.wrecks = [];
+    deck.puddles = [];
     deck.mines = [];
     deck.blasts = [];
     deck.foes = distributeDroids(deck,deck===activeDeck());
@@ -204,6 +206,7 @@ function tickDoors(dt) {
 }
 
 function resetDeck() {
+  player.velocityX = player.velocityZ = player.roll = 0;
   chargeSession = null;
   doors = activeDeck().doorways.map(door=>{
     const animated = {...door,travel:0};
@@ -270,9 +273,6 @@ function blocked(x, z, radius = .34) {
     doors.some(door=>door.panels.some(intersects));
 }
 
-const SIGHT_RANGE = 8.5;
-const SIGHT_HALF_ANGLE = Math.PI / 4;
-
 function sightObstacles() {
   return [...activeDeck().walls, ...activeDeck().furniture, ...doors.flatMap(door=>door.panels)];
 }
@@ -300,18 +300,19 @@ function visible(from, to) {
 }
 
 function sightFan(foe, obstacles) {
+  const {sightRange,sightHalf} = levelOf(foe);
   const samples = 32;
   const offsets = Array.from({length: samples + 1}, (_, index) =>
-    SIGHT_HALF_ANGLE * (2 * index / samples - 1));
+    sightHalf * (2 * index / samples - 1));
   for (const rect of obstacles) {
     for (const x of [rect.x - rect.w / 2, rect.x + rect.w / 2]) {
       for (const z of [rect.z - rect.d / 2, rect.z + rect.d / 2]) {
-        if (Math.hypot(x - foe.x, z - foe.z) > SIGHT_RANGE) continue;
+        if (Math.hypot(x - foe.x, z - foe.z) > sightRange) continue;
         const offset = angleDelta(foe.heading, aimAt(foe, {x, z}));
-        if (Math.abs(offset) < SIGHT_HALF_ANGLE) {
+        if (Math.abs(offset) < sightHalf) {
           // Samples on either side of a corner separate the wall from the view past it.
-          offsets.push(clamp(offset - .0001, -SIGHT_HALF_ANGLE, SIGHT_HALF_ANGLE),
-            clamp(offset + .0001, -SIGHT_HALF_ANGLE, SIGHT_HALF_ANGLE));
+          offsets.push(clamp(offset - .0001, -sightHalf, sightHalf),
+            clamp(offset + .0001, -sightHalf, sightHalf));
         }
       }
     }
@@ -320,38 +321,63 @@ function sightFan(foe, obstacles) {
   return offsets.map(offset => {
     const angle = foe.heading + offset;
     const dx = Math.sin(angle), dz = Math.cos(angle);
-    const depth = sightDistance(foe, dx, dz, SIGHT_RANGE, obstacles);
+    const depth = sightDistance(foe, dx, dz, sightRange, obstacles);
     return [foe.x + dx * depth, .041, foe.z + dz * depth];
   });
 }
 
 const droidTravel = new WeakMap();
 
-function move(body, dx, dz) {
+function move(body, dx, dz, direction = 1) {
   const x = body.x, z = body.z;
   if (!blocked(body.x + dx, body.z)) body.x += dx;
   if (!blocked(body.x, body.z + dz)) body.z += dz;
   const travelled = Math.hypot(body.x - x, body.z - z);
   if (!travelled) return;
+  if (missionTime >= body.slipUntil) body.drift = {x:(body.x-x)/travelled,z:(body.z-z)/travelled,time:missionTime};
 
   const previous = droidTravel.get(body);
   const continuing = previous && missionTime - previous.time <= .08;
   droidTravel.set(body, {
     time:missionTime,
-    total:(previous?.total ?? 0) + travelled,
+    total:(previous?.total ?? 0) + travelled*direction,
     stride:(continuing ? previous.stride : 0) + travelled
   });
 }
 
+// Wheels and tracks only roll along their own axis. A/D steer, the turret keeps following the aim.
+function drive(body, forward, steering, dt) {
+  const model = levelOf(body);
+  body.hull = angleDelta(0,body.hull-steering*model.turnRate*.62*dt);
+  body.roll = approach(body.roll,forward*model.speed*(forward<0 ? .7 : 1),model.inertia,dt);
+  if (!body.roll) return;
+  const stride = body.roll*dt;
+  const direction = Math.sign(stride);
+  const dx = Math.sin(body.hull)*stride, dz = Math.cos(body.hull)*stride;
+  const wallX = blocked(body.x+dx,body.z), wallZ = blocked(body.x,body.z+dz);
+  if (!wallX && !wallZ) {
+    move(body,dx,dz,direction);
+    return;
+  }
+  // Scraping along a wall turns the undercarriage parallel to it instead of sliding sideways.
+  const along = wallX ? dz : dx;
+  if (wallX && wallZ || Math.abs(along)<Math.abs(stride)*.2) {
+    body.roll = 0;
+    return;
+  }
+  const target = wallX ? (along*direction>0 ? 0 : Math.PI) : (along*direction>0 ? Math.PI/2 : -Math.PI/2);
+  body.hull = angleDelta(0,body.hull+clamp(angleDelta(body.hull,target),-model.turnRate*dt,model.turnRate*dt));
+}
+
 function droidLegPoses(rig, travel) {
   if (!rig || state !== 'play' || travel?.time !== missionTime) return [];
-  return rig.map(([hipY, hipZ, footZ, halfDepth, amplitude], leg) => {
-    const phase = travel.stride * 2 * Math.PI / 1.15 + leg * 2 * Math.PI / rig.length;
+  return rig.map(([hipY, hipZ, footZ, halfDepth, amplitude, offset, arm]) => {
+    const phase = travel.stride * 2 * Math.PI / 1.15 + offset;
     const angle = -Math.sin(phase) * amplitude;
     const c = Math.cos(angle), s = Math.sin(angle);
     const edge = footZ + (angle < 0 ? halfDepth : -halfDepth);
     const footY = hipY + (.025 - hipY)*c + (edge - hipZ)*s;
-    return {c, s, hipY, hipZ, lift:Math.max(0, .025 - footY)};
+    return {c, s, hipY, hipZ, lift:arm ? 0 : Math.max(0, .025 - footY)};
   });
 }
 
@@ -382,6 +408,30 @@ function nearestFoe(range,forDuel=false) {
   return nearest;
 }
 
+// The takeover bolt is as long as the droid itself and only reaches what it is facing.
+const transferLength = body => 2*droidModelRadii.get(levelOf(body).level);
+
+function transferTarget() {
+  const own = transferLength(player);
+  return foes().filter(foe => missionTime>=foe.retreatUntil && canSeeDroid(player,foe) &&
+    distance(player,foe) < own*1.5+transferLength(foe)/2+.1 &&
+    Math.abs(angleDelta(player.heading,aimAt(player,foe))) < .7 && visible(player,foe))
+    .sort((a,b) => distance(player,a)-distance(player,b))[0] ?? null;
+}
+
+function startTransfer() {
+  if (player.zap) return;
+  player.zap = {until:missionTime+.32,target:transferTarget()};
+  revealDroid(player);
+}
+
+function tickTransfer() {
+  if (!player.zap || missionTime < player.zap.until) return;
+  const {target} = player.zap;
+  player.zap = null;
+  if (target && player.hp>0 && foes().includes(target)) openDuel(target);
+}
+
 function currentEvent() {
   if (player.repair) {
     return {label:t('Reparatur abbrechen · {seconds} s',{seconds:Math.ceil(player.repair.readyAt-missionTime)}),
@@ -396,9 +446,9 @@ function currentEvent() {
       limit = gap;
     }
   }
-  const foe = nearestFoe(2.15,true);
+  const foe = transferTarget();
   const shaft = nearbyShaft();
-  if (foe) consider(foe,2.15,t('{droid} übernehmen',{droid:t(levelOf(foe).name)}),openDuel);
+  if (foe) consider(foe,Infinity,t('{droid} übernehmen',{droid:t(levelOf(foe).name)}),startTransfer);
   if (shaft) {
     const status = stopEnabled(shaft,deckIndex) ? '' : ' · ' + t('Halt aus');
     consider(shaftStop(shaft).platform,1.65,t('Schacht {shaft}',{shaft:shaft.label}) + status,useLift);
@@ -420,6 +470,7 @@ function currentEvent() {
 function triggerEvent() {
   const interaction = currentEvent();
   if (interaction) interaction.action();
+  else startTransfer();
 }
 
 function searchCabinet(cabinet) {
@@ -463,9 +514,35 @@ function tickPlayerCharge(dt) {
 function fire(body, friendly) {
   if (body.cooldown > 0) return;
   const type = levelOf(body);
-  body.cooldown = friendly ? type.reload : .77 + type.reload*.95;
+  const {weapon} = type;
+  if (!weapon) {
+    body.cooldown = 2;
+    notice(body.type===0 ? t('Funke kann nicht schießen. Geh nah an einen Droiden heran und übernimm ihn mit E.') :
+      t('{droid} ist unbewaffnet.',{droid:t(type.name)}));
+    return;
+  }
+  if (weapon.wipe) {
+    body.cooldown = .5;
+    if (startWiping(body)) notice(t('Wischwasser läuft zehn Sekunden.'));
+    else if (missionTime >= body.wipeUntil) notice(t('Wischwasser füllt sich noch {seconds} s.',{seconds:Math.ceil(body.wipeReadyAt-missionTime)}));
+    return;
+  }
+  body.cooldown = friendly || weapon.tray ? type.reload : .77 + type.reload*.95;
   revealDroid(body);
-  shots.push({x:body.x,z:body.z,angle:body.heading,friendly,damage:type.damage,life:.85});
+  if (weapon.parcel) {
+    activeDeck().mines.push({x:body.x,z:body.z,friendly,parcel:true,owner:body,damage:type.damage,armAt:missionTime+1.1});
+    return;
+  }
+  if (weapon.reach) {
+    activeDeck().blasts.push({x:body.x,z:body.z,strike:body.heading,reach:weapon.reach,friendly,until:missionTime+.22});
+    const target = (friendly ? foes() : [player]).filter(other => distance(body,other) < weapon.reach &&
+      Math.abs(angleDelta(body.heading,aimAt(body,other))) < .75 && visible(body,other))
+      .sort((a,b) => distance(body,a)-distance(body,b))[0];
+    if (target) damageDroid(target,type.damage);
+    return;
+  }
+  if (weapon.tray) body.trayBack = missionTime+type.reload;
+  shots.push({x:body.x,z:body.z,angle:body.heading,friendly,damage:type.damage,life:.85,tray:weapon.tray});
 }
 
 function removeFoe(foe, captured = false, report = true) {
@@ -490,8 +567,8 @@ function reportDeckProgress() {
 function aimAt(from, to) { return Math.atan2(to.x - from.x, to.z - from.z); }
 
 function seesPlayer(foe) {
-  return missionTime>=foe.retreatUntil && distance(foe, player) < SIGHT_RANGE && canSeeDroid(foe,player) &&
-    Math.abs(angleDelta(foe.heading, aimAt(foe, player))) <= SIGHT_HALF_ANGLE &&
+  return missionTime>=foe.retreatUntil && distance(foe, player) < levelOf(foe).sightRange && canSeeDroid(foe,player) &&
+    Math.abs(angleDelta(foe.heading, aimAt(foe, player))) <= levelOf(foe).sightHalf &&
     visible(foe, player);
 }
 
@@ -533,37 +610,60 @@ function tickShip(dt) {
   const before = {x:player.x,z:player.z};
   const model = levelOf(player);
   const turnStep = model.turnRate*dt;
-  updatePlayerAim(turnStep);
+  const slipping = tickSlip(player,dt);
+  if (!slipping) updatePlayerAim(turnStep);
   const side = Number(keys.has('KeyD'))-Number(keys.has('KeyA'));
   const forward = Number(keys.has('KeyW'))-Number(keys.has('KeyS'));
   const length = Math.hypot(side,forward);
-  if (length) {
-    const heading = aimWithPointer ? player.heading : camera.yaw;
-    const stride = model.speed*dt/length;
-    const depth = aimWithPointer ? forward : -forward;
-    const x = Math.cos(heading)*side + Math.sin(heading)*depth;
-    const z = -Math.sin(heading)*side + Math.cos(heading)*depth;
-    if (!aimWithPointer) turn(player,Math.atan2(x,z),turnStep);
-    move(player,x*stride,z*stride);
+  if (slipping) {
+    // No control until the droid finds its footing again.
+  } else if (rolls(player)) {
+    drive(player,forward,side,dt);
+    if (!aimWithPointer) turn(player,player.hull,turnStep*1.5);
+  } else {
+    let x = 0, z = 0;
+    if (length) {
+      const heading = aimWithPointer ? player.heading : camera.yaw;
+      const across = (aimWithPointer ? -side : side)/length;
+      const depth = (aimWithPointer ? forward : -forward)/length;
+      x = Math.cos(heading)*across + Math.sin(heading)*depth;
+      z = -Math.sin(heading)*across + Math.cos(heading)*depth;
+      if (!aimWithPointer) turn(player,Math.atan2(x,z),turnStep);
+    }
+    player.velocityX = approach(player.velocityX,x*model.speed,model.inertia,dt);
+    player.velocityZ = approach(player.velocityZ,z*model.speed,model.inertia,dt);
+    const start = {x:player.x,z:player.z};
+    if (player.velocityX || player.velocityZ) move(player,player.velocityX*dt,player.velocityZ*dt);
+    if (player.x===start.x) player.velocityX = 0;
+    if (player.z===start.z) player.velocityZ = 0;
+    player.hull = player.heading;
   }
   tickPlayerCharge(dt);
   player.cooldown -= dt;
-  if (keys.has('Space')) fire(player,true);
+  if (keys.has('Space') && !slipping) fire(player,true);
   tickRepair(player,false);
   updateCloak(player,distance(before,player) > .001,dt);
   tickDroids(dt);
   tickMines();
+  tickPuddles();
+  if (state==='play') tickTransfer();
   if (state !== 'play') return;
   for (let index = shots.length - 1; index >= 0; index--) {
     const shot = shots[index];
     shot.life -= dt;
-    const stride = (shot.friendly ? 19 : 12) * dt;
+    const stride = (shot.tray ? 9 : shot.friendly ? 19 : 12) * dt;
     const steps = Math.ceil(stride / .15);
     let expired = shot.life <= 0;
     for (let step = 0; step < steps && !expired; step++) {
       shot.x += Math.sin(shot.angle) * stride / steps;
       shot.z += Math.cos(shot.angle) * stride / steps;
       if (blocked(shot.x, shot.z, .04)) {
+        expired = true;
+        break;
+      }
+      const parcel = activeDeck().mines.find(mine=>mine.parcel && distance(shot,mine)<.32);
+      if (parcel) {
+        parcel.fuse = parcel.armAt = missionTime;
         expired = true;
         break;
       }
@@ -664,7 +764,7 @@ function layoutShipDiagram(vessel) {
     const count = deckSectionCount(deck);
     const groups = Array.from({length:count},(_,section)=>
       served.filter(shaft=>deckSection(deck,shaftStop(shaft,index).platform)===section));
-    const splitX = deck.areaBoundary !== undefined ? shipDiagramX(vessel,380+deck.areaBoundary*vigilantMapScale) :
+    const splitX = deck.areaBoundary !== undefined ? shipDiagramX(vessel,380+(deck.areaBoundary+deck.offset)*vigilantMapScale) :
       count===2 ? (xByShaft.get(groups[0].at(-1))+xByShaft.get(groups[1][0]))/2 : null;
     const spread = Math.round(deck.profile[2]*.23);
     const blocks = groups.map((shafts,section)=>{
@@ -684,7 +784,7 @@ function layoutShipDiagram(vessel) {
       const right = Math.min(width-26,splitX !== null && section === 0 ? splitX-9 : width-26,lastX+spread+skew);
       return {left,right,section,number,shafts};
     });
-    let y = vessel.wideDecks ? 31+index*step : 31;
+    let y = vessel.wideDecks ? 31+(vessel.look?.head ?? 0)+index*step : 31;
     for (const earlier of sections) {
       if (blocks.some(block=>block.left<earlier.right+5 && block.right>earlier.left-5)) {
         y = Math.max(y,earlier.y+step);
@@ -694,7 +794,7 @@ function layoutShipDiagram(vessel) {
     rows.push(row);
     sections.push(...blocks.map(block=>({...block,y})));
   }
-  const height = Math.max(...rows.map(row=>row.y))+deckHeight+34;
+  const height = Math.max(...rows.map(row=>row.y))+deckHeight+34+(vessel.look?.foot ?? 0);
   return {width,height,deckHeight,rows,sections,xByShaft};
 }
 
@@ -810,46 +910,6 @@ function drawCutawaySpace(ctx,width,height,seed=0) {
   }
 }
 
-function fleetHullOutline(diagram,vessel) {
-  const {rows,deckHeight,width} = diagram;
-  const {nose,prow} = vessel.cutaway;
-  const top = rows[0].y-13;
-  const bottom = rows.at(-1).y+deckHeight+13;
-  const height = bottom-top;
-  const hullTop = Math.min(...vessel.hull.map(([,y])=>y));
-  const hullBottom = Math.max(...vessel.hull.map(([,y])=>y));
-  const bowY = top+nose*height;
-  const engineY = top+(1-nose)*height*.42+height*.19;
-  const engineHeight = Math.min(height*.49,vessel.cutaway.units===3 ? 105 : 94);
-  const envelope = rows.flatMap(({y,blocks})=>[y-2,y+deckHeight+2].map(edgeY=>{
-    const normalized = (edgeY-top)/height;
-    const sampleY = hullTop+(hullBottom-hullTop)*normalized;
-    const hullEdges = vessel.hull.flatMap(([x,y0],index)=>{
-      const [x1,y1] = vessel.hull[(index+1)%vessel.hull.length];
-      if (sampleY<Math.min(y0,y1) || sampleY>=Math.max(y0,y1)) return [];
-      return [x+(sampleY-y0)/(y1-y0)*(x1-x)];
-    });
-    const tailEdge = Math.min(...hullEdges);
-    const bowEdge = Math.max(...hullEdges);
-    const aft = Math.abs(edgeY-engineY)<engineHeight/2+11 ? 24 : 132;
-    const bow = Math.abs(edgeY-bowY)/height;
-    return {
-      y:edgeY,
-      left:Math.max(14,Math.min(aft,Math.min(...blocks.map(block=>block.left))-14,tailEdge*.64+38)),
-      right:Math.min(width-10,Math.max(Math.max(...blocks.map(block=>block.right))+13,
-        bowEdge*.80+134, width-13-bow*height*(120/prow)))
-    };
-  }));
-  const first = envelope[0],last = envelope.at(-1);
-  return {
-    points:[[first.left+17,top],[first.right-32,top],
-      ...envelope.map(({right,y})=>[right,y]),
-      [last.right-25,bottom],[last.left+16,bottom],
-      ...[...envelope].reverse().map(({left,y})=>[left,y])],
-    engineY,engineHeight
-  };
-}
-
 function drawDrivePod(ctx,pod,x,y,width,height,light) {
   const metal = ctx.createLinearGradient(0,y-height/2,0,y+height/2);
   metal.addColorStop(0,'#263653');
@@ -904,37 +964,6 @@ function drawDrivePod(ctx,pod,x,y,width,height,light) {
   }
   ctx.fillStyle = light;
   ctx.fillRect(x-2,y-height*.23,4,height*.46);
-}
-
-function drawFleetCutaway(ctx,diagram,vessel) {
-  const {width,height} = diagram;
-  const {points,engineY,engineHeight} = fleetHullOutline(diagram,vessel);
-  const {units,pod,light,drive} = vessel.cutaway;
-  drawCutawaySpace(ctx,width,height,units*23);
-  ctx.beginPath();
-  points.forEach(([x,y],index)=>index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-  ctx.closePath();
-  ctx.fillStyle = '#172856';
-  ctx.fill();
-  ctx.strokeStyle = vessel.accent || '#637fdd';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  const top = engineY-engineHeight/2;
-  ctx.fillStyle = '#0a1429';
-  ctx.fillRect(31,top-5,115,engineHeight+10);
-  const gap = engineHeight/units;
-  for (let unit=0;unit<units;unit++) {
-    const inset = unit%2 && pod==='exposed' ? 13 : 0;
-    drawDrivePod(ctx,pod,40+inset,top+gap*(unit+.5),101-inset,gap-5,light);
-  }
-  ctx.fillStyle = '#0b152d';
-  ctx.fillRect(34,top+engineHeight+9,112,13);
-  ctx.font = '650 9px ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#a9bedb';
-  ctx.fillText(t(drive),90,top+engineHeight+15,106);
 }
 
 function drawCutawayGrid(ctx,block,y,height,cleared) {
@@ -995,7 +1024,7 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
     if (vessel.schematic==='engine-cutaway') {
       drawVigilantCutaway(ctx,width,height);
     } else if (cutaway) {
-      drawFleetCutaway(ctx,diagram,vessel);
+      drawShipLook(ctx,diagram,vessel);
     } else {
       ctx.fillStyle = '#0a151d';
       ctx.fillRect(0,0,width,height);
@@ -1022,14 +1051,15 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
         const here = current && deckSection(deck,player)===block.section;
         const available = !activeShaft || block.shafts.includes(activeShaft) && stopEnabled(activeShaft,index);
         if (cutaway) {
-          ctx.fillStyle = cleared ? '#353e51' : available ? '#253d85' : '#1c2a52';
+          const base = vessel.look?.deck ?? '#253d85';
+          ctx.fillStyle = cleared ? '#353e51' : available ? base : mixHex(base,'#0a1020',.5);
         } else {
           ctx.fillStyle = here ? '#345c62' : cleared ? '#49535a' : available ? '#304753' : '#263945';
         }
         if (selection && !activeShaft) ctx.fillStyle = sectionThreatColor(deck,block.section);
         ctx.fillRect(block.left,y,block.right-block.left,deckHeight);
         if (cutaway) drawCutawayGrid(ctx,block,y,deckHeight,cleared);
-        ctx.strokeStyle = selection?.floor===index ? '#fff1aa' : current && selection ? '#b5fff1' : here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? '#7898f4' : '#74909b';
+        ctx.strokeStyle = selection?.floor===index ? '#fff1aa' : current && selection ? '#b5fff1' : here ? '#b5fff1' : cleared ? '#8a999b' : cutaway ? vessel.look?.line ?? '#7898f4' : '#74909b';
         ctx.lineWidth = here || selection && (current || selection.floor===index) ? 2.5 : 1;
         ctx.strokeRect(block.left,y,block.right-block.left,deckHeight);
         if (vessel.wideDecks) {
@@ -1039,8 +1069,8 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
             if (zone.corridor || deckSection(deck,zone)!==block.section) continue;
             const [left,top,right,bottom] = zone.bounds;
             const mapZ = z=>y+(z+11)/22*deckHeight;
-            const leftX = shipDiagramX(vessel,380+left*vigilantMapScale);
-            const rightX = shipDiagramX(vessel,380+right*vigilantMapScale);
+            const leftX = shipDiagramX(vessel,380+(left+deck.offset)*vigilantMapScale);
+            const rightX = shipDiagramX(vessel,380+(right+deck.offset)*vigilantMapScale);
             ctx.strokeRect(leftX,mapZ(top),rightX-leftX,mapZ(bottom)-mapZ(top));
           }
         }
@@ -1094,7 +1124,7 @@ function shipProfile(parent, vessel, activeShaft = null, showStatus = true, sele
         ctx.fillStyle = '#fff1aa';
         ctx.fillRect(x-5,from+(to-from)*progress-3,10,6);
       }
-      const labelY = 10;
+      const labelY = rows[0].y-21;
       ctx.fillStyle = '#0a151d';
       ctx.fillRect(x-9,labelY-7,18,14);
       ctx.fillStyle = accent;
@@ -1202,7 +1232,7 @@ function renderTitleParade(now) {
     const bob = still ? 0 : Math.sin(elapsed*(model.hover ? 3 : 7))*(model.hover ? 13 : 3);
     canvas.style.left = x+'%';
     canvas.style.setProperty('--parade-bob',bob+'px');
-    drawDroidBadge(canvas,model,1,yaw);
+    drawDroidBadge(canvas,model,1,yaw,{time:elapsed,walk:still ? 0 : 1});
   }
 }
 
@@ -1222,9 +1252,9 @@ function renderGameHelp(content) {
   const controls = section('Steuerung und Kamera');
   consoleRows(controls,[
     ['W / S',t('Vorwärts und rückwärts fahren')],
-    ['A / D',t('Seitwärts fahren')],
+    ['A / D',t('Seitwärts bewegen, mit Rädern oder Ketten lenken')],
     [t('Maus'),t('Zielen')],
-    [t('Leertaste'),t('In Zielrichtung schießen')],
+    [t('Leertaste'),t('Waffe in Zielrichtung einsetzen')],
     ['E',t('Interagieren oder Übernahme starten')],
     [t('Maus ziehen und scrollen'),t('Kamera steuern')],
     ['Esc',t('Pause')]
@@ -1343,49 +1373,61 @@ function selectShip() {
   close.setAttribute('aria-label',t('Zum Hauptmenü'));
   modal.append(header);
 
+  modal.classList.add('ship-picker-dialog');
   const picker = document.createElement('div');
   picker.className = 'ship-picker';
-
-  const label = document.createElement('label');
-  label.textContent = t('Schiffstyp und Raumschiff');
-  const select = document.createElement('select');
-  ships.forEach((vessel,index) => {
-    const option = document.createElement('option');
-    option.value = index;
-    option.textContent = t(vessel.type) + ' · ' + vessel.name;
-    select.append(option);
-  });
-  select.value = String(ships.indexOf(ship));
-  label.append(select);
-
+  const menu = document.createElement('div');
+  menu.className = 'ship-picker-menu';
+  const list = document.createElement('div');
+  list.className = 'lift-list ship-list';
+  list.setAttribute('role','group');
+  list.setAttribute('aria-label',t('Schiffstyp und Raumschiff'));
   const card = document.createElement('article');
-  picker.append(label,card);
+  const hint = document.createElement('p');
+  hint.textContent = t('W / S oder ↑ / ↓ wählen · Enter betritt das Schiff.');
+  menu.append(list,hint);
+  picker.append(menu,card);
   modal.append(picker);
-  const board = dialogButton('',()=>{
-    ship = ships[Number(select.value)];
-    start();
-  });
-  board.className = 'primary ship-picker-board';
 
-  function showSelectedShip() {
-    const vessel = ships[Number(select.value)];
+  let selected = ships.indexOf(ship);
+  const areaCount = vessel => vessel.decks.reduce((sum,deck)=>sum+deckSectionCount(deck),0);
+  const board = () => {
+    ship = ships[selected];
+    start();
+  };
+  const entries = ships.map((vessel,index)=>{
+    const entry = dialogButton(vessel.name,()=>select(index),list);
+    const type = document.createElement('small');
+    type.textContent = t(vessel.type)+' · '+t('{areas} Bereiche',{areas:areaCount(vessel)});
+    entry.append(type);
+    return entry;
+  });
+  const boardButton = dialogButton('',board,menu);
+  boardButton.className = 'primary';
+
+  function select(index) {
+    entries[selected].removeAttribute('aria-current');
+    selected = index;
+    entries[index].setAttribute('aria-current','true');
+    entries[index].focus({preventScroll:true});
+    entries[index].scrollIntoView({block:'nearest'});
+    const vessel = ships[index];
     const heading = document.createElement('h3');
     heading.textContent = vessel.name;
     const details = document.createElement('p');
-    const deckDetails = {decks:vessel.decks.length,shafts:vessel.shafts.length};
-    details.textContent = vessel.wideDecks
-      ? t('{decks} Stockwerke · {areas} Deckbereiche · {shafts} Schächte',{
-        ...deckDetails,areas:vessel.decks.reduce((sum,deck)=>sum+deckSectionCount(deck),0)
-      })
-      : t('{decks} Decks · {shafts} Schächte',deckDetails);
+    details.textContent = t('{decks} Stockwerke · {areas} Deckbereiche · {shafts} Schächte',{
+      decks:vessel.decks.length,shafts:vessel.shafts.length,areas:areaCount(vessel)
+    });
     card.replaceChildren(heading,details);
-    board.textContent = t('{ship} betreten',{ship:vessel.name});
+    boardButton.textContent = t('{ship} betreten',{ship:vessel.name});
     shipProfile(card,vessel,null,false);
   }
-
-  select.addEventListener('change',showSelectedShip);
-  showSelectedShip();
-  select.focus({preventScroll:true});
+  shipPicker = {
+    step:direction=>select(clamp(selected+direction,0,ships.length-1)),
+    board,
+    ownsEnter:()=>list.contains(document.activeElement) || !modal.contains(document.activeElement) || document.activeElement===modal
+  };
+  select(selected);
 }
 
 function travel(shaft, destination) {
@@ -1662,6 +1704,7 @@ function activeDroidPictures(panel) {
   gallery.className = 'droid-gallery';
   const title = document.createElement('h3');
   const portrait = document.createElement('canvas');
+  portrait.className = 'droid-turntable';
   portrait.width = 380;
   portrait.height = 340;
   portrait.setAttribute('role','img');
@@ -1685,17 +1728,19 @@ function activeDroidPictures(panel) {
         [t('Antrieb'),t(type.drive ?? type.technical?.drive ?? '—')],
         [t('Geschwindigkeit'),type.speed.toLocaleString(language)+' m/s'],
         [t('Wendigkeit'),type.turnRate.toLocaleString(language,{maximumFractionDigits:1})+' rad/s'],
+        [t('Anfahrzeit'),type.inertia ? (type.inertia*2.3).toLocaleString(language,{maximumFractionDigits:1})+' s' : t('sofort')],
         [t('Intelligenz'),type.intelligence+' / 100']
       ]],
       [t('Bewaffnung'), [
-        [t('Waffe'),type.technical?.armament ?? t('Laser')],
-        [t('Waffenstärke'),t('{damage} Schaden',{damage:type.damage})],
+        [t('Waffe'),t(type.weapon?.name ?? 'Unbewaffnet')+(type.weapon?.reach ? ' · '+t('Nahkampf') : '')],
+        [t('Waffenstärke'),type.weapon && !type.weapon.wipe ? t('{damage} Schaden',{damage:type.damage}) : '—'],
         [t('Schild'),t(type.shield ? 'Schutzschild' : 'Kein Schild')],
         [t('Schildstärke'),t('{shield} % Schadensreduktion',{shield:Math.round(type.shield*100)})]
       ]],
       [t('Eigenschaften'), [
-        [t('Sensoren'),t('Optisch')],
-        [t('Akustisch'), '—'], [t('Radar'), '—'], [t('Ultraschall'), '—'],
+        [t('Sensoren'),t(type.sensor)],
+        [t('Sichtweite'),type.sightRange.toLocaleString(language)+' m'],
+        [t('Blickwinkel'),Math.round(type.sightHalf*360/Math.PI)+'°'],
         [t('Besondere Eigenschaft'),type.abilities.map(ability=>{
           const [name,description] = abilityLabels[ability];
           return t(name)+' – '+t(description);
@@ -1739,12 +1784,37 @@ function activeDroidPictures(panel) {
   panel.append(layout);
   drawPortrait();
 
+  // One idle turn takes 26 seconds. Dragging turns the droid, letting go gives it momentum.
+  const idleSpin = 2*Math.PI/26;
+  let yaw = 0, spin = idleSpin, dragX = null, lastTurn = performance.now(), lastDrag = 0;
+  portrait.title = t('Mit der Maus ziehen, um den Droiden zu drehen');
+  portrait.addEventListener('pointerdown',event=>{
+    portrait.setPointerCapture(event.pointerId);
+    dragX = event.clientX;
+    lastDrag = event.timeStamp;
+    spin = 0;
+  });
+  portrait.addEventListener('pointermove',event=>{
+    if (dragX===null) return;
+    const change = (dragX-event.clientX)*.012;
+    yaw += change;
+    spin = clamp(change/Math.max(.008,(event.timeStamp-lastDrag)/1000),-14,14);
+    dragX = event.clientX;
+    lastDrag = event.timeStamp;
+  });
+  for (const type of ['pointerup','pointercancel']) portrait.addEventListener(type,()=>{ dragX = null; });
+
   function rotatePortrait(now) {
     if (state !== 'console' || !portrait.isConnected) return;
     const elapsed = Math.max(0,now-rotationStart);
     if (typeProfile && !typeProfile(elapsed)) typeProfile = null;
-    const turn = (elapsed % 30_000) / 30_000;
-    drawDroidBadge(portrait, levels[types[index]], 1, turn * 2 * Math.PI);
+    const step = Math.min(.25,(now-lastTurn)/1000);
+    lastTurn = now;
+    if (dragX===null) {
+      yaw += spin*step;
+      spin += (idleSpin-spin)*Math.min(1,step*.8);
+    } else spin *= Math.max(0,1-step*8);
+    drawDroidBadge(portrait, levels[types[index]], 1, yaw, {time:now/1000,walk:.8});
     requestAnimationFrame(rotatePortrait);
   }
   requestAnimationFrame(rotatePortrait);
@@ -2257,13 +2327,16 @@ function applyDuelResult(game, won, summary) {
     resetDroidBehavior(player);
     player.minesPlaced = game.target.minesPlaced;
     player.mineReadyAt = game.target.mineReadyAt;
+    player.wipeReadyAt = game.target.wipeReadyAt;
     player.hp = Math.max(1,game.target.hp);
     player.x = game.target.x;
     player.z = game.target.z;
+    player.heading = player.hull = game.target.heading;
     player.cooldown = 0;
     resume();
     removeFoe(game.target, true);
-    if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}));
+    if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}) +
+      (rolls(player) ? ' '+t('Fahrwerk: W / S fährt, A / D lenkt.') : '') + (weaponOf(player) ? '' : ' '+t('Unbewaffnet')+'.'));
   } else if (player.type !== 0) {
     droidBlast(player);
     returnToFunke();
@@ -2287,228 +2360,25 @@ function sideClass(game, side) {
   return side === game.playerSide ? 'player-side' : 'enemy-side';
 }
 
-function walkerParts(height, torso, arm, attachment) {
-  const parts = [
-    [0,.43*height,-.025,torso*.76,.14*height,.25,.84,'armor'],
-    [0,.53*height,-.045,torso,.25*height,.32,1.18,'paint'],
-    [0,.78*height,-.025,torso*.37,.09*height,.15,.90,'metal'],
-    [0,.85*height,.025,torso*.67,.15*height,.24,.74,'armor'],
-    [0,.89*height,.15,torso*.44,.06*height,.07,.90,'light']
-  ];
-  for (const [leg, side] of [-1,1].entries()) {
-    const hip = side*torso*.29;
-    const shoulder = side*(torso*.55+arm*.44);
-    parts.push(
-      [hip,.025,side*.08,.17,.08,.24,.81,'armor',leg],
-      [hip,.10,side*.05,.13,.23*height,.15,.91,'metal',leg],
-      [hip,.26*height,side*.025,.17,.20*height,.18,.88,'paint',leg],
-      [shoulder,.64*height,-.02,arm*1.25,.16*height,.27,.74,'paint'],
-      [shoulder,.43*height,.02,arm,.23*height,.18,.86,'metal']
-    );
-  }
-  const mount = torso*.55+arm*.44;
-  const attachments = {
-    scanner:[[-mount,.40*height,.14,.20,.11,.22,.81,'light']],
-    lance:[[mount,.30*height,.18,.11,.13,.44,.83,'metal'], [mount,.34*height,.42,.09,.06,.13,.81,'light']],
-    guard:[[-mount,.39*height,.16,.25,.30,.11,.69,'paint']],
-    cannon:[[mount,.40*height,.16,.26,.22,.42,.83,'armor'],[mount,.48*height,.39,.16,.11,.18,.74,'metal']],
-    tool:[[mount,.42*height,.22,.24,.13,.26,.92,'armor'],[mount-.07,.42*height,.39,.07,.09,.16,.76,'paint'],[mount+.07,.42*height,.39,.07,.09,.16,.76,'paint']]
-  };
-  return parts.concat(attachments[attachment]);
-}
-
-const droidParts = [
-  // Parts: center X, base height, center Z, width, height, depth, upper scale, material.
-  [1, [
-    [0,.16,-.04,.64,.24,.68,.78,'armor'],
-    [0,.40,.03,.43,.22,.47,.59,'paint'],
-    [-.32,.21,-.08,.23,.20,.46,.78,'metal'],
-    [.32,.21,-.08,.23,.20,.46,.78,'metal'],
-    [0,.40,.28,.32,.08,.17,.85,'light']
-  ]],
-  [145, [
-    [0,.15,.02,.37,.26,.98,.59,'armor'],
-    [0,.40,.10,.29,.19,.64,.46,'paint'],
-    [-.27,.20,-.20,.31,.16,.53,.73,'paint'],
-    [.27,.20,-.20,.31,.16,.53,.73,'paint'],
-    [0,.40,.42,.18,.08,.14,.76,'light']
-  ]],
-  [368, [
-    [-.35,.045,0,.23,.22,.80,.92,'armor'],
-    [.35,.045,0,.23,.22,.80,.92,'armor'],
-    [0,.25,-.05,.73,.30,.71,.83,'paint'],
-    [0,.53,.01,.42,.15,.42,.79,'metal'],
-    [0,.40,.38,.23,.16,.39,.84,'metal'],
-    [0,.57,.23,.27,.065,.09,.92,'light']
-  ]],
-  [640, [
-    [0,.09,0,.76,.32,.79,.90,'armor'],
-    [-.36,.27,.09,.24,.38,.81,.76,'paint'],
-    [.36,.27,.09,.24,.38,.81,.76,'paint'],
-    [0,.37,-.10,.53,.37,.53,.64,'metal'],
-    [0,.43,.33,.41,.13,.20,.74,'paint'],
-    [0,.58,.20,.31,.09,.13,.94,'light']
-  ]],
-  [683, [
-    [0,.16,0,.91,.29,.80,.71,'paint'],
-    [0,.37,-.07,.57,.10,.53,.90,'metal'],
-    [-.17,.44,-.13,.09,.19,.09,.85,'metal'],
-    [.17,.44,-.13,.09,.19,.09,.85,'metal'],
-    [0,.58,-.12,.54,.22,.33,.68,'paint'],
-    [-.13,.64,.053,.13,.06,.10,.90,'light'],
-    [.13,.64,.053,.13,.06,.10,.90,'light'],
-    [.23,.43,.20,.21,.14,.42,.76,'armor'],
-    [.23,.45,.43,.12,.08,.19,.77,'metal'],
-    [-.18,.34,.29,.17,.11,.14,.85,'armor']
-  ]],
-  [123, [
-    [0,.03,0,.94,.13,.80,.83,'armor'],
-    [0,.14,0,.77,.13,.64,.76,'paint'],
-    [0,.24,-.14,.36,.19,.33,.79,'metal'],
-    [0,.18,.34,.29,.07,.17,.80,'light'],
-    [.27,.25,-.22,.07,.25,.07,.70,'paint']
-  ]],
-  [207, [
-    [0,.03,0,.85,.11,.73,1.12,'metal'],
-    [0,.14,0,.96,.20,.81,.76,'paint'],
-    [0,.34,-.03,.71,.13,.60,.53,'armor'],
-    [0,.25,.34,.20,.08,.15,.78,'light']
-  ]],
-  [296, [
-    [0,.26,.02,.49,.28,.44,1.21,'paint'],
-    [0,.50,0,.82,.08,.56,.92,'metal'],
-    [-.19,.58,-.06,.21,.15,.23,.80,'armor'],
-    [.15,.58,.07,.25,.12,.21,.82,'paint'],
-    [0,.42,.26,.23,.06,.11,.82,'light']
-  ]],
-  [302, [
-    [0,.04,-.03,.60,.19,.58,.93,'armor'],
-    [0,.22,-.06,.68,.21,.61,.66,'paint'],
-    [-.35,.13,.16,.22,.11,.38,.80,'metal'],
-    [.35,.13,.16,.22,.11,.38,.80,'metal'],
-    [-.40,.11,.35,.13,.09,.19,.77,'paint'],
-    [.40,.11,.35,.13,.09,.19,.77,'paint'],
-    [0,.22,.26,.21,.12,.15,.71,'light'],
-    [.23,.37,-.20,.12,.17,.11,.64,'metal']
-  ]],
-  [415, [
-    [0,.05,0,.33,.17,.57,1.29,'armor'],
-    [0,.19,-.03,.44,.20,.69,.65,'paint'],
-    [-.30,.16,-.05,.32,.11,.48,.74,'metal'],
-    [.30,.16,-.05,.32,.11,.48,.74,'metal'],
-    [-.25,.18,.22,.18,.09,.23,.68,'paint'],
-    [.25,.18,.22,.18,.09,.23,.68,'paint'],
-    [0,.22,.30,.15,.06,.16,.73,'light']
-  ]],
-  [476, [
-    [-.29,.025,-.13,.28,.24,.31,.78,'paint',0],
-    [.29,.025,-.13,.28,.24,.31,.78,'paint',1],
-    [0,.025,.31,.25,.21,.33,.78,'metal',2],
-    [0,.19,0,.69,.18,.60,.77,'armor'],
-    [0,.33,-.03,.51,.28,.50,.61,'paint'],
-    [0,.39,.25,.32,.10,.15,.80,'light']
-  ]],
-  [512, walkerParts(.78,.32,.11,'scanner')],
-  [612, walkerParts(.93,.39,.13,'lance')],
-  [614, walkerParts(.87,.41,.13,'guard')],
-  [729, [
-    [-.33,.045,0,.24,.22,.80,.92,'armor'],
-    [.33,.045,0,.24,.22,.80,.92,'armor'],
-    [0,.22,-.02,.75,.22,.80,.82,'paint'],
-    [0,.42,-.10,.58,.19,.49,.74,'paint'],
-    [0,.43,.29,.23,.14,.48,.89,'metal'],
-    [-.24,.49,-.09,.10,.28,.12,.72,'metal'],
-    [.19,.44,.23,.19,.075,.09,.83,'light']
-  ]],
-  [734, [
-    [0,.03,0,.89,.12,.81,.93,'metal'],
-    [0,.14,-.02,.82,.23,.73,.77,'paint'],
-    [0,.37,-.07,.62,.16,.55,.49,'paint'],
-    [0,.22,.34,.40,.09,.11,.87,'armor'],
-    [0,.23,.40,.33,.045,.07,.91,'light']
-  ]],
-  [742, walkerParts(1.13,.52,.21,'cannon')],
-  [821, [
-    [0,.03,0,.90,.13,.79,1.05,'armor'],
-    [0,.15,-.03,.90,.23,.75,.72,'paint'],
-    [-.22,.32,.05,.22,.22,.56,.81,'metal'],
-    [.22,.32,.05,.22,.22,.56,.81,'metal'],
-    [-.22,.37,.36,.15,.11,.19,.86,'light'],
-    [.22,.37,.36,.15,.11,.19,.86,'light']
-  ]],
-  [852, [
-    [0,.04,0,.55,.15,.64,1.32,'metal'],
-    [0,.19,-.06,.93,.25,.86,.75,'armor'],
-    [0,.43,-.14,.71,.15,.59,.56,'paint'],
-    [-.25,.24,.25,.14,.13,.16,.82,'light'],
-    [.25,.24,.25,.14,.13,.16,.82,'light'],
-    [0,.27,.39,.13,.08,.10,.74,'metal']
-  ]],
-  [910, walkerParts(1.02,.43,.17,'tool')],
-  [999, [
-    // Offset feet and separate shin plates give the chassis a braced stance.
-    [-.18,.025,.13,.23,.105,.36,.83,'armor',0],
-    [.18,.025,-.09,.24,.105,.34,.83,'armor',1],
-    [-.18,.12,.04,.16,.28,.18,.88,'metal',0],
-    [.18,.12,-.14,.16,.28,.18,.88,'metal',1],
-    [-.18,.18,.13,.19,.16,.09,.85,'paint',0],
-    [.18,.18,-.05,.19,.16,.09,.85,'paint',1],
-    [-.16,.35,-.025,.19,.22,.21,.94,'armor',0],
-    [.16,.35,-.10,.19,.22,.21,.94,'armor',1],
-    [0,.52,-.04,.42,.18,.30,.78,'paint'],
-    [0,.65,-.04,.36,.16,.30,.96,'armor'],
-    [0,.76,-.07,.42,.29,.45,1.30,'armor'],
-    [0,.79,.146,.36,.20,.10,1.25,'paint'],
-    [0,.85,.21,.14,.065,.045,.80,'light'],
-    [-.34,.83,-.06,.31,.23,.39,.79,'paint'],
-    [.34,.83,-.06,.31,.23,.39,.79,'paint'],
-    [-.37,.64,-.08,.14,.24,.18,.95,'metal'],
-    [.37,.66,-.05,.16,.23,.19,.92,'metal'],
-    [-.37,.46,.02,.19,.23,.21,.80,'armor'],
-    [-.37,.40,.06,.12,.09,.13,.82,'metal'],
-    [.37,.49,.13,.25,.24,.42,.80,'armor'],
-    [.37,.52,.33,.15,.13,.17,.76,'metal'],
-    [.37,.56,.42,.076,.055,.033,.85,'light'],
-    [0,1.01,-.01,.14,.10,.15,.90,'metal'],
-    [0,1.09,.04,.30,.17,.28,.80,'armor'],
-    [0,1.14,.184,.236,.065,.064,.78,'light']
-  ]]
-];
-
 function droidPartFaces(part) {
-  const [x,y,z,w,h,d,taper,material,leg] = part;
-  const outline = [[-.32,-.5],[.32,-.5],[.5,-.32],[.5,.32],[.32,.5],[-.32,.5],[-.5,.32],[-.5,-.32]];
-  const ring = (height, scale) => outline.map(([u,v]) => [x+u*w*scale, height, z+v*d*scale]);
-  const bottom = ring(y, 1), top = ring(y+h, taper);
+  const [x,y,z,w,h,d,taper,material,leg,{shift:[shiftX,shiftZ] = [0,0],spin,tray,round} = {}] = part;
+  const outline = round ? Array.from({length:12},(_,i)=>[.5*Math.sin(i*Math.PI/6-Math.PI),.5*Math.cos(i*Math.PI/6-Math.PI)]).reverse() : [[-.32,-.5],[.32,-.5],[.5,-.32],[.5,.32],[.32,.5],[-.32,.5],[-.5,.32],[-.5,-.32]];
+  const ring = (height, scale, dx, dz) => outline.map(([u,v]) => [x+dx+u*w*scale, height, z+dz+v*d*scale]);
+  const bottom = ring(y, 1, 0, 0), top = ring(y+h, taper, shiftX, shiftZ);
   const faces = [
-    {points:top, material, leg, light:1},
-    {points:[...bottom].reverse(), material, leg, light:.49}
+    {points:top, material, leg, spin, tray, light:1},
+    {points:[...bottom].reverse(), material, leg, spin, tray, light:.49}
   ];
   bottom.forEach((point,index) => {
     const next = (index+1) % bottom.length;
     faces.push({
-      points:[point,bottom[next],top[next],top[index]], material, leg,
-      light:[.58,.65,.76,.85,.93,.76,.67,.59][index]
+      points:[point,bottom[next],top[next],top[index]], material, leg, spin, tray,
+      light:round ? .76+.17*Math.sin(index*Math.PI/6) : [.58,.65,.76,.85,.93,.76,.67,.59][index]
     });
   });
   return faces;
 }
 
-const droidLegRigs = new Map([
-  ...[[512,.78],[612,.93],[614,.87],[742,1.13],[910,1.02]].map(([level,height]) => [
-    level, [-1,1].map(side => [.43*height, 0, side*.08, .12, .32])
-  ]),
-  [476, [[.30,0,-.13,.155,.22],[.30,0,-.13,.155,.22],[.28,.12,.31,.165,.22]]],
-  [999, [[.55,-.025,.13,.18,.34],[.55,-.10,-.09,.18,.34]]]
-]);
-
-// Wheel mounts use the lateral axle as their rotation axis.
-const wheelMounts = new Map([
-  [296, [[0,.17,.02,.145,.16]]],
-  [640, [-1,1].flatMap(side => [-.23,.23].map(z => [side*.36,.16,z,.135,.21]))],
-  [683, [-1,1].flatMap(side => [-.13,.17].map(z => [side*.35,.14,z,.115,.22]))]
-]);
-const trackMounts = new Map([[368,.35],[729,.33]]);
 const renderedTracks = new WeakMap();
 
 function droidWheelFaces([x,y,z,radius,width]) {
@@ -2520,11 +2390,11 @@ function droidWheelFaces([x,y,z,radius,width]) {
     const left = rim(-1,index), right = rim(1,index);
     const nextLeft = rim(-1,index+1), nextRight = rim(1,index+1);
     const wheel = {y,z,radius};
-    const material = index % 2 ? 'metal' : 'armor';
+    const material = index % 2 ? 'metal' : 'dark';
     return [
-      {points:[right,nextRight,nextLeft,left], material:'armor', light:.8, wheel},
-      {points:[[x-width/2,y,z],left,nextLeft], material, light:.73, wheel},
-      {points:[[x+width/2,y,z],nextRight,right], material, light:.91, wheel}
+      {points:[right,nextRight,nextLeft,left], material:'dark', light:.8, wheel, base:true},
+      {points:[[x-width/2,y,z],left,nextLeft], material, light:.73, wheel, base:true},
+      {points:[[x+width/2,y,z],nextRight,right], material, light:.91, wheel, base:true}
     ];
   }).flat();
 }
@@ -2557,11 +2427,11 @@ function droidTrackFaces(mount, distance) {
   for (const side of [-1,1]) {
     const x = mount*side;
     for (let index = 0; index < trackLinks; index++) {
-      const progress = (index*trackLoop/trackLinks+distance) % trackLoop;
+      const progress = ((index*trackLoop/trackLinks+distance) % trackLoop + trackLoop) % trackLoop;
       const [y,z,angle] = trackPosition(progress);
       const c = Math.cos(angle), s = Math.sin(angle);
       for (const face of trackLinkFaces) {
-        faces.push({...face, points:face.points.map(([u,v,w]) => [x+u,y+c*v-s*w,z+s*v+c*w])});
+        faces.push({...face, base:true, points:face.points.map(([u,v,w]) => [x+u,y+c*v-s*w,z+s*v+c*w])});
       }
     }
   }
@@ -2569,7 +2439,8 @@ function droidTrackFaces(mount, distance) {
 }
 
 const droidModels = new Map(droidParts.map(([level, parts]) => [
-  level, parts.flatMap(droidPartFaces).concat((wheelMounts.get(level) ?? []).flatMap(droidWheelFaces))
+  level, parts.flatMap((part,index)=>
+    droidPartFaces(part).map(face=>({...face,base:index<(chassisParts.get(level) ?? 0)}))).concat((wheelMounts.get(level) ?? []).flatMap(droidWheelFaces))
 ]));
 const droidPortraits = new Map([...droidModels].map(([level, faces]) => [
   level, trackMounts.has(level) ? faces.concat(droidTrackFaces(trackMounts.get(level),0)) : faces
@@ -2585,45 +2456,154 @@ const droidModelRadii = new Map([...droidPortraits].map(([level, faces]) => [
 
 function droidMaterials(type, friendly = false, attacking = false) {
   return {
-    armor:'#304353', metal:'#78929f', paint:friendly ? '#71edca' : type.color,
+    armor:'#4d6373', metal:'#93a9b4', dark:'#2f404d', glow:'#5fd8ff',
+    accent:accentColors[type.level], paint:friendly ? '#71edca' : type.color,
     light:friendly ? '#edfff8' : attacking ? '#fff1aa' : '#d6f2ff'
   };
 }
 
-function drawDroidBadge(canvas, type, facing, yaw = 0) {
+// One hidden WebGL canvas renders every droid portrait with a depth buffer.
+let portraitRenderer = null;
+
+function makePortraitRenderer() {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl',{alpha:true,antialias:true});
+  const program = gl.createProgram();
+  for (const [kind,source] of [[gl.VERTEX_SHADER,`
+    attribute vec3 position, normal, color;
+    attribute vec4 joint;
+    attribute float motion;
+    uniform vec2 turn, scale;
+    uniform float base, time, walk;
+    varying vec3 tint, side;
+    vec3 view(vec3 p) {
+      vec3 q = vec3(turn.x*p.x+turn.y*p.z, p.y, turn.x*p.z-turn.y*p.x);
+      return vec3(q.x, .89*q.y-.456*q.z, .456*q.y+.89*q.z);
+    }
+    // motion 1: limb around (y,z), 2: rotor around (x,z), 3: wheel around (y,z).
+    vec3 animate(vec3 p, float anchor) {
+      if (motion > 2.5 || (motion > .5 && motion < 1.5)) {
+        float a = motion > 2.5 ? time*walk*2.4/joint.z : -sin(time*7.0+joint.w)*joint.z*walk;
+        vec2 o = joint.xy*anchor, d = p.yz-o;
+        return vec3(p.x, o+vec2(d.x*cos(a)+d.y*sin(a)*(motion>2.5?-1.0:1.0), d.y*cos(a)-d.x*sin(a)*(motion>2.5?-1.0:1.0)));
+      }
+      if (motion > 1.5) {
+        float a = time*joint.z;
+        vec2 o = joint.xy*anchor, d = p.xz-o;
+        return vec3(o.x+d.x*cos(a)+d.y*sin(a), p.y, o.y+d.y*cos(a)-d.x*sin(a));
+      }
+      return p;
+    }
+    void main() {
+      vec3 p = view(animate(position,1.0));
+      tint = color;
+      side = view(animate(normal,0.0));
+      gl_Position = vec4(p.x*scale.x, p.y*scale.y+base, -p.z*.3, 1.0);
+    }`],[gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec3 tint, side;
+    void main() {
+      vec3 n = normalize(side);
+      if (n.z < 0.0) n = -n;
+      float light = .50+.55*max(0.0,dot(n,normalize(vec3(-.45,.75,.55))));
+      gl_FragColor = vec4(min(tint*light,1.0),1.0);
+    }`]]) {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0,0,0,0);
+  const uniforms = Object.fromEntries(['turn','scale','base','time','walk'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const models = new Map();
+
+  function modelFor(type) {
+    if (models.has(type.level)) return models.get(type.level);
+    const materials = droidMaterials(type);
+    const data = [];
+    const rig = droidLegRigs.get(type.level);
+    for (const {points,material,leg,spin,wheel} of droidPortraits.get(type.level)) {
+      const limb = rig?.[leg];
+      const joint = wheel ? [wheel.y,wheel.z,wheel.radius,0,3] : spin ? [...spin,0,2] :
+        limb ? [limb[0],limb[1],limb[4],limb[5],1] : [0,0,0,0,0];
+      const [p,q,r] = points;
+      const normal = normalize(vectorCross(q.map((v,i)=>v-p[i]),r.map((v,i)=>v-p[i])));
+      const color = hexParts(materials[material]).map(channel=>channel/255);
+      for (let i=1;i<points.length-1;i++) {
+        for (const point of [points[0],points[i],points[i+1]]) data.push(...point,...normal,...color,...joint);
+      }
+    }
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    const model = {buffer,count:data.length/14};
+    models.set(type.level,model);
+    return model;
+  }
+
+  const layout = [['position',3],['normal',3],['color',3],['joint',4],['motion',1]];
+  return (type,width,height,angle,time,walk) => {
+    if (canvas.width<width) canvas.width = width;
+    if (canvas.height<height) canvas.height = height;
+    const modelHeight = droidModelHeights.get(type.level)*.89;
+    const radius = droidModelRadii.get(type.level);
+    const scale = Math.min(width/(2*radius+.10),height/(modelHeight+radius*.92+.08));
+    const {buffer,count} = modelFor(type);
+    gl.viewport(0,0,width,height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform2f(uniforms.turn,Math.cos(angle),Math.sin(angle));
+    gl.uniform2f(uniforms.scale,2*scale/width,2*scale/height);
+    gl.uniform1f(uniforms.base,-modelHeight*scale/height);
+    gl.uniform1f(uniforms.time,time);
+    gl.uniform1f(uniforms.walk,walk);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    let offset = 0;
+    for (const [name,size] of layout) {
+      const location = gl.getAttribLocation(program,name);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location,size,gl.FLOAT,false,56,offset);
+      offset += size*4;
+    }
+    gl.drawArrays(gl.TRIANGLES,0,count);
+    return canvas;
+  };
+}
+
+function drawDroidBadge(canvas, type, facing, yaw = 0, {time = 0, walk = 0, shiftX = 0, shiftY = 0} = {}) {
+  portraitRenderer ??= makePortraitRenderer();
+  const {width,height} = canvas;
+  const source = portraitRenderer(type,width,height,facing*(.85-yaw),time,walk);
   const ctx = canvas.getContext('2d');
   ctx.resetTransform();
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const modelHeight = droidModelHeights.get(type.level);
-  const radius = droidModelRadii.get(type.level);
-  const scale = Math.min(canvas.width / (2 * radius + .10),
-    canvas.height / (modelHeight * .89 + radius * .91 + .08));
-  ctx.translate(canvas.width / 2, (canvas.height + modelHeight * .89 * scale) / 2);
-  ctx.scale(scale * facing, scale);
-  const materials = droidMaterials(type);
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const faces = droidPortraits.get(type.level).map(({points, material, light}) => {
-    const rotated = points.map(([x,y,z]) => [c*x+s*z,y,c*z-s*x]);
-    return {
-      material, light,
-      depth:rotated.reduce((sum,[x,y,z]) => sum + .59*x + .45*y + .67*z, 0) / rotated.length,
-      projected:rotated.map(([x,y,z]) => [.75*z-.66*x, .30*x+.34*z-.89*y])
-    };
-  });
-  faces.sort((a,b) => a.depth-b.depth);
-  for (const {projected, material, light} of faces) {
-    const [[ax,ay],[bx,by],[cx,cy]] = projected;
-    if ((bx-ax)*(cy-ay) - (by-ay)*(cx-ax) >= 0) continue;
-    ctx.beginPath();
-    projected.forEach(([x,y], index) => {
-      if (index) ctx.lineTo(x,y);
-      else ctx.moveTo(x,y);
+  ctx.clearRect(0,0,width,height);
+  ctx.drawImage(source,0,source.height-height,width,height,shiftX,shiftY,width,height);
+}
+
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// Both opponents fidget during the duel, kick with every shot and react to the result.
+function animateDuelists(game, now) {
+  if (reducedMotion.matches) return;
+  const time = now/1000;
+  for (const side of sides) {
+    const team = game[side];
+    const own = side===game.playerSide;
+    const type = levelOf(own ? player : game.target);
+    const facing = side==='left' ? 1 : -1;
+    if (team.ammo<team.poseAmmo) team.shotAt = now;
+    team.poseAmmo = team.ammo;
+    const kick = team.shotAt ? Math.max(0,1-(now-team.shotAt)/260) : 0;
+    const lost = game.result && game.result.won!==own;
+    const won = game.result && !lost;
+    team.portrait.style.filter = lost ? 'grayscale(.85) brightness(.55)' : '';
+    const phase = side==='left' ? 0 : 1.7;
+    drawDroidBadge(team.portrait,type,facing,lost ? .1 : .30*Math.sin(time*1.5+phase),{
+      time:lost ? 0 : time, walk:lost ? 0 : won ? 1 : .35,
+      shiftX:facing*11*kick, shiftY:won ? -9*Math.abs(Math.sin(time*6)) : lost ? 5 : type.hover ? 4*Math.sin(time*3+phase) : 0
     });
-    ctx.closePath();
-    ctx.fillStyle = materials[material];
-    ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,' + (1-light) + ')';
-    ctx.fill();
   }
 }
 
@@ -2674,7 +2654,7 @@ function assignDuelSide(game,playerSide) {
     const team = game[side];
     const own = side === playerSide;
     const type = levelOf(own ? player : game.target);
-    team.ammo = charges(type.level);
+    team.ammo = team.poseAmmo = charges(type.level);
     team.header.className = 'duelist ' + sideClass(game, side);
     team.title.textContent = t(type.name);
     team.level.textContent = 'Level ' + String(type.level).padStart(3,'0');
@@ -2694,8 +2674,7 @@ function duelPlayerColor(enemyColor) {
   return contrast<100 ? '#f0a5ff' : '#71edca';
 }
 
-function openDuel() {
-  const target = nearestFoe(2.15,true);
+function openDuel(target = nearestFoe(2.15,true)) {
   if (!target) {
     notice(t('Geh in Sichtweite näher an einen Feinddroiden heran.'));
     return;
@@ -3198,6 +3177,7 @@ function tickDuel(now) {
   }
   const fields = rememberFields(game, time);
   drawCircuit(game, fields, time);
+  animateDuelists(game, now);
   if (!preparing && !firing && !chargeRemaining) showDuelResult(game, fields);
 }
 
@@ -3219,7 +3199,7 @@ function rayBoxDistance(origin, direction, min, max) {
 
 function droidHoverHeight(body) {
   const hover = levelOf(body).hover;
-  return hover ? hover + .045*Math.sin(missionTime*4.2 + body.x*.4 + body.z*.3) : 0;
+  return hover ? hover + .055*Math.sin(missionTime*3.1 + body.x*.4 + body.z*.3) : 0;
 }
 
 function droidUnderPointer(origin, direction, robots, obstacles) {
@@ -3370,17 +3350,20 @@ function makeRenderer() {
   function architecture(deck) {
     const mesh = [];
     const halfWidth = deck.halfWidth ?? 13;
+    const {tint,lamp,floor} = ship.surface;
+    const wall = mixHex('#40535c',tint,.45), cap = mixHex('#647982',tint,.6), frame = mixHex('#70888d',tint,.5);
+    const tile = mixHex(deck.color,tint,.22), accentTile = mixHex(deck.color,tint,.5), corridorTile = mixHex('#334b57',tint,.3);
     box(mesh,0,-.17,0,2*halfWidth+.4,.15,22.4,'#102029');
     for (let col = 0; col < 2*halfWidth; col++) {
       for (let row = 0; row < 22; row++) {
         const isCorridor = deck.zones[roomAt({x:col-halfWidth+.5,z:row-10.5},deck)].corridor;
-        const color = isCorridor ? '#334b57' : (col + row * 3) % 11 === 0 ? '#334e54' : deck.color;
+        const color = isCorridor ? corridorTile : floorPatterns[floor](col,row,halfWidth) ? accentTile : tile;
         box(mesh,col-halfWidth+.5,-.02,row-10.5,.974,.02,.974,color);
       }
     }
     deck.walls.forEach(({x,z,w,d}) => {
-      box(mesh,x,0,z,w,1.27,d,'#40535c');
-      box(mesh,x,1.27,z,w+.07,.11,d+.07,'#647982');
+      box(mesh,x,0,z,w,1.27,d,wall);
+      box(mesh,x,1.27,z,w+.07,.11,d+.07,cap);
     });
     deck.doorways.forEach(({x,z,w,d}) => {
       box(mesh,x,.01,z,w+.20,.025,d+.20,'#598677');
@@ -3389,8 +3372,8 @@ function makeRenderer() {
       for (const offset of [-1,1]) {
         const px = x+(vertical ? 0 : offset*frameOffset);
         const pz = z+(vertical ? offset*frameOffset : 0);
-        box(mesh,px,0,pz,.45,1.42,.45,'#70888d');
-        box(mesh,px,1.42,pz,.27,.12,.27,'#86ddbb');
+        box(mesh,px,0,pz,.45,1.42,.45,frame);
+        box(mesh,px,1.42,pz,.27,.12,.27,lamp);
       }
     });
     for (const shaft of shaftsAt(deckIndex)) {
@@ -3497,8 +3480,9 @@ function makeRenderer() {
     const type = levelOf(body);
     const materials = droidMaterials(type, friendly, body.attacking);
     const {x,z,heading} = body;
-    const c = Math.cos(heading), s = Math.sin(heading);
-    prism(mesh,x,.015,z,.55,.012,'#13232a');
+    const upper = [Math.cos(heading),Math.sin(heading)];
+    const hull = body.hull ?? heading;
+    const base = [Math.cos(hull),Math.sin(hull)];
     const lift = droidHoverHeight(body);
     const travel = droidTravel.get(body);
     const distance = travel?.total ?? 0;
@@ -3514,7 +3498,10 @@ function makeRenderer() {
       faces = faces.concat(track.faces);
     }
     const wheelAngles = new Map();
-    for (const {points, material, light, leg, wheel} of faces) {
+    for (const {points, material, light, leg, wheel, spin:rotor, base:onHull, tray} of faces) {
+      if (tray && missionTime < body.trayBack) continue;
+      const [c,s] = onHull ? base : upper;
+      const turned = rotor && [Math.cos(missionTime*rotor[2]),Math.sin(missionTime*rotor[2])];
       const pose = legs[leg];
       if (wheel && !wheelAngles.has(wheel.radius)) {
         const angle = distance / wheel.radius;
@@ -3532,17 +3519,83 @@ function makeRenderer() {
           y = pose.hipY + height*pose.c + depth*pose.s + pose.lift;
           v = pose.hipZ + depth*pose.c - height*pose.s;
         }
+        if (turned) {
+          const du = u-rotor[0], dv = v-rotor[1];
+          u = rotor[0]+turned[0]*du+turned[1]*dv;
+          v = rotor[1]-turned[1]*du+turned[0]*dv;
+        }
         return [x+c*u+s*v,y+lift,z-s*u+c*v];
       });
       for (let index = 1; index < vertices.length - 1; index++) {
         triangle(mesh, vertices[0], vertices[index], vertices[index+1], materials[material], light);
       }
     }
+    if (!friendly && missionTime < body.fleeUntil) {
+      const markY = droidModelHeights.get(type.level) + lift + .24;
+      box(mesh,x,markY,z,.07,.07,.07,'#ffd15c',camera.yaw);
+      box(mesh,x,markY+.11,z,.08,.22,.08,'#ffd15c',camera.yaw);
+    }
     if (!friendly && body.hp < type.hp) {
       const width = .77 * body.hp / type.hp;
       const barY = droidModelHeights.get(type.level) + lift + .09;
       box(mesh,x,barY,z,.80,.058,.10,'#2b3541',camera.yaw);
       box(mesh,x,barY+.06,z,width,.045,.095,materials.paint,camera.yaw);
+    }
+  }
+
+  // Red dashes run along the edge of the sight cone while a droid is alarmed.
+  function alarmOutline(mesh, path) {
+    const dash = .55, period = .80;
+    let phase = -missionTime*2.4 % period + period;
+    for (let i=1;i<path.length;i++) {
+      const [x0,,z0] = path[i-1], [x1,,z1] = path[i];
+      const length = Math.hypot(x1-x0,z1-z0);
+      if (length < .001) continue;
+      const dx = (x1-x0)/length, dz = (z1-z0)/length;
+      for (let at=0;at<length;) {
+        const inDash = phase%period, bright = inDash < dash;
+        const step = Math.max(.001,Math.min(length-at,(bright ? dash : period)-inDash));
+        const half = bright ? .042 : .014;
+        const point = (along,side) => [x0+dx*along-dz*side*half,.052,z0+dz*along+dx*side*half];
+        quad(mesh,point(at,-1),point(at+step,-1),point(at+step,1),point(at,1),bright ? '#ff3b30' : '#b3251e',1);
+        at += step;
+        phase += step;
+      }
+    }
+  }
+
+  function transferBolt(mesh) {
+    const length = transferLength(player);
+    const {x,z,heading} = player;
+    const y = droidHoverHeight(player)+droidModelHeights.get(levelOf(player).level)*.5;
+    const steps = 6;
+    for (const [strand,[width,tint]] of [[.085,'#4fc3ff'],[.05,'#b8f0ff'],[.03,'#ffffff']].entries()) {
+      const spread = length*(.20-.05*strand);
+      let from = null;
+      for (let i=0;i<=steps;i++) {
+        const along = length*(.5+i/steps);
+        const across = i && i<steps ? (Math.random()-.5)*spread*2 : 0;
+        const to = [x+Math.sin(heading)*along+Math.cos(heading)*across,
+          y+(i && i<steps ? (Math.random()-.5)*spread : 0),z+Math.cos(heading)*along-Math.sin(heading)*across];
+        if (from) {
+          const dx = to[0]-from[0], dz = to[2]-from[2];
+          box(mesh,(from[0]+to[0])/2,(from[1]+to[1])/2-width/2,(from[2]+to[2])/2,width,width+Math.abs(to[1]-from[1])*.6,Math.hypot(dx,dz)+width*.5,tint,Math.atan2(dx,dz));
+        }
+        from = to;
+      }
+      if (player.zap.target) box(mesh,from[0],from[1]-.08,from[2],.16-.04*strand,.16-.04*strand,.16-.04*strand,tint,missionTime*20+strand);
+    }
+  }
+
+  // Flying droids throw a smaller, displaced shadow. Everything else has its contact shadow below it.
+  function droidShadow(mesh, body, platforms) {
+    const lift = droidHoverHeight(body);
+    const size = Math.min(.62,droidModelRadii.get(levelOf(body).level))*(1-lift*.3);
+    const x = body.x+lift*.34, z = body.z+lift*.26;
+    const floor = platforms.some(point=>distance(point,{x,z})<.95) ? .24 : .012;
+    for (const [layer,scale] of (lift ? [1,.78,.56] : [1.05,.92,.78]).entries()) {
+      const rim = Array.from({length:14},(_,i)=>[x+Math.sin(i*Math.PI/7)*size*scale,floor+layer*.004,z+Math.cos(i*Math.PI/7)*size*scale]);
+      for (let i=1;i<13;i++) triangle(mesh,rim[0],rim[i],rim[i+1],'#000000',1);
     }
   }
 
@@ -3619,12 +3672,27 @@ function makeRenderer() {
       }
     }
     for (const mine of deck.mines) {
+      if (mine.parcel) {
+        const lit = Math.sin(missionTime*(mine.fuse ? 34 : 5))>0;
+        box(mesh,mine.x,.01,mine.z,.44,.27,.38,'#b98552',.4);
+        box(mesh,mine.x,.012,mine.z,.08,.275,.39,mine.friendly ? '#71edca' : '#3b2a20',.4);
+        box(mesh,mine.x,.28,mine.z,.09,.06,.09,lit ? '#ff4b3a' : '#6b2620',.4);
+        continue;
+      }
       prism(mesh,mine.x,.045,mine.z,.25,.13,'#504151',6);
       const color = missionTime < mine.armAt ? '#b9a875' : mine.friendly ? '#71edca' : '#ff816d';
       box(mesh,mine.x,.175,mine.z,.13,.045,.13,color);
     }
     for (const blast of deck.blasts) {
       if (blast.duration) renderDroidBlast(mesh,blast);
+      else if (blast.strike!==undefined) {
+        const progress = 1-(blast.until-missionTime)/.22;
+        for (let i=0;i<4;i++) {
+          const angle = blast.strike-.75+1.5*progress-i*.16;
+          const reach = blast.reach*.8;
+          box(mesh,blast.x+Math.sin(angle)*reach,.42,blast.z+Math.cos(angle)*reach,.07,.12-.02*i,.30,blast.friendly ? '#a7ffe6' : '#ffc2a3',angle);
+        }
+      }
       else {
         const progress = 1-(blast.until-missionTime)/.32;
         prism(mesh,blast.x,.07,blast.z,.18+Math.max(0,progress)*1.6,.035,'#ffc177',10);
@@ -3633,26 +3701,54 @@ function makeRenderer() {
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
     visibleFoes.forEach(foe => robot(mesh,foe,false));
     if (player.hp > 0) robot(mesh,player,true);
-    shots.forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
+    if (player.zap) transferBolt(mesh);
+    for (const shot of shots.filter(shot=>shot.tray)) {
+      prism(mesh,shot.x,.62,shot.z,.23,.035,'#c3d2da',8,missionTime*16);
+      box(mesh,shot.x+Math.sin(missionTime*16)*.1,.655,shot.z+Math.cos(missionTime*16)*.1,.08,.10,.08,'#e8574f');
+    }
+    shots.filter(shot=>!shot.tray).forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,mesh.length / 6);
     updateDroidTooltip(view, obstacles, world.clientWidth, world.clientHeight);
+    const shadows = [];
+    for (const {x,z,until} of deck.puddles) {
+      const size = .50*Math.min(1,(until-missionTime)/4);
+      const rim = Array.from({length:10},(_,i)=>{
+        const reach = size*(1+.16*Math.sin(i*2.3+x*5+z*3));
+        return [x+Math.sin(i*Math.PI/5)*reach,.008,z+Math.cos(i*Math.PI/5)*reach];
+      });
+      for (let i=1;i<9;i++) triangle(shadows,rim[0],rim[i],rim[i+1],'#b9ecff',1);
+    }
+    const platforms = shaftsAt(deckIndex).map(shaft=>shaftStop(shaft).platform);
+    for (const body of player.hp>0 ? [...visibleFoes,player] : visibleFoes) droidShadow(shadows,body,platforms);
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    gl.uniform1f(opacity,.30);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadows),gl.DYNAMIC_DRAW);
+    drawBuffer(dynamicBuffer,shadows.length / 6);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
     if (!visibleFoes.length) return;
-    const cones = [];
+    const cones = [], outlines = [];
     for (const foe of visibleFoes) {
       const rim = sightFan(foe, obstacles);
       const center = [foe.x, .041, foe.z];
-      const tint = foe.attacking ? '#ff795f' : '#f0be71';
+      if (alarmed(foe)) alarmOutline(outlines,[center,...rim,center]);
       for (let index = 1; index < rim.length; index++) {
-        triangle(cones, center, rim[index - 1], rim[index], tint, 1);
+        triangle(cones, center, rim[index - 1], rim[index], '#ffffff', 1);
       }
     }
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    gl.uniform1f(opacity,.19);
+    gl.uniform1f(opacity,.11);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cones),gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,cones.length / 6);
+    if (outlines.length) {
+      gl.uniform1f(opacity,.72+.23*Math.sin(missionTime*8));
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(outlines),gl.DYNAMIC_DRAW);
+      drawBuffer(dynamicBuffer,outlines.length / 6);
+    }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };
@@ -3706,6 +3802,17 @@ window.addEventListener('keydown', event => {
     if (!event.repeat) {
       if (state==='pause') resume();
       else pause();
+    }
+    return;
+  }
+  if (state === 'ship-selection' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[event.code];
+    if (step) {
+      event.preventDefault();
+      shipPicker.step(step);
+    } else if (['Enter','NumpadEnter'].includes(event.code) && shipPicker.ownsEnter()) {
+      event.preventDefault();
+      if (!event.repeat) shipPicker.board();
     }
     return;
   }
@@ -3799,7 +3906,10 @@ function boot() {
     previous = now;
     if (state === 'play') tickShip(dt);
     if (state === 'duel') tickDuel(now);
-    if (state === 'duel-result') drawCircuit(duel,duel.result.fields,duelTime(duel,now));
+    if (state === 'duel-result') {
+      drawCircuit(duel,duel.result.fields,duelTime(duel,now));
+      animateDuelists(duel,now);
+    }
     if (state === 'duel-loss-blast') tickDuelLoss(dt);
     if (state === 'battle-end-blast') tickBattleEnd(dt);
     if (state==='title' || state.startsWith('title-')) renderTitleParade(now);
