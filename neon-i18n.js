@@ -1,6 +1,18 @@
 'use strict';
 
 const english = {
+  "Rundenbrowser": "Round browser",
+  "Runde": "Round",
+  "Raumschiff": "Spaceship",
+  "Spieler": "Players",
+  "Status": "Status",
+  "Du wärst Spieler {number}.": "You would be player {number}.",
+  "Beim Beitreten wirst du nach dem Passwort gefragt.": "You will be asked for the password when joining.",
+  "Du steigst ins laufende Spiel ein.": "You enter the running game.",
+  "Du kommst in den Warteraum.": "You enter the waiting room.",
+  "Diese Runde läuft mit einer anderen Spielversion. Ladet beide die Seite neu.": "This round uses a different game version. Both of you should reload the page.",
+  "Name ändern": "Change name",
+  "Dein Name": "Your name",
   "Eine Runde fasst bis zu vier Spieler. Sie läuft auf dem Rechner des Gastgebers. Schließt er das Spiel, endet sie für alle.": "A round holds up to four players. It runs on the host's computer. If the host closes the game, it ends for everyone.",
   "Gemeinsam: Alle kämpfen gegen die Schiffsdroiden, gefundene Platinenteile zählen für alle.": "Co-op: Everyone fights the ship's droids, and circuit parts count for all of you.",
   "Gegeneinander: Jeder sucht seine eigenen fünf Teile. Wer zuerst den Hauptcomputer übernimmt, gewinnt. Waffen treffen auch Mitspieler.": "Versus: Everyone looks for their own five parts. Whoever takes over the main computer first wins. Weapons also hit other players.",
@@ -36,12 +48,10 @@ const english = {
   "Der Gastgeber ist nicht mehr da. Die Runde ist beendet.": "The host is gone. The round is over.",
   "Gegeneinander": "Versus",
   "Gemeinsam": "Co-op",
-  "Tritt einer Runde bei oder starte selbst eine. Das Spiel läuft auf dem Rechner des Gastgebers.": "Join a round or start one yourself. The game runs on the host's computer.",
   "Dieser Browser erlaubt hier keine direkten Verbindungen.": "This browser does not allow direct connections here.",
   "Die Vermittlung ist nicht erreichbar. Neuer Versuch läuft.": "The round list cannot be reached. Trying again.",
   "Verbinde mit der Vermittlung …": "Connecting to the round list …",
   "Gerade gibt es keine offene Runde.": "There is no open round right now.",
-  "{count} von {max} Spielern": "{count} of {max} players",
   "läuft": "running",
   "wartet": "waiting",
   "Andere Version": "Different version",
@@ -53,7 +63,6 @@ const english = {
   "Runde auf der {ship}": "Round on the {ship}",
   "Spieler {number}": "Player {number}",
   "du": "you",
-  "Offene Runden": "Open rounds",
   "Passwort (leer lassen für eine offene Runde)": "Password (leave empty for an open round)",
   "Spielart": "Mode",
   "Alle gegen die Schiffsdroiden. Gefundene Platinenteile zählen für alle.": "Everyone against the ship's droids. Circuit parts count for all of you.",
@@ -734,21 +743,37 @@ function applyLanguage() {
   });
 }
 
+const languageNames = {de:'Deutsch',en:'English'};
+const languageFlags = {
+  de:'<path fill="#1b1b1b" d="M0 0h30v7H0z"/><path fill="#d8232a" d="M0 6h30v6H0z"/><path fill="#ffce2e" d="M0 12h30v6H0z"/>',
+  en:'<path fill="#1f3a7d" d="M0 0h30v18H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 18M30 0L0 18"/>'+
+    '<path stroke="#d0202e" stroke-width="1.6" d="M0 0l30 18M30 0L0 18"/><path stroke="#fff" stroke-width="6" d="M15 0v18M0 9h30"/>'+
+    '<path stroke="#d0202e" stroke-width="3.4" d="M15 0v18M0 9h30"/>'
+};
+const languageCode = value => value==='en' ? 'en' : 'de';
+
+// Drawn here because some systems show flag emojis only as two letters.
+function flagIcon(code) {
+  const icon = document.createElement('span');
+  icon.className = 'flag';
+  icon.setAttribute('role','img');
+  icon.setAttribute('aria-label',languageNames[languageCode(code)]);
+  icon.title = languageNames[languageCode(code)];
+  icon.innerHTML = '<svg viewBox="0 0 30 18" aria-hidden="true">'+languageFlags[languageCode(code)]+'</svg>';
+  return icon;
+}
+
 function languageControl(onChange) {
-  const label = document.createElement('label');
-  label.className = 'language-control';
-  label.textContent = t('Sprache');
-  const select = document.createElement('select');
-  for (const [code,name] of [['de','Deutsch'],['en','English']]) {
-    const option = document.createElement('option');
-    option.value = code;
-    option.lang = code;
-    option.textContent = name;
-    select.append(option);
-  }
-  select.value = language;
-  select.addEventListener('change',()=>{
-    language = select.value;
+  const control = document.createElement('div');
+  control.className = 'language-control';
+  control.setAttribute('role','group');
+  control.setAttribute('aria-label',t('Sprache'));
+  const caption = document.createElement('span');
+  caption.textContent = t('Sprache');
+  const choices = document.createElement('div');
+  control.append(caption,choices);
+  function choose(code) {
+    language = code;
     try {
       localStorage.setItem(languageStorageKey,language);
     } catch {
@@ -765,8 +790,18 @@ function languageControl(onChange) {
     }
     applyLanguage();
     onChange();
-    document.querySelector('.language-control select')?.focus();
-  });
-  label.append(select);
-  return label;
+    document.querySelector('.language-control [aria-pressed="true"]')?.focus();
+  }
+  for (const [code,name] of Object.entries(languageNames)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.lang = code;
+    button.setAttribute('aria-pressed',code===language);
+    const flag = flagIcon(code);
+    flag.setAttribute('aria-hidden','true');
+    button.append(flag,name);
+    button.addEventListener('click',()=>choose(code));
+    choices.append(button);
+  }
+  return control;
 }

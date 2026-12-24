@@ -258,7 +258,8 @@ function announceRound() {
   if (!round?.host || !round.key) return;
   round.announced = performance.now();
   publish('lobby',{k:'round',id:net.id,key:round.key,name:round.name,ship:round.ship,versus:round.versus,
-    locked:Boolean(round.password),count:round.players.length,running:Boolean(arena && !arena.over),v:gameVersion()});
+    locked:Boolean(round.password),count:round.players.length,running:Boolean(arena && !arena.over),v:gameVersion(),lang:language,
+    next:PILOT_COLORS.findIndex((_,slot)=>round.players.every(other=>other.slot!==slot))});
 }
 
 function netMessage(message) {
@@ -268,7 +269,7 @@ function netMessage(message) {
     if (!rounds.has(message.id) && rounds.size>=100) return;
     rounds.set(message.id,{id:message.id,key:message.key,name:shortText(message.name,30),ship:message.ship,
       versus:Boolean(message.versus),locked:Boolean(message.locked),count:clamp(Number(message.count) || 1,1,MAX_PLAYERS),
-      running:Boolean(message.running),v:shortText(message.v,12),seen:performance.now()});
+      running:Boolean(message.running),v:shortText(message.v,12),lang:languageCode(message.lang),next:clamp(Number(message.next) || 0,0,MAX_PLAYERS-1),seen:performance.now()});
     refreshLobby();
   }
   if (message.k==='join' && round?.host) answerJoin(message).catch(()=>{});
@@ -338,6 +339,10 @@ async function answerJoin({from,key,iv,data}) {
           player_.link.lost();
           return;
         }
+        if (message?.c==='name') {
+          if (hosted.players.includes(player_)) renamePlayer(player_,cleanName(message.name));
+          return;
+        }
         const member = arena?.members.find(other=>other.id===from);
         if (member && message && typeof message.c==='string') perform(member,message);
       },
@@ -368,9 +373,72 @@ function removePlayer(hosted, gone) {
   shareRoom();
 }
 
+const NAME_LENGTH = 16;
+const cleanName = value => shortText(String(value ?? '').replace(/[\p{C}\s]+/gu,' '),NAME_LENGTH);
+
+function setOwnName(value) {
+  const name = cleanName(value);
+  if (round?.host) renamePlayer(round.players[0],name);
+  else round?.link.send({c:'name',name});
+}
+
+function renamePlayer(player_, name) {
+  player_.name = name;
+  const member = arena?.members.find(({id})=>id===player_.id);
+  if (member) {
+    member.custom = name;
+    sendCrew();
+  }
+  shareRoom();
+}
+
+// The own name being typed in the waiting room, null when nobody is typing.
+let naming = null;
+let redrawing = false;
+function redrawRoom() {
+  if (state!=='title-room') return;
+  redrawing = true;
+  showTitlePage('room');
+  redrawing = false;
+}
+
+function commitName() {
+  if (naming===null) return;
+  const name = naming;
+  naming = null;
+  setOwnName(name);
+  redrawRoom();
+}
+
+function nameInput(value) {
+  const input = textInput(value,NAME_LENGTH,playerLabel(round.slot));
+  input.setAttribute('aria-label',t('Dein Name'));
+  return input;
+}
+
+function showNameDialog() {
+  if (state!=='play' || !round) return;
+  show('name',t('Dein Name'));
+  const form = document.createElement('form');
+  form.className = 'name-form';
+  const input = nameInput(arena.me.custom ?? '');
+  form.append(input);
+  const enter = document.createElement('button');
+  enter.className = 'primary';
+  enter.textContent = t('Übernehmen');
+  form.append(enter);
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    setOwnName(input.value);
+    resume();
+  });
+  modal.append(form);
+  input.select();
+}
+
 function shareRoom() {
-  for (const {slot:own,link} of round.players) link?.send({c:'room',you:own,name:round.name,ship:round.ship,versus:round.versus,players:round.players.map(({slot})=>slot)});
-  if (state==='title-room') showTitlePage('room');
+  for (const {slot:own,link} of round.players) link?.send({c:'room',you:own,name:round.name,ship:round.ship,versus:round.versus,players:round.players.map(({slot,name,lang})=>[slot,name,lang])});
+  redrawRoom();
 }
 
 async function joinRound(chosen, password) {
@@ -427,10 +495,13 @@ function fromHost(message, link) {
   const {c} = message;
   if (c==='room') {
     Object.assign(round,{slot:message.you,name:shortText(message.name,30),versus:Boolean(message.versus),ship:ships[message.ship] ? message.ship : round.ship,
-      players:message.players.slice(0,MAX_PLAYERS).map(slot=>({slot}))});
-    if (state==='title-room') showTitlePage('room');
+      players:message.players.slice(0,MAX_PLAYERS).map(([slot,name,lang])=>({slot,name:cleanName(name),lang:languageCode(lang)}))});
+    redrawRoom();
   }
-  if (c==='begin') enterArena(message,link);
+  if (c==='begin') {
+    commitName();
+    enterArena(message,link);
+  }
   if (c==='back') {
     closeArena();
     showTitlePage('room');
@@ -442,7 +513,7 @@ function fromHost(message, link) {
 function roundLost() {
   if (!round) return;
   lobbyMessage = t('Der Gastgeber ist nicht mehr da. Die Runde ist beendet.');
-  leaveRound('multi');
+  leaveRound();
 }
 
 function backToRoom() {
@@ -452,9 +523,10 @@ function backToRoom() {
   showTitlePage('room');
 }
 
-function leaveRound(page = 'menu') {
+function leaveRound(page = 'multi') {
   const left = round;
   round = null;
+  naming = null;
   stopTicker();
   if (left?.host) {
     publish('lobby',{k:'gone',id:left.id});
@@ -481,7 +553,7 @@ function leaveRound(page = 'menu') {
 // Called whenever the main menu opens.
 function closeMultiplayer() {
   if (round) {
-    leaveRound();
+    leaveRound('menu');
     return;
   }
   if (joining) joinFailed('');
@@ -544,87 +616,158 @@ function textInput(value, length, placeholder = '') {
 
 const modeName = versus => t(versus ? 'Gegeneinander' : 'Gemeinsam');
 
-function lobbyPage(content) {
-  content.classList.add('lobby');
-  const supported = window.isSecureContext && window.RTCPeerConnection && crypto.subtle;
-  const intro = document.createElement('p');
-  intro.textContent = t(supported ? 'Tritt einer Runde bei oder starte selbst eine. Das Spiel läuft auf dem Rechner des Gastgebers.' :
-    'Dieser Browser erlaubt hier keine direkten Verbindungen.');
-  content.append(intro);
-  if (!supported) return;
+// The round browser. Its window always looks the same, with or without rounds.
+let chosenRound = null;
+
+const sortedRounds = () => [...rounds.values()].sort((a,b)=>a.running-b.running || a.name.localeCompare(b.name));
+
+function showRoundBrowser() {
+  show('title-multi',t('Rundenbrowser'));
+  modal.className = 'round-browser';
+  const header = document.createElement('div');
+  header.className = 'ship-picker-header';
+  header.append(modal.firstElementChild);
+  const close = dialogButton('×',()=>showTitlePage(),header);
+  close.setAttribute('aria-label',t('Zum Hauptmenü'));
+  modal.append(header);
+
+  const frame = document.createElement('div');
+  frame.className = 'round-table';
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  for (const title of ['Runde','Raumschiff','Spielart','Spieler','Status']) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = t(title);
+    head.append(cell);
+  }
+  const rows = table.createTBody();
+  rows.id = 'round-rows';
+  rows.addEventListener('dblclick',askToJoin);
+  const empty = document.createElement('p');
+  empty.id = 'round-empty';
+  empty.setAttribute('role','status');
+  frame.append(table,empty);
+  const info = document.createElement('p');
+  info.id = 'round-info';
+  info.setAttribute('role','status');
+  const lock = document.createElement('form');
+  lock.id = 'round-lock';
+  lock.hidden = true;
+  const password = textInput('',40,t('Passwort'));
+  password.type = 'password';
+  password.setAttribute('aria-label',t('Passwort'));
+  const enter = document.createElement('button');
+  enter.textContent = t('Verbinden');
+  lock.append(password,enter);
+  lock.addEventListener('submit',event=>{
+    event.preventDefault();
+    lock.hidden = true;
+    enterRound(password.value);
+    password.value = '';
+  });
+  modal.append(frame,info,lock);
+  const actions = document.createElement('div');
+  actions.className = 'round-actions';
+  modal.append(actions);
+  const join = dialogButton(t('Beitreten'),askToJoin,actions);
+  join.id = 'round-join';
+  join.className = 'primary';
+  const create = dialogButton(t('Neue Runde'),()=>showTitlePage('host'),actions);
+  if (!(window.isSecureContext && window.RTCPeerConnection && crypto.subtle)) {
+    empty.textContent = t('Dieser Browser erlaubt hier keine direkten Verbindungen.');
+    join.disabled = create.disabled = true;
+    return;
+  }
   openNet();
-  const heading = document.createElement('h3');
-  heading.textContent = t('Offene Runden');
-  content.append(heading);
-  const status = document.createElement('p');
-  status.id = 'lobby-status';
-  status.setAttribute('role','status');
-  const list = document.createElement('div');
-  list.id = 'lobby-list';
-  list.className = 'round-list';
-  content.append(list,status);
-  const create = dialogButton(t('Neue Runde'),()=>showTitlePage('host'),content);
-  create.className = 'primary';
   refreshLobby();
-  create.focus({preventScroll:true});
+  if (rounds.size) focusRound();
+  else create.focus({preventScroll:true});
 }
 
-let askedRound = null;
+const roundBlocked = entry => entry.v!==gameVersion() ? 'Andere Version' : entry.count>=MAX_PLAYERS ? 'Voll' : null;
+const focusRound = () => $('#round-rows [aria-selected="true"]')?.focus();
+
+function chooseRound(id) {
+  if (chosenRound!==id) {
+    chosenRound = id;
+    if (!joining) lobbyMessage = '';
+    $('#round-lock').hidden = true;
+  }
+  refreshLobby();
+}
+
+function stepRound(step) {
+  const entries = sortedRounds();
+  if (!entries.length) return;
+  const at = entries.findIndex(({id})=>id===chosenRound);
+  chooseRound(entries[clamp(at+step,0,entries.length-1)].id);
+  focusRound();
+}
+
+function askToJoin() {
+  const entry = rounds.get(chosenRound);
+  if (!entry || joining || roundBlocked(entry)) return;
+  if (!entry.locked) {
+    enterRound('');
+    return;
+  }
+  const lock = $('#round-lock');
+  lock.hidden = false;
+  lock.firstElementChild.focus();
+}
+
+function enterRound(password) {
+  const entry = rounds.get(chosenRound);
+  if (entry) joinRound(entry,password).catch(()=>joinFailed('Die Verbindung kam nicht zustande.'));
+}
+
 function refreshLobby() {
-  const list = $('#lobby-list');
-  if (!list || !net) return;
-  const connected = net.links.some(link=>link.ready);
-  $('#lobby-status').textContent = lobbyMessage || (!connected ? t(performance.now()-net.opened<8000 ? 'Verbinde mit der Vermittlung …' :
-    'Die Vermittlung ist nicht erreichbar. Neuer Versuch läuft.') :
-    rounds.size ? '' : t('Gerade gibt es keine offene Runde.'));
-  const entries = [...rounds.values()].sort((a,b)=>a.running-b.running || a.name.localeCompare(b.name));
-  const signature = JSON.stringify([entries.map(({seen,...entry})=>entry),Boolean(joining),askedRound]);
-  if (list.dataset.rows===signature) return;
-  list.dataset.rows = signature;
-  const typed = list.querySelector('input')?.value ?? '';
-  const focused = list.contains(document.activeElement) && document.activeElement.dataset.focus;
-  list.replaceChildren(...entries.map(entry=>{
-    const row = document.createElement('article');
-    const title = document.createElement('strong');
-    title.textContent = (entry.locked ? '🔒 ' : '')+entry.name;
-    const details = document.createElement('small');
-    details.textContent = [ships[entry.ship].name,modeName(entry.versus),
-      t('{count} von {max} Spielern',{count:entry.count,max:MAX_PLAYERS}),t(entry.running ? 'läuft' : 'wartet')].join(' · ');
-    const info = document.createElement('div');
-    info.append(title,details);
-    row.append(info);
-    const fits = entry.v===gameVersion();
-    const join = password => joinRound(entry,password).catch(()=>joinFailed('Die Verbindung kam nicht zustande.'));
-    const button = dialogButton(t(!fits ? 'Andere Version' : entry.count>=MAX_PLAYERS ? 'Voll' : 'Beitreten'),()=>{
-      if (!entry.locked) {
-        join('');
-        return;
-      }
-      askedRound = askedRound===entry.id ? null : entry.id;
-      refreshLobby();
-      list.querySelector('input')?.focus();
-    },row);
-    button.dataset.focus = 'join-'+entry.id;
-    button.disabled = Boolean(joining) || !fits || entry.count>=MAX_PLAYERS;
-    if (askedRound===entry.id && entry.locked && !button.disabled) {
-      const form = document.createElement('form');
-      const input = textInput(typed,40,t('Passwort'));
-      input.type = 'password';
-      input.setAttribute('aria-label',t('Passwort'));
-      input.dataset.focus = 'password';
-      const enter = document.createElement('button');
-      enter.textContent = t('Verbinden');
-      form.append(input,enter);
-      form.addEventListener('submit',event=>{
-        event.preventDefault();
-        askedRound = null;
-        join(input.value);
+  const body = $('#round-rows');
+  if (!body || !net) return;
+  const entries = sortedRounds();
+  if (!rounds.has(chosenRound)) {
+    chosenRound = entries[0]?.id ?? null;
+    $('#round-lock').hidden = true;
+  }
+  const chosen = rounds.get(chosenRound);
+  const blocked = chosen && roundBlocked(chosen);
+  const write = (id,text) => { if ($(id).textContent!==text) $(id).textContent = text; };
+  write('#round-empty',entries.length ? '' : net.links.some(link=>link.ready) ? t('Gerade gibt es keine offene Runde.') :
+    t(performance.now()-net.opened<8000 ? 'Verbinde mit der Vermittlung …' : 'Die Vermittlung ist nicht erreichbar. Neuer Versuch läuft.'));
+  write('#round-info',lobbyMessage || (!chosen ? '' : chosen.v!==gameVersion() ? t('Diese Runde läuft mit einer anderen Spielversion. Ladet beide die Seite neu.') :
+    blocked ? t('Diese Runde ist schon voll.') : t('Du wärst Spieler {number}.',{number:chosen.next+1})+' '+
+      t(chosen.locked ? 'Beim Beitreten wirst du nach dem Passwort gefragt.' : chosen.running ? 'Du steigst ins laufende Spiel ein.' : 'Du kommst in den Warteraum.')));
+  const join = $('#round-join');
+  join.textContent = t(blocked ?? 'Beitreten');
+  join.disabled = !chosen || Boolean(blocked) || Boolean(joining);
+
+  const signature = JSON.stringify([entries.map(({seen,...entry})=>entry),chosenRound]);
+  if (body.dataset.rows===signature) return;
+  body.dataset.rows = signature;
+  const focused = body.contains(document.activeElement);
+  body.replaceChildren(...entries.map(entry=>{
+    const row = document.createElement('tr');
+    row.setAttribute('aria-selected',entry.id===chosenRound);
+    row.tabIndex = entry.id===chosenRound ? 0 : -1;
+    const vessel = ships[entry.ship].name, mode = modeName(entry.versus);
+    const cells = [(entry.locked ? '🔒 ' : '')+entry.name,vessel,mode,entry.count+' / '+MAX_PLAYERS,t(entry.running ? 'läuft' : 'wartet')]
+      .map(text=>{
+        const cell = row.insertCell();
+        cell.textContent = text;
+        return cell;
       });
-      row.append(form);
-    }
+    const narrow = document.createElement('small');
+    narrow.textContent = vessel+' · '+mode;
+    cells[0].prepend(flagIcon(entry.lang));
+    cells[0].append(narrow);
+    row.addEventListener('click',()=>{
+      chooseRound(entry.id);
+      focusRound();
+    });
     return row;
   }));
-  if (focused) list.querySelector('[data-focus="'+focused+'"]')?.focus();
+  if (focused) focusRound();
 }
 
 function createRoundPage(content) {
@@ -698,8 +841,31 @@ function roomPage(content) {
   for (let index=0; index<MAX_PLAYERS; index++) {
     const row = document.createElement('li');
     const taken = players.some(({slot})=>slot===index);
-    row.textContent = playerLabel(index)+(!taken ? ' · '+t('frei') : index===round.slot ? ' ('+t('du')+')' : '');
+    const own = index===round.slot;
+    const custom = players.find(({slot})=>slot===index)?.name;
+    const label = (custom || playerLabel(index))+(!taken ? ' · '+t('frei') : own ? ' ('+t('du')+')' : '');
     row.style.color = taken ? PILOT_COLORS[index] : '';
+    if (own && naming!==null) {
+      const input = nameInput(naming);
+      input.addEventListener('input',()=>{ naming = input.value; });
+      input.addEventListener('blur',()=>{ if (!redrawing) commitName(); });
+      input.addEventListener('keydown',event=>{
+        if (event.key!=='Enter') return;
+        // Otherwise the same key press would also trigger the button that gets the focus next.
+        event.preventDefault();
+        commitName();
+      });
+      row.append(input);
+    } else if (own) {
+      const button = dialogButton(label,()=>{
+        naming = custom ?? '';
+        redrawRoom();
+      },row);
+      const note = document.createElement('small');
+      note.textContent = t('Name ändern');
+      button.append(note);
+    } else row.textContent = label;
+    if (taken) (row.querySelector('button') ?? row).prepend(flagIcon(players.find(({slot})=>slot===index).lang));
     list.append(row);
   }
   const hint = document.createElement('p');
@@ -707,13 +873,17 @@ function roomPage(content) {
   hint.textContent = t(!host ? 'Warte, bis der Gastgeber den Einsatz startet.' :
     password ? 'Die Runde steht in der Liste. Mitspieler brauchen das Passwort. Sie können auch später noch dazukommen.' :
       'Die Runde steht in der Liste. Mitspieler können auch später noch dazukommen.');
+  // A click on another button must reach it before the typed name closes.
+  content.addEventListener('mousedown',event=>{ if (naming!==null && event.target.closest('button')) event.preventDefault(); });
   content.append(title,list,hint);
+  list.querySelector('input')?.focus();
   if (host) {
     const begin = dialogButton(t('Einsatz starten'),()=>{
+      commitName();
       openArena(round);
       announceRound();
     },content);
     begin.className = 'primary';
-    begin.focus();
+    if (naming===null) begin.focus();
   }
 }

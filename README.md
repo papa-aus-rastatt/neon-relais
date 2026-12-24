@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.9 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.9&lang=de) · [Play Neon-Rebels v0.66.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.9&lang=en)**
+**[Neon-Rebels Vers. 0.67.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.0&lang=de) · [Play Neon-Rebels v0.67.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.0&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -34,7 +34,7 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 
 ## Multiplayer
 
-Unter **Multiplayer** trittst du einer offenen Runde bei oder eröffnest mit **Neue Runde** eine eigene. Die Spieler heißen immer Spieler 1 bis Spieler 4, der Gastgeber ist Spieler 1. Er legt Rundenname, Passwort, Spielart und Raumschiff fest und startet den Einsatz. Mitspieler können auch in eine laufende Runde einsteigen. Alle brauchen dieselbe Spielversion.
+**Multiplayer** öffnet den Rundenbrowser. Dort wählst du eine Runde mit **W / S**, den Pfeiltasten oder per Klick und trittst mit **Enter** oder Doppelklick bei. Du eröffnest mit **Neue Runde** eine eigene. Die Spieler heißen zunächst Spieler 1 bis Spieler 4, der Gastgeber ist Spieler 1. Klicke im Warteraum oder oben rechts im Spiel auf deinen Spieler, um einen Namen mit bis zu 16 Zeichen einzugeben. Eine Flagge zeigt bei jeder Runde und jedem Spieler die eingestellte Sprache. Der Gastgeber legt Rundenname, Passwort, Spielart und Raumschiff fest und startet den Einsatz. Mitspieler können auch in eine laufende Runde einsteigen. Alle brauchen dieselbe Spielversion.
 
 - **Bis zu vier Spieler** steuern je einen Droiden in eigener Farbe. Sie können sich auf verschiedenen Decks bewegen.
 - **Gemeinsam:** Alle gegen die Schiffsdroiden. Gefundene Platinenteile zählen für alle.
@@ -44,7 +44,7 @@ Unter **Multiplayer** trittst du einer offenen Runde bei oder eröffnest mit **N
 
 Das Spiel läuft auf dem Rechner des Gastgebers. Seine Mitspieler verbinden sich direkt mit ihm (WebRTC). Verlässt er die Runde, endet sie für alle.
 
-**Vermittlung:** Die Rundenliste läuft über die öffentlichen Testserver `broker.emqx.io` und `broker.hivemq.com`. Rundenname, Schiff und Spielart sind dort für jeden lesbar. Verbindungsdaten werden verschlüsselt, das Passwort wird nie übertragen. Für diese kostenlosen Dienste gibt es keine Verfügbarkeitszusage. Zum Ermitteln der eigenen Adresse fragt der Browser STUN-Server von Google und Cloudflare. Die Spieler einer Runde können gegenseitig ihre IP-Adressen sehen. Manche Firmen- und Mobilfunknetze lassen keine direkte Verbindung zu.
+**Vermittlung:** Die Rundenliste läuft über die öffentlichen Testserver `broker.emqx.io` und `broker.hivemq.com`. Rundenname, Schiff, Sprache und Spielart sind dort für jeden lesbar. Verbindungsdaten werden verschlüsselt, das Passwort wird nie übertragen. Für diese kostenlosen Dienste gibt es keine Verfügbarkeitszusage. Zum Ermitteln der eigenen Adresse fragt der Browser STUN-Server von Google und Cloudflare. Die Spieler einer Runde können gegenseitig ihre IP-Adressen sehen. Manche Firmen- und Mobilfunknetze lassen keine direkte Verbindung zu.
 
 ## Platinenteile und Hauptcomputer
 

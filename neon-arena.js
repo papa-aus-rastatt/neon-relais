@@ -97,12 +97,12 @@ function tellAudience(message) {
 
 // ---------------------------------------------------------------- Host
 
-// Players have no names, only numbers. The getter answers in the language of whoever reads it.
+// Without a name of their own, players are called by number, in the language of whoever reads it.
 const playerLabel = slot => t('Spieler {number}',{number:slot+1});
 
-function makeMember({id,slot,lang,link}) {
+function makeMember({id,slot,name,lang,link}) {
   const color = PILOT_COLORS[slot];
-  return {id,slot,get name() { return playerLabel(slot); },lang,link,color,body:{paint:color},floor:0,state:'play',lives:ARENA_LIVES,safeUntil:0,
+  return {id,slot,custom:name,get name() { return this.custom || playerLabel(slot); },lang,link,color,body:{paint:color},floor:0,state:'play',lives:ARENA_LIVES,safeUntil:0,
     input:{keys:new Set(),yaw:0,pointer:false,aim:null},seq:0,ack:null,charge:null,found:null,searched:null,duel:null,beam:null,watch:null};
 }
 
@@ -149,7 +149,7 @@ function announce(message) {
   audience = saved;
 }
 
-const crewList = () => arena.members.map(({id,slot})=>[id,slot]);
+const crewList = () => arena.members.map(({id,slot,custom,lang})=>[id,slot,custom,lang]);
 const itemKey = item => {
   const floor = ship.decks.findIndex(deck=>deck.furniture.includes(item));
   return floor+':'+ship.decks[floor].furniture.indexOf(item);
@@ -320,7 +320,7 @@ function dropMember(id) {
 function endArena({win, winner = null}) {
   if (arena.over) return;
   arena.over = true;
-  const result = {c:'end',win,id:winner?.id ?? null,slot:winner?.slot ?? null};
+  const result = {c:'end',win,id:winner?.id ?? null,slot:winner?.slot ?? null,name:winner?.custom};
   arena.later.push(()=>{
     for (const member of arena.members) member.link?.send(result);
     showArenaEnd(result);
@@ -486,12 +486,14 @@ function enterArena(message, link) {
 }
 
 function updateCrew(list) {
-  arena.members = list.slice(0,PILOT_COLORS.length).map(([id,slot])=>{
+  arena.members = list.slice(0,PILOT_COLORS.length).map(([id,slot,name,code])=>{
+    const lang = languageCode(code);
+    const custom = cleanName(name);
     const known = arena.members.find(member=>member.id===id);
-    if (known) return known;
+    if (known) return Object.assign(known,{custom});
     const body = freshPilot({paint:PILOT_COLORS[slot] ?? PILOT_COLORS[0]},ship.decks[ship.start].spawn ?? {x:-8.5,z:-6.5});
     body.fade = 0;
-    return {id,slot,get name() { return playerLabel(slot); },color:body.paint,body,floor:ship.start,state:'play',lives:ARENA_LIVES};
+    return {id,slot,custom,lang,get name() { return this.custom || playerLabel(slot); },color:body.paint,body,floor:ship.start,state:'play',lives:ARENA_LIVES};
   });
   arena.me = arena.members.find(member=>member.id===arena.id);
   if (!arena.members.some(member=>member.body===player)) player = arena.me.body;
@@ -718,18 +720,24 @@ function arenaEvent() {
 
 function updateSquad() {
   const list = $('#squad');
-  const rows = [...arena.members].sort((a,b)=>a.slot-b.slot).map(member=>({color:member.color,out:member.state==='out',
+  const rows = [...arena.members].sort((a,b)=>a.slot-b.slot).map(member=>({own:member===arena.me,lang:member.lang,color:member.color,out:member.state==='out',
     text:member.name+(member===arena.me ? ' ('+t('du')+')' : '')+' '+'●'.repeat(member.lives)+'○'.repeat(ARENA_LIVES-member.lives)+' · '+
       (member.state==='out' ? t('ausgeschieden') : t('Deck')+' '+(member.floor+1))}));
   const signature = JSON.stringify(rows);
   if (list.dataset.rows===signature) return;
   list.dataset.rows = signature;
   list.hidden = false;
-  list.replaceChildren(...rows.map(({color,out,text})=>{
+  list.replaceChildren(...rows.map(({own,lang,color,out,text})=>{
     const row = document.createElement('li');
     row.style.color = color;
     row.classList.toggle('out',out);
-    row.textContent = text;
+    if (own) {
+      const button = dialogButton(text,showNameDialog,row);
+      button.title = t('Name ändern');
+      button.tabIndex = -1;
+      button.addEventListener('mousedown',event=>event.preventDefault());
+    } else row.textContent = text;
+    row.prepend(flagIcon(lang));
     return row;
   }));
 }
@@ -750,8 +758,8 @@ function updateNameTags(matrix, width, height) {
   });
 }
 
-function showArenaEnd({win,id,slot}) {
-  const winner = id===null ? null : playerLabel(slot);
+function showArenaEnd({win,id,slot,name}) {
+  const winner = id===null ? null : cleanName(name) || playerLabel(slot);
   duel = null;
   const mine = id===arena.me.id;
   show('end',!win ? t('Signal verloren') : arena.versus ? t(mine ? 'Du hast gewonnen' : '{name} hat gewonnen',{name:winner}) : t('Raumschiff gesichert'));

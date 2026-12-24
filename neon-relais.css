@@ -238,7 +238,11 @@ dialog.ship-picker-dialog { width: min(1040px, calc(100% - 18px)); }
   .ship-list { max-height: 26vh; }
 }
 .language-control { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
-.language-control select { width: 100%; padding: 9px 10px; color: var(--text); background: #182b34; border: 1px solid var(--edge); border-radius: 6px; font: inherit; }
+.language-control > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.language-control button { display: inline-flex; align-items: center; color: var(--text); }
+.language-control button[aria-pressed="true"] { border-color: #ffba83; background: #243746; }
+.flag { display: inline-block; flex: none; width: 1.55em; margin-right: .55em; vertical-align: -.12em; border-radius: 2px; box-shadow: 0 0 0 1px #6b7f88; overflow: hidden; line-height: 0; }
+.flag svg { display: block; width: 100%; }
 .ship-picker article { padding: 12px; border: 1px solid var(--edge); border-radius: 8px; background: #0c171f; }
 .ship-picker h3 { margin: 0; }
 .ship-picker p { margin: 5px 0 10px; font-size: 13px; }
@@ -253,7 +257,7 @@ dialog.ship-picker-dialog { width: min(1040px, calc(100% - 18px)); }
 .droid-abilities li + li { margin-top: 5px; }
 .droid-abilities strong { color: var(--text); }
 
-.language-control { max-width: 220px; margin: 0 0 8px; }
+.language-control { max-width: 320px; margin: 0 0 8px; }
 dialog > .language-control { margin-top: 12px; }
 dialog.title-screen {
   inset: 0;
@@ -525,19 +529,9 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .help-cards .help-keys { min-height: 56px; align-content: flex-start; margin-bottom: 0; }
 
 /* Multiplayer */
-.title-content.lobby h3 { margin: 18px 0 8px; font-size: 16px; }
-#lobby-status { max-width: 520px; padding: 12px 13px; border: 1px dashed #3a5562; border-radius: 3px; background: #11212dc4; }
-#lobby-status:empty { display: none; }
-.title-content input:not([type="radio"]) { width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid #54717e; border-radius: 3px; background: #0b151ee8; color: var(--text); font: inherit; }
-.title-content input:focus-visible { outline: 2px solid #ffba83; outline-offset: 1px; }
-.title-content.lobby p { max-width: 520px; }
+.title-content input:not([type="radio"]),.round-browser input,.name-form input { width: 100%; min-height: 42px; padding: 8px 11px; border: 1px solid #54717e; border-radius: 3px; background: #0b151ee8; color: var(--text); font: inherit; }
+.title-content input:focus-visible,.round-browser input:focus-visible,.name-form input:focus-visible { outline: 2px solid #ffba83; outline-offset: 1px; }
 .round-field { display: grid; gap: 5px; max-width: 520px; margin: 12px 0; color: #cfdae2; }
-.round-list { display: grid; gap: 7px; max-width: 520px; max-height: 38vh; overflow-y: auto; }
-.round-list article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 13px; border: 1px solid #3a5562; border-radius: 3px; background: #11212de8; }
-.round-list article > div { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
-.round-list strong,.round-list small { display: block; }
-.round-list small { margin-top: 3px; color: var(--muted); }
-.round-list form { display: flex; flex: 1 1 100%; gap: 8px; }
 .title-content .primary { background: #ffba83; border-color: #ffba83; color: #1d180f; }
 .title-content .primary:hover:not(:disabled) { background: #ffcb9e; }
 .round-form { max-width: 520px; }
@@ -558,3 +552,33 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .name-tags span { position: absolute; top: 0; left: 0; padding: 1px 6px; border-radius: 4px; background: #0b141bbd; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .name-tags span[hidden] { display: none; }
 @media (max-width: 580px) { .squad { top: 52px; right: 8px; padding: 5px 8px; font-size: 11px; } }
+dialog.round-browser { width: min(860px, calc(100% - 18px)); }
+.round-table { min-height: min(300px,45vh); max-height: 55vh; margin-top: 12px; overflow-y: auto; border: 1px solid #3a5562; border-radius: 5px; background: #0b151e; }
+.round-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.round-table th { position: sticky; top: 0; padding: 9px 11px; background: #162733; color: var(--muted); font-size: 13px; font-weight: 600; text-align: left; }
+.round-table th:first-child { width: 32%; }
+.round-table th:nth-child(n+4) { width: 13%; }
+.round-table td { padding: 12px 11px; border-bottom: 1px solid #243a46; overflow-wrap: anywhere; }
+.round-table td:first-child { font-weight: 650; }
+.round-table td small { display: none; margin-top: 3px; color: var(--muted); font-weight: 400; }
+.round-table tbody tr { cursor: pointer; }
+.round-table tbody tr:hover { background: #142631; }
+.round-table tbody tr[aria-selected="true"] { background: #1d3f48; box-shadow: inset 3px 0 #ffba83; }
+.round-table tbody tr:focus-visible { outline: 2px solid #ffba83; outline-offset: -2px; }
+#round-empty { margin: 0; padding: 70px 14px; text-align: center; }
+#round-empty:empty { display: none; }
+#round-info { min-height: 1.45em; margin: 12px 0; }
+#round-lock { display: flex; gap: 8px; margin-bottom: 12px; }
+#round-lock[hidden] { display: none; }
+.round-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.name-form { display: flex; gap: 8px; margin-top: 12px; }
+.round-players button { display: flex; align-items: baseline; margin: -9px -13px; padding: 9px 13px; width: calc(100% + 26px); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.round-players button:hover { background: #243746; }
+.round-players button small { margin-left: auto; color: #cfdae2; font-weight: 400; text-decoration: underline; }
+.squad button { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; pointer-events: auto; cursor: pointer; }
+.squad button:hover { text-decoration: underline; }
+@media (max-width: 580px) {
+  .round-table th:nth-child(2),.round-table td:nth-child(2),.round-table th:nth-child(3),.round-table td:nth-child(3) { display: none; }
+  .round-table th:nth-child(n+4) { width: 23%; }
+  .round-table td small { display: block; }
+}

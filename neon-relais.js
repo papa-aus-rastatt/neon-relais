@@ -1292,7 +1292,11 @@ function renderTitleParade(now) {
 
 function showTitlePage(page = 'menu', focus = true) {
   if (page==='menu') closeMultiplayer();
-  const pages = {options:'Optionen',help:'Hilfe',multi:'Multiplayer',host:'Neue Runde',room:'Spielrunde',quit:'Spiel beendet'};
+  if (page==='multi') {
+    showRoundBrowser();
+    return;
+  }
+  const pages = {options:'Optionen',help:'Hilfe',host:'Neue Runde',room:'Spielrunde',quit:'Spiel beendet'};
   show(page==='menu' ? 'title' : 'title-'+page,t(pages[page] ?? 'Neon-Rebels'));
   modal.className = 'title-screen';
   if (!menuParade) menuParade = makeTitleParade();
@@ -1331,7 +1335,6 @@ function showTitlePage(page = 'menu', focus = true) {
       content.append(controlsPanel());
     }
     if (page==='help') renderGameHelp(content);
-    if (page==='multi') lobbyPage(content);
     if (page==='host') createRoundPage(content);
     if (page==='room') roomPage(content);
     if (page==='quit') {
@@ -1339,7 +1342,8 @@ function showTitlePage(page = 'menu', focus = true) {
       message.textContent = t('Du kannst dieses Browserfenster schließen oder ins Hauptmenü zurückkehren.');
       content.append(message);
     }
-    const back = dialogButton(t('Zum Hauptmenü'),()=>showTitlePage(),content);
+    const back = page==='room' ? dialogButton(t('Runde verlassen'),()=>leaveRound(),content) :
+      dialogButton(t('Zum Hauptmenü'),()=>showTitlePage(),content);
     if (focus && !content.contains(document.activeElement)) back.focus({preventScroll:true});
   }
   renderTitleParade(performance.now());
@@ -3934,6 +3938,17 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
+  if (state==='title-multi' && !document.activeElement.matches('input') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[action];
+    if (step) {
+      event.preventDefault();
+      stepRound(step);
+    } else if (['Enter','NumpadEnter'].includes(event.code) && !document.activeElement.matches('button')) {
+      event.preventDefault();
+      if (!event.repeat) askToJoin();
+    }
+    return;
+  }
   if ((state === 'pause' || state.startsWith('title')) && !document.activeElement.matches('select,input')) {
     const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[action];
     if (step) {
@@ -3998,9 +4013,13 @@ window.addEventListener('blur', () => keys.clear());
 modal.addEventListener('cancel', event => {
   event.preventDefault();
   if (capturedAction) return;
-  if (state === 'pause' || state === 'lift' || state === 'console') resume();
+  if (state==='title-room' && naming!==null) {
+    naming = null;
+    redrawRoom();
+  } else if (['pause','lift','console','name'].includes(state)) resume();
   else if (state==='ship-selection') leaveShipPicker();
   else if (state==='title-host') showTitlePage('multi');
+  else if (state==='title-room') leaveRound();
   else if (state.startsWith('title-')) showTitlePage();
 });
 document.querySelectorAll('[data-key]').forEach(button => {
@@ -4051,7 +4070,7 @@ function boot() {
     }
     if (state === 'duel-loss-blast') tickDuelLoss(dt);
     if (state === 'battle-end-blast') tickBattleEnd(dt);
-    if (state==='title' || state.startsWith('title-')) renderTitleParade(now);
+    if (state.startsWith('title') && state!=='title-multi') renderTitleParade(now);
     else render();
     requestAnimationFrame(frame);
   }
