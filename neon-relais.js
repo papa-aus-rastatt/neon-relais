@@ -531,7 +531,8 @@ function fire(body, friendly) {
   body.cooldown = friendly || weapon.tray ? type.reload : .77 + type.reload*.95;
   revealDroid(body);
   if (weapon.parcel) {
-    activeDeck().mines.push({x:body.x,z:body.z,friendly,parcel:true,owner:body,damage:type.damage,armAt:missionTime+1.1});
+    activeDeck().mines.push({x:body.x,z:body.z,friendly,parcel:true,owner:body,damage:type.damage,
+      armAt:missionTime+1.1,fuse:missionTime+PARCEL_FUSE});
     return;
   }
   if (weapon.reach) {
@@ -3691,7 +3692,8 @@ function makeRenderer() {
     }
     for (const mine of deck.mines) {
       if (mine.parcel) {
-        const lit = Math.sin(missionTime*(mine.fuse ? 34 : 5))>0;
+        const left = Math.max(0,mine.fuse-missionTime);
+        const lit = left<.9 ? Math.sin(missionTime*34)>0 : left%(left<2.5 ? .4 : 1)<(left<2.5 ? .2 : .3);
         box(mesh,mine.x,.01,mine.z,.44,.27,.38,'#b98552',.4);
         box(mesh,mine.x,.012,mine.z,.08,.275,.39,mine.friendly ? '#71edca' : '#3b2a20',.4);
         box(mesh,mine.x,.28,mine.z,.09,.06,.09,lit ? '#ff4b3a' : '#6b2620',.4);
@@ -3713,7 +3715,7 @@ function makeRenderer() {
       }
       else {
         const progress = 1-(blast.until-missionTime)/.32;
-        prism(mesh,blast.x,.07,blast.z,.18+Math.max(0,progress)*1.6,.035,'#ffc177',10);
+        prism(mesh,blast.x,.07,blast.z,.18+Math.max(0,progress)*(blast.parcel ? PARCEL_BLAST-.18 : 1.6),.035,'#ffc177',10);
       }
     }
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
@@ -3747,8 +3749,13 @@ function makeRenderer() {
     drawBuffer(dynamicBuffer,shadows.length / 6);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    if (!visibleFoes.length) return;
+    // A ring shows the reach of every parcel that is about to go off.
+    const ticking = deck.mines.filter(mine=>mine.parcel && mine.fuse-missionTime<1.6);
+    if (!visibleFoes.length && !ticking.length) return;
     const cones = [], outlines = [];
+    for (const {x,z} of ticking) {
+      alarmOutline(outlines,Array.from({length:41},(_,i)=>[x+Math.sin(i*Math.PI/20)*PARCEL_BLAST,.05,z+Math.cos(i*Math.PI/20)*PARCEL_BLAST]));
+    }
     for (const foe of visibleFoes) {
       const rim = sightFan(foe, obstacles);
       const center = [foe.x, .041, foe.z];

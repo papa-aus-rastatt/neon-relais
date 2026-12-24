@@ -15,7 +15,7 @@ const droidClassNames = [
 
 // Droids without an entry are unarmed: they raise the alarm and run.
 // reach: close combat distance. tray: thrown, a new one takes five seconds.
-// parcel: dropped on the floor, the droid itself avoids any fight.
+// parcel: time bomb dropped on the floor, the droid itself avoids any fight.
 // wipe: leaves a wet trail for WIPE_TIME, then needs the rest of the minute to refill.
 // 001 is unarmed by design: it can only take over other droids.
 const weapons = {
@@ -38,6 +38,8 @@ const inertia = {
 };
 const alarmed = foe => foe.attacking || missionTime < foe.fleeUntil || Boolean(foe.lastKnown) && missionTime < foe.searchUntil;
 const weaponOf = body => levelOf(body).weapon;
+const PARCEL_FUSE = 5;
+const PARCEL_BLAST = 2.6;
 const fights = body => Boolean(weaponOf(body)) && !weaponOf(body).parcel && !weaponOf(body).wipe;
 
 const levels = [
@@ -165,13 +167,14 @@ function tickMines() {
     if (missionTime < mine.armAt) continue;
     const opponents = mine.friendly ? [...foes()] : [player];
     if (mine.parcel) {
-      if (!mine.fuse && opponents.some(body => distance(body,mine) < 1.05)) mine.fuse = missionTime + .9;
-      if (!mine.fuse || missionTime < mine.fuse) continue;
+      if (opponents.some(body => distance(body,mine) < 1.4)) mine.fuse = Math.min(mine.fuse,missionTime + .9);
+      if (missionTime < mine.fuse) continue;
       // A parcel does not ask who is standing next to it.
       deck.mines.splice(index,1);
       droidBlast(mine);
+      deck.blasts.push({x:mine.x,z:mine.z,parcel:true,until:missionTime+.32});
       for (const body of [player,...foes()]) {
-        if (distance(body,mine) < 1.7 && visible(mine,body)) damageDroid(body,mine.damage);
+        if (distance(body,mine) < PARCEL_BLAST && visible(mine,body)) damageDroid(body,mine.damage);
         if (state !== 'play') return;
       }
       continue;
@@ -450,9 +453,9 @@ function tickDroids(dt) {
       foe.searchUntil = missionTime + model.searchTime;
     }
     const fleeing = missionTime < foe.fleeUntil;
-    if (weapon?.parcel && foe.cooldown<=0 && activeDeck().mines.filter(mine=>mine.owner===foe).length<3) {
+    if (weapon?.parcel && fleeing && foe.cooldown<=0 && activeDeck().mines.filter(mine=>mine.owner===foe).length<3) {
       fire(foe,false);
-      foe.cooldown = fleeing ? 1.3 : 9;
+      foe.cooldown = 1.3;
     }
     if (!tickRepair(foe,spotted || fleeing)) {
       if (fleeing) {

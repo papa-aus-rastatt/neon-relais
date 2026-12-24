@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=en)**
+**[Play Neon-Rebels v0.66.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -57,7 +57,7 @@ Enemies have a visible sight cone. Its range (4.5 to 12 m) and angle (45° to 15
 | Close combat | 302, 476, 612, 640, 742, 852, 910 |
 | Lasers and cannons | 368, 614, 683, 729, 821, 999 |
 
-Spark is a small floating ball that can only take over other droids. Enemies without a combat weapon raise the alarm and run. A parcel bomb blinks rapidly when you get too close and explodes just under a second later, hitting everyone nearby. A shot sets it off from a distance.
+Spark is a small floating ball that can only take over other droids. Enemies without a combat weapon raise the alarm and run. The courier drops parcel bombs while fleeing. They explode after five seconds, blinking faster and faster, or just under a second after an opponent of the courier gets too close. A red ring shows the blast radius shortly before. The blast hits everyone within 2.6 meters, including the courier. A shot sets it off from a distance.
 
 Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and Commando (999) lasts 80 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. The outlined energy bar beneath the playfield shows whichever is lower: chassis integrity or remaining host charge. Droids destroyed by gunfire explode and can damage nearby droids. Losing your chassis to gunfire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time at a fixed rate. An empty battery takes 15 seconds to fill, and a half-full battery takes 7.5 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
 

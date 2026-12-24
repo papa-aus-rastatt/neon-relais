@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=de) · [Play Neon-Rebels v0.66.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=en)**
+**[Neon-Rebels Vers. 0.66.1 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=de) · [Play Neon-Rebels v0.66.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -65,7 +65,7 @@ Die Bewaffnung passt zur Aufgabe des Droiden.
 | Nahkampf | Greifer (302), Dreifuß (476), Lanze (612), Bastion (640), Koloss (742), Schatten (852), Werkarm (910) |
 | Laser und Kanonen | Wächter (368), Kadett (614), Sentinal (683), Raupe (729), Orbit (821), Kommando (999) |
 
-Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Bombenpakete blinken schnell, sobald du ihnen zu nahe kommst, und explodieren nach knapp einer Sekunde. Die Explosion trifft alle in der Nähe. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
+Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Der Kurier wirft seine Bombenpakete auf der Flucht ab. Sie explodieren nach fünf Sekunden und blinken dabei immer schneller. Kommt ihnen ein Gegner des Kuriers zu nahe, zünden sie schon nach knapp einer Sekunde. Kurz vorher zeigt ein roter Ring die Reichweite. Die Explosion trifft alle im Umkreis von 2,6 Metern, auch den Kurier selbst. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
 
 Besonders starke Waffen können ein schwächeres Chassis mit einem Treffer ausschalten. Der Bastion-Schild reduziert eingehenden Schaden um 90 Prozent. Besonders schnelle Chassis wenden langsamer.
 
