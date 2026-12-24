@@ -475,9 +475,9 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .core-board .part-socket { animation: part-insert .5s ease-out both; }
 .help-steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.5; }
 .help-steps li { margin-bottom: 6px; }
-.help-parts { display: grid; grid-template-columns: repeat(auto-fit,minmax(112px,1fr)); gap: 14px 10px; }
+.help-parts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 10px; }
 .help-parts figure { margin: 0; text-align: center; }
-.help-parts .part-socket { width: 112px; height: 88px; }
+.help-parts .part-socket { width: min(112px,100%); height: 88px; }
 .help-parts svg { width: 94px; height: 70px; }
 .help-parts figcaption { margin-top: 5px; font-size: 13px; }
 @keyframes part-found { 50% { transform: scale(1.35); box-shadow: 0 0 18px var(--part); } }
@@ -513,3 +513,13 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 @keyframes pulse-flow { to { stroke-dashoffset: -140; } }
 @media (prefers-reduced-motion: reduce) { .circuit-example .lit,.circuit-example .flow { animation: none; opacity: 1; } }
 .game-help .help-wiring strong { display: block; margin-bottom: 1px; color: var(--text); }
+
+.game-help section { min-width: 0; }
+.help-cards { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(240px,100%),1fr)); gap: 12px; }
+.help-cards article { padding: 10px; border: 1px solid var(--edge); border-radius: 8px; background: #0e1a22; }
+.help-cards h4 { margin: 0; font-size: 15px; }
+.title-content .help-cards p { max-width: none; margin: 2px 0 0; min-height: 2.7em; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.title-content.help-content { width: min(100%,1180px); }
+.help-camera { margin-bottom: 10px; }
+@media (min-width: 900px) { .game-help .help-wide { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
+.help-cards .help-keys { min-height: 56px; align-content: flex-start; margin-bottom: 0; }

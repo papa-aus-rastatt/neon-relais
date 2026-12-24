@@ -1229,225 +1229,6 @@ function renderTitleParade(now) {
   }
 }
 
-// Animated example per component: contact on the left, control fields on the right.
-// Timing of the lit parts: long and short charge, latched, second input.
-function circuitExample(kind) {
-  const own = '#71edca', other = '#ff8f9f';
-  const wire = (path,timing,color=own) => '<path class="wire" d="'+path+'"/>'+(timing ? '<path class="flow '+timing+'" stroke="'+color+'" d="'+path+'"/>' : '');
-  const contact = (y,timing) => '<rect class="contact" x="3" y="'+(y-7)+'" width="14" height="14" rx="2"/>'+
-    (timing ? '<rect class="lit '+timing+'" fill="'+own+'" x="3" y="'+(y-7)+'" width="14" height="14" rx="2"/>' : '');
-  const field = (y,timing,color=own) => '<circle class="field" cx="173" cy="'+y+'" r="8"/>'+
-    (timing ? '<circle class="lit '+timing+'" fill="'+color+'" cx="173" cy="'+y+'" r="8"/>' : '');
-  const part = (color,path) => '<path class="part" stroke="'+color+'" d="'+path+'"/>';
-  const examples = {
-    direct:wire('M17 24h148','long')+contact(24,'long')+field(24,'long'),
-    damp:wire('M17 24h49','long')+wire('M114 24h51','short')+part('#ffce83','M66 24h9l4-10 7 20 7-20 7 20 4-10h10')+contact(24,'long')+field(24,'short'),
-    coil:wire('M17 24h49','short')+wire('M114 24h51','latched')+part('#6fd3e8','M66 24h6c0-15 10-15 10 0 0-15 10-15 10 0 0-15 10-15 10 0h12')+contact(24,'short')+field(24,'latched'),
-    split:wire('M17 24h65','long')+wire('M82 24l14-13h69','long')+wire('M82 24l14 13h69','long')+
-      '<circle class="part" stroke="#b4e68b" cx="82" cy="24" r="5"/>'+contact(24,'long')+field(11,'long')+field(37,'long'),
-    join:wire('M17 11h64','long')+wire('M17 37h64','second')+wire('M107 24h58','second')+part('#c6abff','M81 5v38h7c25 0 25-38 0-38z')+
-      contact(11,'long')+contact(37,'second')+field(24,'second'),
-    invert:wire('M17 24h53','long')+wire('M112 24h53','long',other)+part('#ff9aa8','M72 17h36l-7-7M110 31H74l7 7')+contact(24,'long')+field(24,'long',other),
-    open:wire('M17 24h50')+part('#8798a1','M67 14v20')+contact(24)+field(24)
-  };
-  return '<svg class="circuit-example" viewBox="0 0 184 48" aria-hidden="true">'+examples[kind]+'</svg>';
-}
-
-// Small real 3D scene for the help: the droid acts out every key, the camera buttons move the view.
-function controlsDemo() {
-  const element = document.createElement('div');
-  element.className = 'help-demo';
-  const canvas = document.createElement('canvas');
-  canvas.width = 920;
-  canvas.height = 440;
-  canvas.setAttribute('aria-hidden','true');
-  const caption = document.createElement('div');
-  caption.className = 'help-keys';
-  const keyCaps = new Map(['KeyW','KeyA','KeyS','KeyD','KeyE','Space'].map(action=>{
-    const cap = document.createElement('kbd');
-    cap.textContent = keyLabel(action);
-    caption.append(cap);
-    return [action,cap];
-  }));
-  const meaning = document.createElement('span');
-  caption.append(meaning);
-  element.append(canvas,caption);
-
-  const acts = [
-    [1,'KeyW','Vorwärts'],[1,'KeyS','Rückwärts'],[1,'KeyA','Seitwärts nach links'],[1,'KeyD','Seitwärts nach rechts'],[1,'KeyE','Übernahme'],
-    [368,'KeyW','Vorwärts'],[368,'KeyS','Rückwärts'],[368,'KeyA','Links lenken'],[368,'KeyD','Rechts lenken'],[368,'Space','Waffe einsetzen']
-  ];
-  const actTime = 1.7;
-  const view = {yaw:.55,pitch:.72,zoom:1.5}, goal = {...view};
-  const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = 360;
-  const ctx = canvas.getContext('2d');
-  const began = performance.now();
-  let last = began, shown = -1;
-
-  function project(x,y,z) {
-    const across = x*Math.cos(view.yaw)-z*Math.sin(view.yaw), near = x*Math.sin(view.yaw)+z*Math.cos(view.yaw);
-    const size = 860*view.zoom/(8.5-y*Math.sin(view.pitch)-near*Math.cos(view.pitch));
-    return {x:canvas.width/2+across*size,y:canvas.height*.53-(y*Math.cos(view.pitch)-near*Math.sin(view.pitch))*size,size};
-  }
-  function line(from,to,color,width) {
-    const a = project(...from), b = project(...to);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(a.x,a.y);
-    ctx.lineTo(b.x,b.y);
-    ctx.stroke();
-  }
-  function draw(now) {
-    if (!canvas.isConnected && now-began>400) return;
-    const dt = clamp((now-last)/1000,0,.1);
-    last = now;
-    for (const part of ['yaw','pitch','zoom']) view[part] += (goal[part]-view[part])*(1-Math.exp(-dt*7));
-    const time = reducedMotion.matches ? 0 : Math.max(0,now-began)/1000;
-    const index = Math.floor(time/actTime)%acts.length;
-    const [level,action,label] = acts[index];
-    if (index!==shown) {
-      shown = index;
-      for (const [key,cap] of keyCaps) cap.classList.toggle('pressed',key===action);
-      meaning.textContent = t(label);
-    }
-    // Every pair of acts leads away from the middle and back again.
-    const part = clamp((time%actTime)/actTime*1.25,0,1), ease = part*part*(3-2*part);
-    const type = levels.find(model=>model.level===level);
-    const forward = action==='KeyW' ? ease : action==='KeyS' ? 1-ease : 0;
-    const left = action==='KeyA' ? ease : action==='KeyD' ? 1-ease : 0;
-    const steers = level!==1;
-    const heading = 2.1+(steers ? left*1.3 : 0);
-    const ahead = -.8+forward*1.7, aside = steers ? 0 : left*1.5;
-    const x = Math.sin(heading)*ahead+Math.cos(heading)*aside, z = Math.cos(heading)*ahead-Math.sin(heading)*aside;
-    const lift = type.hover ? .34+.05*Math.sin(time*3) : 0;
-
-    ctx.fillStyle = '#0a1620';
-    ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle = '#1b313d';
-    ctx.beginPath();
-    for (const [cx,cz] of [[-7,-5],[7,-5],[7,5],[-7,5]]) {
-      const corner = project(cx,0,cz);
-      ctx.lineTo(corner.x,corner.y);
-    }
-    ctx.fill();
-    for (let i=-7;i<=7;i++) {
-      line([i,0,-5],[i,0,5],'#0d1c25',2.5);
-      if (Math.abs(i)<=5) line([-7,0,i],[7,0,i],'#0d1c25',2.5);
-    }
-    const ground = project(x+lift*.3,0,z+lift*.2);
-    ctx.fillStyle = '#0008';
-    ctx.beginPath();
-    ctx.ellipse(ground.x,ground.y,.36*ground.size,.36*ground.size*Math.sin(view.pitch),0,0,Math.PI*2);
-    ctx.fill();
-    const facing = heading-view.yaw;
-    drawDroidBadge(sprite,type,1,.85-facing,{time,walk:0,pitch:view.pitch});
-    const spot = project(x,lift,z), scale = spot.size/sprite.unit;
-    const foot = sprite.height/2+droidModelHeights.get(level)*.89*sprite.unit/2;
-    const effect = (action==='KeyE' || action==='Space') && part>.25 && part<.8;
-    const reach = level===1 ? .24 : .85;
-    const beam = () => {
-      const at = (along,side,y) => [x+Math.sin(heading)*along+Math.cos(heading)*side,y,z+Math.cos(heading)*along-Math.sin(heading)*side];
-      if (action==='KeyE') {
-        for (const [color,width] of [['#4fc3ff',7],['#ffffff',3]]) {
-          let from = at(reach,0,lift+.23);
-          for (let i=1;i<=5;i++) {
-            const to = at(reach+i*.11,i<5 ? (Math.random()-.5)*.18 : 0,lift+.23+(i<5 ? (Math.random()-.5)*.12 : 0));
-            line(from,to,color,width);
-            from = to;
-          }
-        }
-      } else {
-        const along = reach+((part-.25)*7)%1.9;
-        line(at(along,0,.47),at(along+.38,0,.47),'#a7ffe6',7);
-      }
-    };
-    const behind = Math.cos(facing)<0;
-    if (effect && behind) beam();
-    ctx.drawImage(sprite,spot.x-sprite.width/2*scale,spot.y-foot*scale,sprite.width*scale,sprite.height*scale);
-    if (effect && !behind) beam();
-    requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-
-  return {element,look(effect) {
-    const [part,change] = {'rotate-left':['yaw',-.45],'rotate-right':['yaw',.45],'tilt-up':['pitch',.2],'tilt-down':['pitch',-.2],
-      'zoom-in':['zoom',.2],'zoom-out':['zoom',-.2]}[effect];
-    goal[part] += change;
-    goal.pitch = clamp(goal.pitch,.36,1.4);
-    goal.zoom = clamp(goal.zoom,.9,2.3);
-  }};
-}
-
-function renderGameHelp(content) {
-  content.classList.add('help-content');
-  const help = document.createElement('div');
-  help.className = 'game-help';
-  function section(title) {
-    const group = document.createElement('section');
-    const heading = document.createElement('h3');
-    heading.textContent = t(title);
-    group.append(heading);
-    help.append(group);
-    return group;
-  }
-
-  partsHelp(section('Aufgabe'));
-
-  const controls = section('Steuerung und Kamera');
-  consoleRows(controls,[
-    [keyPair('KeyW','KeyS'),t('Vorwärts und rückwärts fahren')],
-    [keyPair('KeyA','KeyD'),t('Seitwärts bewegen, mit Rädern oder Ketten lenken')],
-    [t('Maus'),t('Zielen')],
-    [keyLabel('Space'),t('Waffe in Zielrichtung einsetzen')],
-    [keyLabel('KeyE'),t('Interagieren oder Übernahme starten')],
-    [t('Maus ziehen und scrollen'),t('Kamera steuern')],
-    ['Esc',t('Pause')]
-  ]);
-  const demo = controlsDemo();
-  const camera = document.createElement('div');
-  camera.className = 'help-camera';
-  for (const [symbol,label,effect] of [
-    ['↶','Nach links drehen','rotate-left'],['↷','Nach rechts drehen','rotate-right'],
-    ['↑','Kamera anheben','tilt-up'],['↓','Kamera absenken','tilt-down'],
-    ['+','Heranzoomen','zoom-in'],['−','Herauszoomen','zoom-out']
-  ]) {
-    const button = dialogButton(symbol,()=>demo.look(effect),camera);
-    button.title = t(label);
-    button.setAttribute('aria-label',t(label));
-  }
-  controls.append(demo.element,camera);
-
-  const wiring = section('Platinenkampf');
-  const examples = {
-    direct:'Leitet den Impuls direkt zum Feld.',
-    damp:'Halbiert die Dauer: Das Feld erlischt früher.',
-    coil:'Ein Impuls genügt, danach leuchtet das Feld dauerhaft.',
-    split:'Ein Impuls versorgt mehrere Felder.',
-    join:'Das Feld leuchtet nur, solange beide Eingänge Strom haben.',
-    invert:'Das Feld erhält die Farbe der Gegenseite.',
-    open:'Endet blind. Hier kannst du keinen Impuls abgeben.'
-  };
-  const legend = document.createElement('p');
-  legend.className = 'help-legend';
-  legend.textContent = t('Links dein Kontakt, rechts das Kontrollfeld. Du gewinnst, wenn am Ende die meisten Felder deine Farbe haben.');
-  wiring.append(legend);
-  const library = document.createElement('dl');
-  library.className = 'help-wiring';
-  for (const [kind,component] of Object.entries(components)) {
-    const name = document.createElement('dt');
-    name.innerHTML = circuitExample(kind);
-    const title = document.createElement('strong');
-    title.textContent = t(component.name);
-    const explanation = document.createElement('dd');
-    explanation.append(title,t(examples[kind]));
-    library.append(name,explanation);
-  }
-  wiring.append(library);
-  content.append(help);
-}
-
 function showTitlePage(page = 'menu', focus = true) {
   const pages = {options:'Optionen',help:'Hilfe',multi:'Multiplayer',quit:'Spiel beendet'};
   show(page==='menu' ? 'title' : 'title-'+page,t(pages[page] ?? 'Neon-Rebels'));
@@ -2703,12 +2484,15 @@ function makePortraitRenderer() {
   const uniforms = Object.fromEntries(['turn','scale','tilt','base','time','walk'].map(name=>[name,gl.getUniformLocation(program,name)]));
   const models = new Map();
 
-  function modelFor(type) {
-    if (models.has(type.level)) return models.get(type.level);
-    const materials = droidMaterials(type);
+  // bare leaves out what the droid has thrown away.
+  function modelFor(type, friendly, bare) {
+    const name = type.level+(friendly ? 'f' : '')+(bare ? 'b' : '');
+    if (models.has(name)) return models.get(name);
+    const materials = droidMaterials(type,friendly);
     const data = [];
     const rig = droidLegRigs.get(type.level);
-    for (const {points,material,leg,spin,wheel} of droidPortraits.get(type.level)) {
+    for (const {points,material,leg,spin,wheel,tray} of droidPortraits.get(type.level)) {
+      if (tray && bare) continue;
       const limb = rig?.[leg];
       const joint = wheel ? [wheel.y,wheel.z,wheel.radius,0,3] : spin ? [...spin,0,2] :
         limb ? [limb[0],limb[1],limb[4],limb[5],1] : [0,0,0,0,0];
@@ -2723,18 +2507,18 @@ function makePortraitRenderer() {
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
     const model = {buffer,count:data.length/14};
-    models.set(type.level,model);
+    models.set(name,model);
     return model;
   }
 
   const layout = [['position',3],['normal',3],['color',3],['joint',4],['motion',1]];
-  return (type,width,height,angle,time,walk,pitch) => {
+  return (type,width,height,angle,time,walk,pitch,friendly,bare) => {
     if (canvas.width<width) canvas.width = width;
     if (canvas.height<height) canvas.height = height;
     const modelHeight = droidModelHeights.get(type.level)*.89;
     const radius = droidModelRadii.get(type.level);
     const scale = Math.min(width/(2*radius+.10),height/(modelHeight+radius*.92+.08));
-    const {buffer,count} = modelFor(type);
+    const {buffer,count} = modelFor(type,friendly,bare);
     gl.viewport(0,0,width,height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(uniforms.turn,Math.cos(angle),Math.sin(angle));
@@ -2757,10 +2541,10 @@ function makePortraitRenderer() {
   };
 }
 
-function drawDroidBadge(canvas, type, facing, yaw = 0, {time = 0, walk = 0, shiftX = 0, shiftY = 0, pitch = .473} = {}) {
+function drawDroidBadge(canvas, type, facing, yaw = 0, {time = 0, walk = 0, shiftX = 0, shiftY = 0, pitch = .473, friendly = false, bare = false} = {}) {
   portraitRenderer ??= makePortraitRenderer();
   const {width,height} = canvas;
-  const source = portraitRenderer(type,width,height,facing*(.85-yaw),time,walk,pitch);
+  const source = portraitRenderer(type,width,height,facing*(.85-yaw),time,walk,pitch,friendly,bare);
   canvas.unit = source.unit;
   const ctx = canvas.getContext('2d');
   ctx.resetTransform();
