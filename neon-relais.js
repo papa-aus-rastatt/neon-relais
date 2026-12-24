@@ -1253,6 +1253,133 @@ function circuitExample(kind) {
   return '<svg class="circuit-example" viewBox="0 0 184 48" aria-hidden="true">'+examples[kind]+'</svg>';
 }
 
+// Small real 3D scene for the help: the droid acts out every key, the camera buttons move the view.
+function controlsDemo() {
+  const element = document.createElement('div');
+  element.className = 'help-demo';
+  const canvas = document.createElement('canvas');
+  canvas.width = 920;
+  canvas.height = 440;
+  canvas.setAttribute('aria-hidden','true');
+  const caption = document.createElement('div');
+  caption.className = 'help-keys';
+  const keyCaps = new Map(['KeyW','KeyA','KeyS','KeyD','KeyE','Space'].map(action=>{
+    const cap = document.createElement('kbd');
+    cap.textContent = keyLabel(action);
+    caption.append(cap);
+    return [action,cap];
+  }));
+  const meaning = document.createElement('span');
+  caption.append(meaning);
+  element.append(canvas,caption);
+
+  const acts = [
+    [1,'KeyW','Vorwärts'],[1,'KeyS','Rückwärts'],[1,'KeyA','Seitwärts nach links'],[1,'KeyD','Seitwärts nach rechts'],[1,'KeyE','Übernahme'],
+    [368,'KeyW','Vorwärts'],[368,'KeyS','Rückwärts'],[368,'KeyA','Links lenken'],[368,'KeyD','Rechts lenken'],[368,'Space','Waffe einsetzen']
+  ];
+  const actTime = 1.7;
+  const view = {yaw:.55,pitch:.72,zoom:1.5}, goal = {...view};
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 360;
+  const ctx = canvas.getContext('2d');
+  const began = performance.now();
+  let last = began, shown = -1;
+
+  function project(x,y,z) {
+    const across = x*Math.cos(view.yaw)-z*Math.sin(view.yaw), near = x*Math.sin(view.yaw)+z*Math.cos(view.yaw);
+    const size = 860*view.zoom/(8.5-y*Math.sin(view.pitch)-near*Math.cos(view.pitch));
+    return {x:canvas.width/2+across*size,y:canvas.height*.53-(y*Math.cos(view.pitch)-near*Math.sin(view.pitch))*size,size};
+  }
+  function line(from,to,color,width) {
+    const a = project(...from), b = project(...to);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(b.x,b.y);
+    ctx.stroke();
+  }
+  function draw(now) {
+    if (!canvas.isConnected && now-began>400) return;
+    const dt = clamp((now-last)/1000,0,.1);
+    last = now;
+    for (const part of ['yaw','pitch','zoom']) view[part] += (goal[part]-view[part])*(1-Math.exp(-dt*7));
+    const time = reducedMotion.matches ? 0 : Math.max(0,now-began)/1000;
+    const index = Math.floor(time/actTime)%acts.length;
+    const [level,action,label] = acts[index];
+    if (index!==shown) {
+      shown = index;
+      for (const [key,cap] of keyCaps) cap.classList.toggle('pressed',key===action);
+      meaning.textContent = t(label);
+    }
+    // Every pair of acts leads away from the middle and back again.
+    const part = clamp((time%actTime)/actTime*1.25,0,1), ease = part*part*(3-2*part);
+    const type = levels.find(model=>model.level===level);
+    const forward = action==='KeyW' ? ease : action==='KeyS' ? 1-ease : 0;
+    const left = action==='KeyA' ? ease : action==='KeyD' ? 1-ease : 0;
+    const steers = level!==1;
+    const heading = 2.1+(steers ? left*1.3 : 0);
+    const ahead = -.8+forward*1.7, aside = steers ? 0 : left*1.5;
+    const x = Math.sin(heading)*ahead+Math.cos(heading)*aside, z = Math.cos(heading)*ahead-Math.sin(heading)*aside;
+    const lift = type.hover ? .34+.05*Math.sin(time*3) : 0;
+
+    ctx.fillStyle = '#0a1620';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#1b313d';
+    ctx.beginPath();
+    for (const [cx,cz] of [[-7,-5],[7,-5],[7,5],[-7,5]]) {
+      const corner = project(cx,0,cz);
+      ctx.lineTo(corner.x,corner.y);
+    }
+    ctx.fill();
+    for (let i=-7;i<=7;i++) {
+      line([i,0,-5],[i,0,5],'#0d1c25',2.5);
+      if (Math.abs(i)<=5) line([-7,0,i],[7,0,i],'#0d1c25',2.5);
+    }
+    const ground = project(x+lift*.3,0,z+lift*.2);
+    ctx.fillStyle = '#0008';
+    ctx.beginPath();
+    ctx.ellipse(ground.x,ground.y,.36*ground.size,.36*ground.size*Math.sin(view.pitch),0,0,Math.PI*2);
+    ctx.fill();
+    const facing = heading-view.yaw;
+    drawDroidBadge(sprite,type,1,.85-facing,{time,walk:0,pitch:view.pitch});
+    const spot = project(x,lift,z), scale = spot.size/sprite.unit;
+    const foot = sprite.height/2+droidModelHeights.get(level)*.89*sprite.unit/2;
+    const effect = (action==='KeyE' || action==='Space') && part>.25 && part<.8;
+    const reach = level===1 ? .24 : .85;
+    const beam = () => {
+      const at = (along,side,y) => [x+Math.sin(heading)*along+Math.cos(heading)*side,y,z+Math.cos(heading)*along-Math.sin(heading)*side];
+      if (action==='KeyE') {
+        for (const [color,width] of [['#4fc3ff',7],['#ffffff',3]]) {
+          let from = at(reach,0,lift+.23);
+          for (let i=1;i<=5;i++) {
+            const to = at(reach+i*.11,i<5 ? (Math.random()-.5)*.18 : 0,lift+.23+(i<5 ? (Math.random()-.5)*.12 : 0));
+            line(from,to,color,width);
+            from = to;
+          }
+        }
+      } else {
+        const along = reach+((part-.25)*7)%1.9;
+        line(at(along,0,.47),at(along+.38,0,.47),'#a7ffe6',7);
+      }
+    };
+    const behind = Math.cos(facing)<0;
+    if (effect && behind) beam();
+    ctx.drawImage(sprite,spot.x-sprite.width/2*scale,spot.y-foot*scale,sprite.width*scale,sprite.height*scale);
+    if (effect && !behind) beam();
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  return {element,look(effect) {
+    const [part,change] = {'rotate-left':['yaw',-.45],'rotate-right':['yaw',.45],'tilt-up':['pitch',.2],'tilt-down':['pitch',-.2],
+      'zoom-in':['zoom',.2],'zoom-out':['zoom',-.2]}[effect];
+    goal[part] += change;
+    goal.pitch = clamp(goal.pitch,.36,1.4);
+    goal.zoom = clamp(goal.zoom,.9,2.3);
+  }};
+}
+
 function renderGameHelp(content) {
   content.classList.add('help-content');
   const help = document.createElement('div');
@@ -1278,17 +1405,7 @@ function renderGameHelp(content) {
     [t('Maus ziehen und scrollen'),t('Kamera steuern')],
     ['Esc',t('Pause')]
   ]);
-  const excerpt = document.createElement('div');
-  excerpt.className = 'help-viewport';
-  excerpt.setAttribute('aria-hidden','true');
-  const floor = document.createElement('div');
-  floor.className = 'help-floor';
-  const robot = document.createElement('canvas');
-  robot.width = 120;
-  robot.height = 96;
-  drawDroidBadge(robot,levels[0],1);
-  floor.append(robot);
-  excerpt.append(floor);
+  const demo = controlsDemo();
   const camera = document.createElement('div');
   camera.className = 'help-camera';
   for (const [symbol,label,effect] of [
@@ -1296,11 +1413,11 @@ function renderGameHelp(content) {
     ['↑','Kamera anheben','tilt-up'],['↓','Kamera absenken','tilt-down'],
     ['+','Heranzoomen','zoom-in'],['−','Herauszoomen','zoom-out']
   ]) {
-    const button = dialogButton(symbol,()=>{ floor.dataset.view = effect; },camera);
+    const button = dialogButton(symbol,()=>demo.look(effect),camera);
     button.title = t(label);
     button.setAttribute('aria-label',t(label));
   }
-  controls.append(excerpt,camera);
+  controls.append(demo.element,camera);
 
   const wiring = section('Platinenkampf');
   const examples = {
@@ -2539,12 +2656,12 @@ function makePortraitRenderer() {
     attribute vec3 position, normal, color;
     attribute vec4 joint;
     attribute float motion;
-    uniform vec2 turn, scale;
+    uniform vec2 turn, scale, tilt;
     uniform float base, time, walk;
     varying vec3 tint, side;
     vec3 view(vec3 p) {
       vec3 q = vec3(turn.x*p.x+turn.y*p.z, p.y, turn.x*p.z-turn.y*p.x);
-      return vec3(q.x, .89*q.y-.456*q.z, .456*q.y+.89*q.z);
+      return vec3(q.x, tilt.x*q.y-tilt.y*q.z, tilt.y*q.y+tilt.x*q.z);
     }
     // motion 1: limb around (y,z), 2: rotor around (x,z), 3: wheel around (y,z).
     vec3 animate(vec3 p, float anchor) {
@@ -2583,7 +2700,7 @@ function makePortraitRenderer() {
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0,0,0,0);
-  const uniforms = Object.fromEntries(['turn','scale','base','time','walk'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms = Object.fromEntries(['turn','scale','tilt','base','time','walk'].map(name=>[name,gl.getUniformLocation(program,name)]));
   const models = new Map();
 
   function modelFor(type) {
@@ -2611,7 +2728,7 @@ function makePortraitRenderer() {
   }
 
   const layout = [['position',3],['normal',3],['color',3],['joint',4],['motion',1]];
-  return (type,width,height,angle,time,walk) => {
+  return (type,width,height,angle,time,walk,pitch) => {
     if (canvas.width<width) canvas.width = width;
     if (canvas.height<height) canvas.height = height;
     const modelHeight = droidModelHeights.get(type.level)*.89;
@@ -2623,6 +2740,8 @@ function makePortraitRenderer() {
     gl.uniform2f(uniforms.turn,Math.cos(angle),Math.sin(angle));
     gl.uniform2f(uniforms.scale,2*scale/width,2*scale/height);
     gl.uniform1f(uniforms.base,-modelHeight*scale/height);
+    gl.uniform2f(uniforms.tilt,Math.cos(pitch),Math.sin(pitch));
+    canvas.unit = scale;
     gl.uniform1f(uniforms.time,time);
     gl.uniform1f(uniforms.walk,walk);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -2638,10 +2757,11 @@ function makePortraitRenderer() {
   };
 }
 
-function drawDroidBadge(canvas, type, facing, yaw = 0, {time = 0, walk = 0, shiftX = 0, shiftY = 0} = {}) {
+function drawDroidBadge(canvas, type, facing, yaw = 0, {time = 0, walk = 0, shiftX = 0, shiftY = 0, pitch = .473} = {}) {
   portraitRenderer ??= makePortraitRenderer();
   const {width,height} = canvas;
-  const source = portraitRenderer(type,width,height,facing*(.85-yaw),time,walk);
+  const source = portraitRenderer(type,width,height,facing*(.85-yaw),time,walk,pitch);
+  canvas.unit = source.unit;
   const ctx = canvas.getContext('2d');
   ctx.resetTransform();
   ctx.clearRect(0,0,width,height);
