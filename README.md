@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.0&lang=de) · [Play Neon-Rebels v0.67.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.0&lang=en)**
+**[Neon-Rebels Vers. 0.67.1 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.1&lang=de) · [Play Neon-Rebels v0.67.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.1&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -31,6 +31,10 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine Anzeige im Spielfeld nennt das Ereignis, das **E** gerade auslöst.
 
 Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser aus.
+
+## Grafik
+
+Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
 
 ## Multiplayer
 
@@ -132,6 +136,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-parts.js` | Platinenteile, Möbelsuche und Hauptcomputer |
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
+| `neon-light.js` | Neon-Grafik: Licht mit Schatten, spiegelnder Boden, Leuchten, Dunst |
 | `neon-arena.js` | Mehrspieler-Simulation beim Gastgeber und Darstellung bei Mitspielern |
 | `neon-net.js` | Rundenliste, Verschlüsselung und direkte Verbindungen |
 | `neon-help.js` | Hilfe mit animierten 3D-Szenen |

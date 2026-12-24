@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.67.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.0&lang=en)**
+**[Play Neon-Rebels v0.67.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.1&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -16,6 +16,10 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 2. Search cabinets, cargo, tables, consoles, machines and reactors there with **E**. Cabinets sometimes hold battery packs too.
 3. Parts you find appear in the tray at the bottom of the playfield. You keep them when you change hosts.
 4. Take all five to the main computer and press **E** to shut down every droid. It stands on the floor farthest from the start.
+
+## Graphics
+
+Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. **Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
 
 ## Multiplayer
 

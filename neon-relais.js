@@ -12,8 +12,6 @@ const bulkheads = [
   { x:-13.1,z:0,w:.35,d:22.4 }, { x:13.1,z:0,w:.35,d:22.4 },
   { x:0,z:-11.1,w:26.4,d:.35 }, { x:0,z:11.1,w:26.4,d:.35 }
 ];
-const shaftColors = ['#a3dcff','#ffce83','#c6abff','#90e5b3','#ff9aa8','#b1adee','#f5e488'];
-
 function makeDeck(name, profile, rooms, roster, color, passages, props) {
   const doorways = [];
   const walls = [...bulkheads];
@@ -1332,7 +1330,7 @@ function showTitlePage(page = 'menu', focus = true) {
         hud();
         showTitlePage('options',false);
       }));
-      content.append(controlsPanel());
+      content.append(graphicsControl(()=>showTitlePage('options',false)),controlsPanel());
     }
     if (page==='help') renderGameHelp(content);
     if (page==='host') createRoundPage(content);
@@ -3363,16 +3361,218 @@ function makeRenderer() {
   `));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
+  const neon = makeNeon();
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.clearColor(.027,.047,.063,1);
-  const position = gl.getAttribLocation(program, 'position');
-  const color = gl.getAttribLocation(program, 'color');
-  const projection = gl.getUniformLocation(program, 'viewProjection');
-  const opacity = gl.getUniformLocation(program, 'opacity');
+  const classic = locate(program,['viewProjection','opacity']);
+  let active = classic;
+
   const dynamicBuffer = gl.createBuffer();
   const cachedColors = new Map();
+  let neonOn = false;
+
+  function locate(linked, names) {
+    const at = {program:linked,position:gl.getAttribLocation(linked,'position'),color:gl.getAttribLocation(linked,'color')};
+    for (const name of names) at[name] = gl.getUniformLocation(linked,name);
+    return at;
+  }
+
+  // Everything the neon look needs besides the geometry. Without shader derivatives there is only the classic look.
+  function makeNeon() {
+    if (!gl.getExtension('OES_standard_derivatives')) return null;
+    const build = (vertex,fragment) => {
+      const linked = gl.createProgram();
+      gl.attachShader(linked,compile(gl.VERTEX_SHADER,vertex));
+      gl.attachShader(linked,compile(gl.FRAGMENT_SHADER,fragment));
+      gl.linkProgram(linked);
+      if (!gl.getProgramParameter(linked,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(linked));
+      return linked;
+    };
+    try {
+      const main = locate(build(neonVertex,neonFragment),['viewProjection','opacity','mirrored','pass','eye','screen','mapSize','time','standOut','lightMap','mirror','lampSpot','lampColor']);
+      const glow = build(glowVertex,glowFragment);
+      const corners = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,corners);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+      const empty = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,empty);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+      return {main,glow,corners,empty,corner:gl.getAttribLocation(glow,'corner'),
+        source:gl.getUniformLocation(glow,'source'),stride:gl.getUniformLocation(glow,'stride'),strength:gl.getUniformLocation(glow,'strength'),targets:null};
+    } catch (error) {
+      console.warn(error);
+      return null;
+    }
+  }
+
+  function smoothTexture() {
+    for (const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) {
+      gl.texParameteri(gl.TEXTURE_2D,name,value);
+    }
+  }
+
+  function makeTarget(width, height, withDepth) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    smoothTexture();
+    const frame = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+    let depth = null;
+    if (withDepth) {
+      depth = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,width,height);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    return {width,height,texture,frame,depth};
+  }
+
+  function neonTargets(w, h) {
+    if (neon.targets?.w===w && neon.targets.h===h) return neon.targets;
+    for (const {texture,frame,depth} of neon.targets?.list ?? []) {
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(frame);
+      if (depth) gl.deleteRenderbuffer(depth);
+    }
+    const part = share => [Math.max(1,Math.round(w*share)),Math.max(1,Math.round(h*share))];
+    const [mirror,glow,blur] = [makeTarget(...part(.5),true),makeTarget(...part(.25),true),makeTarget(...part(.25),false)];
+    neon.targets = {w,h,mirror,glow,blur,list:[mirror,glow,blur]};
+    return neon.targets;
+  }
+
+  // Draws the scene three times: as mirror image, as picture and only what shines.
+  function drawNeon(view, scene, count, pilots, w, h) {
+    const {main} = neon, {mirror,glow,blur} = neonTargets(w,h);
+    gl.useProgram(main.program);
+    active = main;
+    gl.uniformMatrix4fv(main.viewProjection,false,view.matrix);
+    gl.uniform1f(main.opacity,1);
+    gl.uniform1f(main.time,missionTime%600);
+    gl.uniform2f(main.mapSize,...scene.light.size);
+    gl.uniform1i(main.lightMap,0);
+    gl.uniform1i(main.mirror,1);
+    const spots = new Float32Array(DYNAMIC_LIGHTS*4), colors = new Float32Array(DYNAMIC_LIGHTS*3);
+    movingLights(pilots).forEach(({x,y,z,reach,tint,power},index)=>{
+      spots.set([x,y,z,reach],index*4);
+      colors.set(rgb(tint).map(channel=>channel*power),index*3);
+    });
+    gl.uniform4fv(main.lampSpot,spots);
+    gl.uniform3fv(main.lampColor,colors);
+    const texture = (unit,name) => {
+      gl.activeTexture(gl.TEXTURE0+unit);
+      gl.bindTexture(gl.TEXTURE_2D,name);
+    };
+    texture(0,scene.light.texture);
+    const draw = (target,pass,flip,reflection) => {
+      texture(1,reflection);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target?.frame ?? null);
+      gl.viewport(0,0,target?.width ?? w,target?.height ?? h);
+      gl.clearColor(...(pass===2 ? [0,0,0] : [.012,.012,.028]),1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform1i(main.pass,pass);
+      gl.uniform1f(main.mirrored,flip);
+      gl.uniform3f(main.eye,view.eye[0],view.eye[1]*flip,view.eye[2]);
+      gl.uniform2f(main.screen,target?.width ?? w,target?.height ?? h);
+      gl.uniform1f(main.standOut,1);
+      drawBuffer(scene.buffer,scene.count);
+      // Droids must stay easy to spot in dark corners.
+      gl.uniform1f(main.standOut,2.1);
+      drawBuffer(dynamicBuffer,count);
+    };
+    draw(mirror,1,-1,neon.empty);
+    draw(glow,2,1,neon.empty);
+    gl.useProgram(neon.glow);
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform1i(neon.source,1);
+    const smear = (from,to,x,y,strength) => {
+      texture(1,from.texture);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,to?.frame ?? null);
+      gl.viewport(0,0,to?.width ?? w,to?.height ?? h);
+      gl.uniform2f(neon.stride,x/from.width,y/from.height);
+      gl.uniform1f(neon.strength,strength);
+      gl.bindBuffer(gl.ARRAY_BUFFER,neon.corners);
+      gl.vertexAttribPointer(neon.corner,2,gl.FLOAT,false,0,0);
+      gl.enableVertexAttribArray(neon.corner);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+    };
+    for (const reach of [1,2.2,4]) {
+      smear(glow,blur,reach,0,1.06);
+      smear(blur,glow,0,reach,1.06);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(main.program);
+    draw(null,0,1,mirror.texture);
+    gl.useProgram(neon.glow);
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE,gl.ONE);
+    smear(glow,null,0,0,.95);
+    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(main.program);
+    gl.uniform1i(main.pass,3);
+  }
+
+  // Strips, signs, pipes, cables and vents along the walls. None of it blocks the way.
+  function neonDecoration(mesh, deck, {strips,vents}) {
+    const place = (side,along,out,y,length,height,depth,tint) => {
+      const x = side.x+(side.wide ? along : side.facing*out), z = side.z+(side.wide ? side.facing*out : along);
+      box(mesh,x,y,z,side.wide ? length : depth,height,side.wide ? depth : length,tint);
+    };
+    for (const [index,side] of strips.entries()) {
+      const {tint} = side;
+      if (side.sign) {
+        // Invented glyphs, no real letters.
+        place(side,0,-.02,.52,2.3,.62,.06,'#14161f');
+        place(side,0,.02,1.15,2.3,.035,.05,tint);
+        place(side,0,.02,.50,2.3,.035,.05,tint);
+        for (let i=0;i<5;i++) {
+          const at = -.86+i*.43, form = Math.floor(lightNumber(index,i,side.x)*4);
+          if (form!==1) place(side,at-.11,.03,.62,.045,.42,.03,tint);
+          if (form!==2) place(side,at+.11,.03,.62,.045,.42,.03,tint);
+          if (form!==3) place(side,at,.03,.80,.22,.045,.03,tint);
+          if (form%2) place(side,at,.03,1.0,.22,.045,.03,tint);
+        }
+      } else {
+        place(side,0,-.02,.86,2.9,.13,.05,'#14161f');
+        place(side,0,.02,.90,2.7,.05,.05,tint);
+      }
+    }
+    for (const {x,z,w,d} of deck.walls) {
+      const wide = w>d, length = Math.max(w,d);
+      if (length<1.4) continue;
+      const half = Math.min(w,d)/2;
+      for (const facing of [-1,1]) {
+        const side = {x,z,wide,facing};
+        place(side,0,half+.05,1.13,length-.1,.09,.09,'#5b4a44');
+        place(side,0,half+.04,.06,length-.1,.10,.07,'#2c3340');
+        for (let at=-length/2+.7;at<length/2-.4;at+=2.1) {
+          place(side,at,half+.05,1.09,.13,.17,.13,'#3c4350');
+          if (lightNumber(x,z,at,facing)<.45) place(side,at+.6,half+.03,.16,.07,.97,.06,'#4a3b38');
+          if (lightNumber(z,at,facing,x)<.25) {
+            place(side,at+1.1,half+.05,.34,.52,.44,.11,'#2b303c');
+            place(side,at+.96,half+.11,.64,.05,.05,.02,lightNumber(at,x)<.5 ? '#ff4b3a' : '#24f0b4');
+          }
+        }
+      }
+    }
+    for (const {x,z,w,d} of deck.doorways) {
+      const vertical = w<d, span = Math.max(w,d);
+      for (const side of [-1,1]) for (let i=0;i<7;i++) {
+        const along = (i-3)*span/7, out = side*(Math.min(w,d)/2+.24);
+        box(mesh,x+(vertical ? out : along),0,z+(vertical ? along : out),vertical ? .20 : span/7,.006,vertical ? span/7 : .20,i%2 ? '#17181c' : '#c98a1e');
+      }
+    }
+    for (const {x,z} of vents) {
+      box(mesh,x,0,z,1.5,.008,1.0,'#3a4350');
+      for (let i=0;i<7;i++) box(mesh,x-.60+i*.20,.008,z,.11,.004,.84,'#090b10');
+    }
+  }
 
   function rgb(hex) {
     if (!cachedColors.has(hex)) {
@@ -3383,7 +3583,9 @@ function makeRenderer() {
   }
 
   function triangle(mesh, a, b, c, tint, light) {
-    const [r,g,bv] = rgb(tint).map(channel => channel * light);
+    // Two on top of the colour marks a surface that shines by itself.
+    const shines = neonOn && shiningColors.has(tint);
+    const [r,g,bv] = rgb(tint).map(channel => shines ? channel+2 : channel*light);
     for (const point of [a,b,c]) mesh.push(...point, r,g,bv);
   }
 
@@ -3420,6 +3622,7 @@ function makeRenderer() {
     const mesh = [];
     const halfWidth = deck.halfWidth ?? 13;
     const {tint,lamp,floor} = ship.surface;
+    shiningColors.add(lamp);
     const wall = mixHex('#40535c',tint,.45), cap = mixHex('#647982',tint,.6), frame = mixHex('#70888d',tint,.5);
     const tile = mixHex(deck.color,tint,.22), accentTile = mixHex(deck.color,tint,.5), corridorTile = mixHex('#334b57',tint,.3);
     box(mesh,0,-.17,0,2*halfWidth+.4,.15,22.4,'#102029');
@@ -3505,18 +3708,32 @@ function makeRenderer() {
         if (kind === 'console') box(mesh,x,.76,z-.24,w*.78,.20,.21,'#73ffe0');
       }
     }
+    let light = null;
+    if (neonOn) {
+      const plan = decorateDeck(deck);
+      neonDecoration(mesh,deck,plan);
+      quad(mesh,[-90,-7,-90],[90,-7,-90],[90,-7,90],[-90,-7,90],'#10121c',1);
+      const baked = bakeLight(deck,plan.lights);
+      const texture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,baked.columns,baked.lines,0,gl.RGB,gl.UNSIGNED_BYTE,baked.pixels);
+      smoothTexture();
+      light = {texture,size:baked.size};
+    }
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
-    return {buffer, count:mesh.length / 6};
+    return {buffer, light, neon:neonOn, count:mesh.length / 6};
   }
 
   function drawBuffer(buffer, count) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(color, 3, gl.FLOAT, false, 24, 12);
-    gl.enableVertexAttribArray(position);
-    gl.enableVertexAttribArray(color);
+    gl.vertexAttribPointer(active.position, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(active.color, 3, gl.FLOAT, false, 24, 12);
+    gl.enableVertexAttribArray(active.position);
+    gl.enableVertexAttribArray(active.color);
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
 
@@ -3728,25 +3945,39 @@ function makeRenderer() {
     }
   }
 
+  // Slow computers get a coarser neon picture instead of a jerky one.
+  let detail = 2, slowTime = 0, slowFrames = 0, lastFrame = 0;
+  function watchSpeed() {
+    const now = performance.now(), step = now-lastFrame;
+    lastFrame = now;
+    if (!neonOn || step>400) return;
+    slowTime += step;
+    if (++slowFrames<50) return;
+    if (slowTime/slowFrames>30 && detail>.6) detail = Math.max(.6,Math.min(detail,devicePixelRatio || 1)*.72);
+    slowTime = slowFrames = 0;
+  }
+
   const scenery = new Map();
   return function render() {
-    const scale = Math.min(devicePixelRatio || 1, 2);
+    watchSpeed();
+    const scale = Math.min(devicePixelRatio || 1, graphicsStyle==='neon' ? detail : 2);
     const w = Math.round(world.clientWidth * scale), h = Math.round(world.clientHeight * scale);
     if (!w || !h) return;
     if (world.width !== w || world.height !== h) {
       world.width = w;
       world.height = h;
     }
-    gl.viewport(0,0,w,h);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const view = cameraView(w/h);
     const obstacles = sightObstacles();
-    gl.uniformMatrix4fv(projection,false,view.matrix);
-    gl.uniform1f(opacity,1);
+    neonOn = Boolean(neon) && graphicsStyle==='neon';
     const deck = activeDeck();
-    if (!scenery.has(deck)) scenery.set(deck,architecture(deck));
+    if (scenery.get(deck)?.neon!==neonOn) {
+      const old = scenery.get(deck);
+      if (old) gl.deleteBuffer(old.buffer);
+      if (old?.light) gl.deleteTexture(old.light.texture);
+      scenery.set(deck,architecture(deck));
+    }
     const scene = scenery.get(deck);
-    drawBuffer(scene.buffer, scene.count);
     const mesh = [];
     for (const shaft of shaftsAt(deckIndex)) {
       const {x,z} = shaftStop(shaft).platform;
@@ -3813,7 +4044,18 @@ function makeRenderer() {
     shots.filter(shot=>!shot.tray).forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);
-    drawBuffer(dynamicBuffer,mesh.length / 6);
+    if (neonOn) drawNeon(view,scene,mesh.length/6,pilots,w,h);
+    else {
+      active = classic;
+      gl.useProgram(program);
+      gl.viewport(0,0,w,h);
+      gl.clearColor(.027,.047,.063,1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(classic.viewProjection,false,view.matrix);
+      gl.uniform1f(classic.opacity,1);
+      drawBuffer(scene.buffer,scene.count);
+      drawBuffer(dynamicBuffer,mesh.length/6);
+    }
     updateDroidTooltip(view, obstacles, world.clientWidth, world.clientHeight);
     if (arena) updateNameTags(view.matrix,world.clientWidth,world.clientHeight);
     const shadows = [];
@@ -3829,7 +4071,8 @@ function makeRenderer() {
     for (const body of [...visibleFoes,...pilots]) droidShadow(shadows,body,platforms);
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    gl.uniform1f(opacity,.30);
+    gl.uniform1f(active.opacity,.30);
+    gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadows),gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,shadows.length / 6);
     gl.depthMask(true);
@@ -3851,11 +4094,11 @@ function makeRenderer() {
     }
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    gl.uniform1f(opacity,.11);
+    gl.uniform1f(active.opacity,.11);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cones),gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,cones.length / 6);
     if (outlines.length) {
-      gl.uniform1f(opacity,.72+.23*Math.sin(missionTime*8));
+      gl.uniform1f(active.opacity,.72+.23*Math.sin(missionTime*8));
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(outlines),gl.DYNAMIC_DRAW);
       drawBuffer(dynamicBuffer,outlines.length / 6);
     }

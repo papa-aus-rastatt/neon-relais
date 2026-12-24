@@ -1,6 +1,9 @@
 'use strict';
 
 const english = {
+  "Grafik": "Graphics",
+  "Neon": "Neon",
+  "Klassisch (schneller)": "Classic (faster)",
   "Rundenbrowser": "Round browser",
   "Runde": "Round",
   "Raumschiff": "Spaceship",
