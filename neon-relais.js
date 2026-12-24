@@ -83,6 +83,7 @@ let doors = [];
 let noticeTime = 0;
 let libraryStep = null;
 let shipPicker = null;
+let liftPicker = null;
 let chargeSession = null;
 const RECHARGE_TIME = 15;
 const BATTERY_PACK_TIME = 10;
@@ -517,7 +518,7 @@ function fire(body, friendly) {
   const {weapon} = type;
   if (!weapon) {
     body.cooldown = 2;
-    notice(body.type===0 ? t('Funke kann nicht schießen. Geh nah an einen Droiden heran und übernimm ihn mit E.') :
+    notice(body.type===0 ? controlText(t('Funke kann nicht schießen. Geh nah an einen Droiden heran und übernimm ihn mit E.')) :
       t('{droid} ist unbewaffnet.',{droid:t(type.name)}));
     return;
   }
@@ -679,7 +680,7 @@ function tickShip(dt) {
   const context = $('#context');
   const interaction = currentEvent();
   context.hidden = !interaction;
-  context.textContent = interaction ? 'E · ' + interaction.label : '';
+  context.textContent = interaction ? keyLabel('KeyE') + ' · ' + interaction.label : '';
 }
 
 function show(next, title) {
@@ -700,6 +701,7 @@ function paragraph(content) {
   const paragraph = document.createElement('p');
   paragraph.textContent = content;
   modal.append(paragraph);
+  return paragraph;
 }
 
 function dialogButton(label, action, parent = modal) {
@@ -1251,11 +1253,11 @@ function renderGameHelp(content) {
 
   const controls = section('Steuerung und Kamera');
   consoleRows(controls,[
-    ['W / S',t('Vorwärts und rückwärts fahren')],
-    ['A / D',t('Seitwärts bewegen, mit Rädern oder Ketten lenken')],
+    [keyPair('KeyW','KeyS'),t('Vorwärts und rückwärts fahren')],
+    [keyPair('KeyA','KeyD'),t('Seitwärts bewegen, mit Rädern oder Ketten lenken')],
     [t('Maus'),t('Zielen')],
-    [t('Leertaste'),t('Waffe in Zielrichtung einsetzen')],
-    ['E',t('Interagieren oder Übernahme starten')],
+    [keyLabel('Space'),t('Waffe in Zielrichtung einsetzen')],
+    [keyLabel('KeyE'),t('Interagieren oder Übernahme starten')],
     [t('Maus ziehen und scrollen'),t('Kamera steuern')],
     ['Esc',t('Pause')]
   ]);
@@ -1349,6 +1351,7 @@ function showTitlePage(page = 'menu', focus = true) {
         hud();
         showTitlePage('options',false);
       }));
+      content.append(controlsPanel());
     }
     if (page==='help') renderGameHelp(content);
     if (page==='multi' || page==='quit') {
@@ -1384,7 +1387,7 @@ function selectShip() {
   list.setAttribute('aria-label',t('Schiffstyp und Raumschiff'));
   const card = document.createElement('article');
   const hint = document.createElement('p');
-  hint.textContent = t('W / S oder ↑ / ↓ wählen · Enter betritt das Schiff.');
+  hint.textContent = controlText(t('W / S oder ↑ / ↓ wählen · Enter betritt das Schiff.'));
   menu.append(list,hint);
   picker.append(menu,card);
   modal.append(picker);
@@ -1455,7 +1458,7 @@ function useLift() {
   }
   show('lift', ship.name + ' · ' + t('Schacht {shaft}',{shaft:shaft.label}));
   paragraph(t('Aktuelles Deck · {deck}',{deck:t(activeDeck().name)}));
-  paragraph(t('W / S oder ↑ / ↓ wählen · Enter fährt zum Ziel.'));
+  const hint = paragraph(controlText(t('Klicke auf ein Stockwerk oder wähle mit W / S und fahre mit Enter.')));
   const selection = {floor:null,shaft,started:0};
   const draw = shipProfile(modal,ship,shaft,true,selection);
   const canvas = modal.querySelector('.ship-profile');
@@ -1478,25 +1481,40 @@ function useLift() {
       draw(0);
     });
   }
-  list.addEventListener('keydown',event=>{
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.code==='Enter' || event.code==='NumpadEnter') {
-      event.preventDefault();
-      if (!event.repeat && selection.floor!==null) travel(shaft,selection.floor);
-      return;
-    }
-    const up = event.code==='KeyW' || event.code==='ArrowUp';
-    const down = event.code==='KeyS' || event.code==='ArrowDown';
-    if (!up && !down) return;
-    event.preventDefault();
-    const current = selection.floor ?? deckIndex;
-    const ordered = [...destinations.keys()];
-    if (up) ordered.reverse();
-    const next = ordered.find(index=>up ? index<current : index>current);
-    if (next!==undefined) destinations.get(next).focus();
+  const choose = index => {
+    destinations.get(index).focus({preventScroll:true});
+    destinations.get(index).scrollIntoView({block:'nearest'});
+  };
+  liftPicker = {
+    step(direction) {
+      const ordered = [...destinations.keys()];
+      if (direction<0) ordered.reverse();
+      const current = selection.floor ?? deckIndex;
+      const next = ordered.find(index=>direction<0 ? index<current : index>current);
+      if (next!==undefined) choose(next);
+    },
+    go() { if (selection.floor!==null) travel(shaft,selection.floor); }
+  };
+  const {width,height,rows,deckHeight} = layoutShipDiagram(ship);
+  const floorAt = event => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX-rect.left)*width/rect.width;
+    const y = (event.clientY-rect.top)*height/rect.height;
+    return rows.find(row=>y>=row.y-2 && y<=row.y+deckHeight+2 &&
+      row.blocks.some(block=>x>=block.left-8 && x<=block.right+8))?.index;
+  };
+  canvas.addEventListener('pointermove',event=>{
+    const floor = floorAt(event);
+    canvas.style.cursor = destinations.has(floor) ? 'pointer' : '';
+    if (destinations.has(floor) && floor!==selection.floor) choose(floor);
+  });
+  canvas.addEventListener('click',event=>{
+    const floor = floorAt(event);
+    if (destinations.has(floor)) travel(shaft,floor);
+    else if (floor!==undefined && floor!==deckIndex) hint.textContent = t('Dieser Fahrstuhl hält dort nicht.');
   });
   modal.append(list);
-  dialogButton(t('Schließen'), resume);
+  dialogButton(t('Schließen'), resume).className = 'lift-close';
   list.focus({preventScroll:true});
 
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2336,7 +2354,7 @@ function applyDuelResult(game, won, summary) {
     resume();
     removeFoe(game.target, true);
     if (state === 'play') notice(t('{score} · {droid} übernommen.',{score:summary,droid:t(levelOf(player).name)}) +
-      (rolls(player) ? ' '+t('Fahrwerk: W / S fährt, A / D lenkt.') : '') + (weaponOf(player) ? '' : ' '+t('Unbewaffnet')+'.'));
+      (rolls(player) ? ' '+controlText(t('Fahrwerk: W / S fährt, A / D lenkt.')) : '') + (weaponOf(player) ? '' : ' '+t('Unbewaffnet')+'.'));
   } else if (player.type !== 0) {
     droidBlast(player);
     returnToFunke();
@@ -3141,8 +3159,8 @@ function tickDuel(now) {
   const phase = preparing ? t('Orientierung') : firing ? t('Duell') : t('Entladen');
   if (game.renderedPhase !== phase) {
     game.renderedPhase = phase;
-    const instruction = preparing ? t('A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.') : firing ?
-      t('W / S oder ↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.') :
+    const instruction = preparing ? controlText(t('A / D oder ← / → zur Seitenwahl. Feuer überspringt den Starttimer.')) : firing ?
+      controlText(t('W / S oder ↑ / ↓ Kontakt wählen · Leertaste feuern. Zweifarbige Felder sind umkämpft.')) :
       t('Es wird gewertet, sobald alle gewöhnlichen Ladungen erloschen sind. Spulen bleiben an.');
     game.status.textContent = phase + ' · ' + instruction;
     for (const side of sides) {
@@ -3797,6 +3815,7 @@ world.addEventListener('wheel', event => {
 
 const movement = new Set(['KeyW','KeyA','KeyS','KeyD','Space']);
 window.addEventListener('keydown', event => {
+  const action = actionOf(event);
   if (event.code==='Escape' && (state==='play' || state==='pause')) {
     event.preventDefault();
     if (!event.repeat) {
@@ -3806,7 +3825,7 @@ window.addEventListener('keydown', event => {
     return;
   }
   if (state === 'ship-selection' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[event.code];
+    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[action];
     if (step) {
       event.preventDefault();
       shipPicker.step(step);
@@ -3816,17 +3835,37 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
-  if (state === 'console' && libraryStep && ['ArrowLeft','ArrowRight'].includes(event.code)) {
+  if (state === 'lift' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[action];
+    if (step) {
+      event.preventDefault();
+      liftPicker.step(step);
+    } else if (['Enter','NumpadEnter','KeyE','Space'].includes(action) && !document.activeElement.matches('.lift-close')) {
+      event.preventDefault();
+      if (!event.repeat) liftPicker.go();
+    }
+    return;
+  }
+  if ((state === 'pause' || state.startsWith('title')) && !document.activeElement.matches('select')) {
+    const step = {KeyW:-1,ArrowUp:-1,KeyS:1,ArrowDown:1}[action];
+    if (step) {
+      const buttons = [...modal.querySelectorAll('button')];
+      event.preventDefault();
+      buttons[clamp(buttons.indexOf(document.activeElement)+step,0,buttons.length-1)].focus();
+    }
+    return;
+  }
+  if (state === 'console' && libraryStep && ['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(action)) {
     if (!event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
-      libraryStep(event.code === 'ArrowLeft' ? -1 : 1);
+      libraryStep(['ArrowLeft','KeyA'].includes(action) ? -1 : 1);
     }
     return;
   }
   if (state === 'duel') {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const time = duelTime(duel);
-    const key = event.key === ' ' ? 'Space' : event.key?.startsWith('Arrow') ? event.key : event.code;
+    const key = action;
     if (time < 0) {
       if (['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(key)) {
         event.preventDefault();
@@ -3854,22 +3893,23 @@ window.addEventListener('keydown', event => {
     return;
   }
   if (state !== 'play') return;
-  if (movement.has(event.code)) {
+  if (movement.has(action)) {
     event.preventDefault();
-    keys.add(event.code);
+    keys.add(action);
   } else if (!event.repeat) {
-    if (event.code === 'KeyE') {
+    if (action === 'KeyE') {
       event.preventDefault();
       triggerEvent();
     }
-    if (event.code === 'KeyQ') adjustCamera(-.22);
-    if (event.code === 'KeyR') adjustCamera(.22);
+    if (action === 'KeyQ') adjustCamera(-.22);
+    if (action === 'KeyR') adjustCamera(.22);
   }
 });
-window.addEventListener('keyup', event => keys.delete(event.code));
+window.addEventListener('keyup', event => keys.delete(actionOf(event)));
 window.addEventListener('blur', () => keys.clear());
 modal.addEventListener('cancel', event => {
   event.preventDefault();
+  if (capturedAction) return;
   if (state === 'pause' || state === 'lift' || state === 'console') resume();
   else if (state.startsWith('title-') || state==='ship-selection') showTitlePage();
 });

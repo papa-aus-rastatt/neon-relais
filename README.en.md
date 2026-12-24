@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.65.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=en)**
+**[Play Neon-Rebels v0.66.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -10,7 +10,7 @@ Explore 20 low-poly ships, with 5 to 22 deck areas across 4 to 12 floors. The Vi
 
 The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. The **Multiplayer** menu entry is reserved for a future release.
 
-Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice.
+Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice. **Options → Controls** lets you change every key. The table lists the defaults.
 
 | Input | Action |
 | --- | --- |
@@ -35,7 +35,7 @@ Each ship has its own deck layouts, crew and lift network. Some journeys require
 - **Deck** shows moving droids, lifts, terminals, charging pads, lockers and open or closed doors. Hover over a marker to identify it.
 - **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models and drag to turn them. The scrollable table reveals class, drive, weapons and features letter by letter.
 
-In the lift, select a reachable floor with **W / S** or **↑ / ↓**. The map animates the route. Press **Enter** to travel.
+In the lift, click a floor on the map or in the list. With the keyboard, select it with **W / S** or **↑ / ↓** and travel with **Enter**, **E** or **Space**. The map animates the route.
 
 Enemies have a visible sight cone. Its range (4.5 to 12 m) and angle (45° to 150°) depend on their sensors. The cone is white and transparent until they notice something. While a droid is alarmed, animated red dashes run around the edge.
 

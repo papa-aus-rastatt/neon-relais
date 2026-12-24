@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.65.9 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=de) · [Play Neon-Rebels v0.65.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.65.9&lang=en)**
+**[Neon-Rebels Vers. 0.66.0 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=de) · [Play Neon-Rebels v0.66.0 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.0&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -10,7 +10,7 @@ Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Du sicherst ei
 
 Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt animierte Beispiele für Steuerung, Kamera und Platinenbauteile und das **X** oben rechts öffnet den Abschlussbildschirm. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
 
-Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl.
+Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl. Unter **Optionen → Steuerung** kannst du alle Tasten neu belegen. Die Tabelle zeigt die Standardtasten.
 
 Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
 
@@ -39,7 +39,7 @@ Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt mit sichtbarem Antrie
 - **Deck** zeigt die sich bewegenden Droiden, Fahrstühle, Konsolen, Ladepunkte, Schränke sowie offene und geschlossene Türen. Fahre mit der Maus über eine Markierung, um sie zu identifizieren.
 - **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell, durch Ziehen mit der Maus drehst du es. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
 
-Im Fahrstuhl wählst du mit **W / S** oder **↑ / ↓** einen erreichbaren Halt. Die Karte animiert den Fahrweg. Mit **Enter** fährst du zum Ziel.
+Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an. Mit der Tastatur wählst du es mit **W / S** oder **↑ / ↓** und fährst mit **Enter**, **E** oder der **Leertaste**. Die Karte animiert den Fahrweg.
 
 ## Droiden und Sonderfähigkeiten
 
@@ -97,6 +97,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | --- | --- |
 | `neon-relais.html`, `neon-relais.css` | Seite und Gestaltung |
 | `neon-relais.js` | Spielablauf, Platinenkampf, Bordcomputer und 3D-Darstellung |
+| `neon-controls.js` | Tastenbelegung |
 | `neon-droids.js` | Werte, Sensorik, Bewaffnung, Trägheit und Verhalten der Droiden |
 | `neon-models.js` | 3D-Modelle und Fahrwerke der Droiden |
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |

@@ -475,3 +475,11 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 
 .droid-turntable { cursor: grab; touch-action: pan-y; }
 .droid-turntable:active { cursor: grabbing; }
+
+.key-settings { margin: 18px 0; }
+.key-settings h3 { margin: 0 0 8px; }
+.key-settings p { margin: 10px 0; min-height: 1.45em; font-size: 13px; }
+.key-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(270px,100%),1fr)); gap: 6px 22px; }
+.key-grid > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.key-grid button { min-width: 112px; padding: 7px 10px; text-align: center; }
+.key-grid .capturing { border-color: #fff1aa; color: #fff1aa; }
