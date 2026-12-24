@@ -84,6 +84,8 @@ let noticeTime = 0;
 let libraryStep = null;
 let shipPicker = null;
 let liftPicker = null;
+let beam = null;
+const BEAM_TIME = .75;
 let chargeSession = null;
 const RECHARGE_TIME = 15;
 const BATTERY_PACK_TIME = 10;
@@ -1440,11 +1442,41 @@ function travel(shaft, destination) {
   followLift(shaft,destination);
   cancelRepair(player);
   revealDroid(player);
-  deckIndex = destination;
-  Object.assign(player, shaftStop(shaft,destination).exit);
-  resetDeck();
   resume();
+  state = 'beam';
+  beam = {shaft,destination,arriving:false,time:reducedMotion.matches ? BEAM_TIME : 0,from:{x:player.x,z:player.z}};
+}
+
+// The droid dissolves on the platform and is put together again on the deck it travels to.
+function tickBeam(dt) {
+  beam.time += dt;
+  const {shaft,destination,from} = beam;
+  if (!beam.arriving) {
+    const {platform} = shaftStop(shaft);
+    const pull = Math.min(1,beam.time/BEAM_TIME*2.5);
+    player.x = from.x+(platform.x-from.x)*pull;
+    player.z = from.z+(platform.z-from.z)*pull;
+  }
+  if (beam.time < BEAM_TIME) return;
+  if (!beam.arriving) {
+    deckIndex = destination;
+    const {platform} = shaftStop(shaft,destination);
+    Object.assign(player,{x:platform.x,z:platform.z});
+    resetDeck();
+    beam.arriving = true;
+    beam.time = reducedMotion.matches ? BEAM_TIME : 0;
+    return;
+  }
+  beam = null;
+  state = 'play';
   notice(t(activeDeck().name) + ' · ' + t('Schacht {shaft}',{shaft:shaft.label}));
+}
+
+// 0 is solid, 1 completely dissolved.
+function dissolved(body) {
+  if (body===player) return beam ? (beam.arriving ? 1-beam.time/BEAM_TIME : beam.time/BEAM_TIME) : 0;
+  if (missionTime < body.arriveUntil) return (body.arriveUntil-missionTime)/BEAM_TIME;
+  return body.transit ? clamp(1-(body.transit.readyAt-missionTime)/BEAM_TIME,0,1) : 0;
 }
 
 function useLift() {
@@ -3517,7 +3549,13 @@ function makeRenderer() {
       faces = faces.concat(track.faces);
     }
     const wheelAngles = new Map();
-    for (const {points, material, light, leg, wheel, spin:rotor, base:onHull, tray} of faces) {
+    const gone = dissolved(body);
+    const modelHeight = droidModelHeights.get(type.level);
+    for (const [faceIndex,{points, material, light, leg, wheel, spin:rotor, base:onHull, tray}] of faces.entries()) {
+      // Every facet leaves on its own, starting at the feet.
+      const noise = Math.abs(Math.sin(faceIndex*12.9898)*43758.5)%1;
+      const loose = gone && clamp(gone*1.8-.5*clamp(points[0][1]/modelHeight,0,1)-.3*noise,0,1);
+      if (loose===1) continue;
       if (tray && missionTime < body.trayBack) continue;
       const [c,s] = onHull ? base : upper;
       const turned = rotor && [Math.cos(missionTime*rotor[2]),Math.sin(missionTime*rotor[2])];
@@ -3545,9 +3583,24 @@ function makeRenderer() {
         }
         return [x+c*u+s*v,y+lift,z-s*u+c*v];
       });
-      for (let index = 1; index < vertices.length - 1; index++) {
-        triangle(mesh, vertices[0], vertices[index], vertices[index+1], materials[material], light);
+      if (loose) {
+        const centre = [0,1,2].map(axis=>vertices.reduce((sum,vertex)=>sum+vertex[axis],0)/vertices.length);
+        const angle = noise*2*Math.PI+loose*3, reach = .32*Math.sin(Math.PI*loose);
+        const drift = [Math.sin(angle)*reach,loose*loose*1.4,Math.cos(angle)*reach];
+        for (const vertex of vertices) for (const axis of [0,1,2]) vertex[axis] = centre[axis]+(vertex[axis]-centre[axis])*(1-loose)+drift[axis];
       }
+      const tint = loose ? mixHex(materials[material],'#c8fff2',Math.min(1,loose*1.6)) : materials[material];
+      for (let index = 1; index < vertices.length - 1; index++) {
+        triangle(mesh, vertices[0], vertices[index], vertices[index+1], tint, loose ? 1 : light);
+      }
+    }
+    if (gone) {
+      for (let i=0;i<22;i++) {
+        const climb = (i*.618+gone*1.5)%1, angle = i*2.4+gone*7;
+        const size = .055*Math.sin(Math.PI*climb)*Math.min(1,gone*4);
+        box(mesh,x+Math.sin(angle)*.55,.1+climb*1.7,z+Math.cos(angle)*.55,size,size*3,size,i%3 ? '#8dffe0' : '#ffffff',angle);
+      }
+      return;
     }
     if (!friendly && missionTime < body.fleeUntil) {
       const markY = droidModelHeights.get(type.level) + lift + .24;
@@ -3609,7 +3662,7 @@ function makeRenderer() {
   // Flying droids throw a smaller, displaced shadow. Everything else has its contact shadow below it.
   function droidShadow(mesh, body, platforms) {
     const lift = droidHoverHeight(body);
-    const size = Math.min(.62,droidModelRadii.get(levelOf(body).level))*(1-lift*.3);
+    const size = Math.min(.62,droidModelRadii.get(levelOf(body).level))*(1-lift*.3)*(1-dissolved(body));
     const x = body.x+lift*.34, z = body.z+lift*.26;
     const floor = platforms.some(point=>distance(point,{x,z})<.95) ? .24 : .012;
     for (const [layer,scale] of (lift ? [1,.78,.56] : [1.05,.92,.78]).entries()) {
@@ -3952,6 +4005,7 @@ function boot() {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
     if (state === 'play') tickShip(dt);
+    if (state === 'beam') tickBeam(dt);
     if (state === 'duel') tickDuel(now);
     if (state === 'duel-result') {
       drawCircuit(duel,duel.result.fields,duelTime(duel,now));

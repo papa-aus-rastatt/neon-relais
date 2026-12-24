@@ -96,7 +96,7 @@ function resetDroidBehavior(body) {
     revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0,
     fleeUntil:0, fleeGoal:null, alarmReadyAt:0, trayBack:0,
     slipUntil:0, slipReadyAt:0, drift:null, wetFrom:null, wipeUntil:0, wipeReadyAt:0, zap:null,
-    velocityX:0, velocityZ:0, roll:0, thrust:0, thrustTime:0
+    velocityX:0, velocityZ:0, roll:0, thrust:0, thrustTime:0, arriveUntil:0
   });
   return body;
 }
@@ -442,7 +442,7 @@ function tickDroids(dt) {
     const model = levelOf(foe);
     const before = {x:foe.x,z:foe.z};
     foe.cooldown -= dt;
-    if (tickSlip(foe,dt)) continue;
+    if (missionTime < foe.arriveUntil || tickSlip(foe,dt)) continue;
     const weapon = weaponOf(foe);
     const spotted = seesPlayer(foe);
     foe.attacking = fights(foe) && spotted;
@@ -514,6 +514,7 @@ function tickDroidTransit() {
       const room = roomAt(exit,destination);
       Object.assign(foe, exit, {
         home:room, patrolRoom:room, route:null, waypoint:0,
+        arriveUntil:missionTime+BEAM_TIME,
         lastKnown:{...exit}, searchUntil:missionTime+levelOf(foe).searchTime,
         attacking:false, cloaked:false, cooldown:1
       });

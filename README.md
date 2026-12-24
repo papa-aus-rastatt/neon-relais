@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.1 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=de) · [Play Neon-Rebels v0.66.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=en)**
+**[Neon-Rebels Vers. 0.66.2 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=de) · [Play Neon-Rebels v0.66.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -39,7 +39,7 @@ Alle Schiffsübersichten zeigen den Rumpf im Seitenschnitt mit sichtbarem Antrie
 - **Deck** zeigt die sich bewegenden Droiden, Fahrstühle, Konsolen, Ladepunkte, Schränke sowie offene und geschlossene Türen. Fahre mit der Maus über eine Markierung, um sie zu identifizieren.
 - **Roboter** zeigt die rotierenden 3D-Modelle der Droiden auf dem Deck, einschließlich deines Chassis. Mit **← / →** wechselst du das Modell, durch Ziehen mit der Maus drehst du es. Die scrollbare Tabelle blendet Klasse, Antrieb, Bewaffnung und Eigenschaften Buchstabe für Buchstabe ein.
 
-Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an. Mit der Tastatur wählst du es mit **W / S** oder **↑ / ↓** und fährst mit **Enter**, **E** oder der **Leertaste**. Die Karte animiert den Fahrweg.
+Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an. Mit der Tastatur wählst du es mit **W / S** oder **↑ / ↓** und fährst mit **Enter**, **E** oder der **Leertaste**. Die Karte animiert den Fahrweg. Bei der Fahrt löst sich dein Droide auf und setzt sich auf dem Zieldeck wieder zusammen. Das gilt auch für Verfolger.
 
 ## Droiden und Sonderfähigkeiten
 

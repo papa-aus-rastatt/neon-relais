@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.1 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.1&lang=en)**
+**[Play Neon-Rebels v0.66.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.2&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -35,7 +35,7 @@ Each ship has its own deck layouts, crew and lift network. Some journeys require
 - **Deck** shows moving droids, lifts, terminals, charging pads, lockers and open or closed doors. Hover over a marker to identify it.
 - **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models and drag to turn them. The scrollable table reveals class, drive, weapons and features letter by letter.
 
-In the lift, click a floor on the map or in the list. With the keyboard, select it with **W / S** or **↑ / ↓** and travel with **Enter**, **E** or **Space**. The map animates the route.
+In the lift, click a floor on the map or in the list. With the keyboard, select it with **W / S** or **↑ / ↓** and travel with **Enter**, **E** or **Space**. The map animates the route. Your droid dissolves as it leaves and is put together again on the destination deck. The same goes for pursuers.
 
 Enemies have a visible sight cone. Its range (4.5 to 12 m) and angle (45° to 150°) depend on their sensors. The cone is white and transparent until they notice something. While a droid is alarmed, animated red dashes run around the edge.
 
