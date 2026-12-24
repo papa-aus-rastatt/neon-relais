@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.7 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.7&lang=de) · [Play Neon-Rebels v0.66.7 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.7&lang=en)**
+**[Neon-Rebels Vers. 0.66.8 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=de) · [Play Neon-Rebels v0.66.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -11,11 +11,11 @@ Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Es gibt zwei W
 
 ## Spielen
 
-Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. Der Menüeintrag **Multiplayer** ist vorhanden. Der Spielmodus ist für eine spätere Version vorgesehen.
+Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. **Multiplayer** öffnet die Liste der Spielrunden.
 
 Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl. Unter **Optionen → Steuerung** kannst du alle Tasten neu belegen. Die Tabelle zeigt die Standardtasten.
 
-Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Spiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
+Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschließend [neon-relais.html](neon-relais.html) in einem Browser mit aktiviertem WebGL. Die HTML-, CSS- und JavaScript-Dateien bleiben zusammen im selben Ordner. Das Einzelspiel läuft lokal ohne Server und ohne externe Abhängigkeiten.
 
 | Eingabe | Aktion |
 | --- | --- |
@@ -31,6 +31,20 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine Anzeige im Spielfeld nennt das Ereignis, das **E** gerade auslöst.
 
 Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser aus.
+
+## Multiplayer
+
+Unter **Multiplayer** gibst du deinen Namen ein, trittst einer Runde bei oder eröffnest mit **Neue Runde** eine eigene. Der Gastgeber legt Name, Passwort, Spielart und Raumschiff fest und startet den Einsatz. Mitspieler können auch in eine laufende Runde einsteigen. Alle brauchen dieselbe Spielversion.
+
+- **Bis zu vier Spieler** steuern je einen Droiden in eigener Farbe. Sie können sich auf verschiedenen Decks bewegen.
+- **Gemeinsam:** Alle gegen die Schiffsdroiden. Gefundene Platinenteile zählen für alle.
+- **Gegeneinander:** Jeder sucht seine eigenen fünf Teile. Wer zuerst den Hauptcomputer übernimmt, gewinnt. Waffen treffen auch Mitspieler.
+- **Drei Leben:** Nach einem Ausfall startest du nach drei Sekunden mit einem neuen Droiden in der Einstiegsschleuse und bist dort drei Sekunden geschützt. Nach dem dritten Ausfall schaust du zu. **E** wechselt den beobachteten Spieler.
+- **Kein Anhalten:** Pause, Bordcomputer und Fahrstuhlfenster stoppen das Spiel nicht. Während eines Platinenkampfs sind beide Droiden geschützt.
+
+Das Spiel läuft auf dem Rechner des Gastgebers. Seine Mitspieler verbinden sich direkt mit ihm (WebRTC). Verlässt er die Runde, endet sie für alle.
+
+**Vermittlung:** Die Rundenliste läuft über die öffentlichen Testserver `broker.emqx.io` und `broker.hivemq.com`. Rundenname, Spielername des Gastgebers, Schiff und Spielart sind dort für jeden lesbar. Verbindungsdaten werden verschlüsselt, das Passwort wird nie übertragen. Für diese kostenlosen Dienste gibt es keine Verfügbarkeitszusage. Zum Ermitteln der eigenen Adresse fragt der Browser STUN-Server von Google und Cloudflare. Die Spieler einer Runde können gegenseitig ihre IP-Adressen sehen. Manche Firmen- und Mobilfunknetze lassen keine direkte Verbindung zu.
 
 ## Platinenteile und Hauptcomputer
 
@@ -118,6 +132,8 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-parts.js` | Platinenteile, Möbelsuche und Hauptcomputer |
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
+| `neon-arena.js` | Mehrspieler-Simulation beim Gastgeber und Darstellung bei Mitspielern |
+| `neon-net.js` | Rundenliste, Verschlüsselung und direkte Verbindungen |
 | `neon-help.js` | Hilfe mit animierten 3D-Szenen |
 | `neon-i18n.js` | Übersetzungen |
 

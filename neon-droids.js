@@ -121,26 +121,30 @@ function damageDroid(body,amount) {
   const pending = [[body,amount]];
   let lastBlast = 0, destroyedFoe = false;
   for (const [target,damage] of pending) {
-    if (target.hp<=0) continue;
+    if (target.hp<=0 || arena && untouchable(target)) continue;
     target.hp = Math.max(0,target.hp-damage*(1-levelOf(target).shield));
     revealDroid(target);
     if (target.hp>0) {
-      if (target!==player && !fights(target)) flee(target);
+      if (!isPilot(target) && !fights(target)) flee(target);
       continue;
     }
     cancelRepair(target);
     lastBlast = droidBlast(target);
-    if (target!==player) {
+    if (isPilot(target)) {
+      if (arena) pilotDown(target);
+    } else {
       removeFoe(target,false,false);
       destroyedFoe = true;
     }
-    for (const neighbor of [player,...foes()]) {
+    for (const neighbor of [...crew(),...foes()]) {
       if (neighbor===target || neighbor.hp<=0) continue;
       const gap = distance(neighbor,target);
       if (gap<1.6 && visible(target,neighbor)) pending.push([neighbor,38*(1-gap/1.6)]);
     }
   }
-  if (player.hp<=0) finishAfterBlast(false,lastBlast);
+  if (arena) {
+    if (destroyedFoe) reportDeckProgress();
+  } else if (player.hp<=0) finishAfterBlast(false,lastBlast);
   else if (destroyedFoe && ship.decks.every(secured)) finishAfterBlast(true,lastBlast);
   else if (destroyedFoe) reportDeckProgress();
 }
@@ -154,7 +158,7 @@ function layMine(body, friendly) {
   if (!canLayMine(body)) return false;
   body.minesPlaced++;
   body.mineReadyAt = missionTime + 4;
-  activeDeck().mines.push({x:body.x,z:body.z, friendly, armAt:missionTime + .8});
+  activeDeck().mines.push({x:body.x,z:body.z, friendly, owner:body, armAt:missionTime + .8});
   revealDroid(body);
   return true;
 }
@@ -165,7 +169,7 @@ function tickMines() {
   for (let index = deck.mines.length - 1; index >= 0; index--) {
     const mine = deck.mines[index];
     if (missionTime < mine.armAt) continue;
-    const opponents = mine.friendly ? [...foes()] : [player];
+    const opponents = targetsOf(mine.friendly,mine.owner);
     if (mine.parcel) {
       if (opponents.some(body => distance(body,mine) < 1.4)) mine.fuse = Math.min(mine.fuse,missionTime + .9);
       if (missionTime < mine.fuse) continue;
@@ -173,7 +177,7 @@ function tickMines() {
       deck.mines.splice(index,1);
       droidBlast(mine);
       deck.blasts.push({x:mine.x,z:mine.z,parcel:true,until:missionTime+.32});
-      for (const body of [player,...foes()]) {
+      for (const body of [...crew(),...foes()]) {
         if (distance(body,mine) < PARCEL_BLAST && visible(mine,body)) damageDroid(body,mine.damage);
         if (state !== 'play') return;
       }
@@ -393,7 +397,7 @@ function startWiping(body) {
 function tickPuddles() {
   const deck = activeDeck();
   deck.puddles = deck.puddles.filter(puddle=>puddle.until>missionTime);
-  for (const body of [player,...foes()]) {
+  for (const body of [...crew(),...foes()]) {
     if (missionTime >= body.wipeUntil || body.wetFrom && distance(body,body.wetFrom)<.42) continue;
     body.wetFrom = {x:body.x,z:body.z};
     deck.puddles.push({...body.wetFrom,until:missionTime+PUDDLE_LIFE});
@@ -433,12 +437,13 @@ function flee(foe) {
     other.lastKnown = {x:player.x,z:player.z};
     other.searchUntil = missionTime+levelOf(other).searchTime;
   }
-  if (helpers.length) notice(t('{droid} schlägt Alarm!',{droid:t(levelOf(foe).name)}));
+  if (helpers.length) notice(()=>t('{droid} schlägt Alarm!',{droid:t(levelOf(foe).name)}));
 }
 
 function tickDroids(dt) {
   for (const foe of [...foes()]) {
     if (missionTime<foe.retreatUntil) continue;
+    if (arena) chooseRival(foe);
     const model = levelOf(foe);
     const before = {x:foe.x,z:foe.z};
     foe.cooldown -= dt;
@@ -519,7 +524,9 @@ function tickDroidTransit() {
         attacking:false, cloaked:false, cooldown:1
       });
       destination.foes.push(foe);
-      if (deckIndex === plan.destination) notice(t('{droid} folgt durch Schacht {shaft}.',{droid:t(levelOf(foe).name),shaft:plan.shaft.label}));
+      const news = () => t('{droid} folgt durch Schacht {shaft}.',{droid:t(levelOf(foe).name),shaft:plan.shaft.label});
+      if (arena) onFloor(plan.destination,()=>notice(news));
+      else if (deckIndex === plan.destination) notice(news);
     }
   }
 }

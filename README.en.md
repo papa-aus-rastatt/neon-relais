@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.7 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.7&lang=en)**
+**[Play Neon-Rebels v0.66.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.8&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -17,9 +17,23 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 3. Parts you find appear in the tray at the bottom of the playfield. You keep them when you change hosts.
 4. Take all five to the main computer and press **E** to shut down every droid. It stands on the floor farthest from the start.
 
+## Multiplayer
+
+Under **Multiplayer** you enter your name, then join a round or open your own with **New round**. The host sets name, password, mode and ship and starts the mission. Players can also join a running round. Everyone needs the same game version.
+
+- **Up to four players** each steer a droid in their own color and can be on different decks.
+- **Co-op:** everyone against the ship's droids. Circuit parts count for all of you.
+- **Versus:** everyone looks for their own five parts. Whoever takes over the main computer first wins. Weapons also hit other players.
+- **Three lives:** after a loss you restart in the entry lock after three seconds and are protected there for three seconds. After the third loss you watch. **E** switches the player you are watching.
+- **No freezing:** pause, ship computer and lift window do not stop the game. Both droids are protected during a circuit duel.
+
+The game runs on the host's computer and the other players connect to it directly (WebRTC). If the host leaves, the round ends for everyone.
+
+**Round list:** it uses the public test servers `broker.emqx.io` and `broker.hivemq.com`. Round name, host name, ship and mode are readable by anyone there. Connection data is encrypted and the password is never transmitted. These free services come without an availability guarantee. The browser asks STUN servers by Google and Cloudflare for its own address. Players in a round can see each other's IP addresses. Some company and mobile networks do not allow direct connections.
+
 ## Controls
 
-The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. The **Multiplayer** menu entry is reserved for a future release.
+The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. **Multiplayer** opens the list of game rounds.
 
 Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice. **Options → Controls** lets you change every key. The table lists the defaults.
 

@@ -15,7 +15,8 @@ const circuitParts = {
     art:'<path class="trace" d="M6 10h10l6 6M6 32h10l6-6M58 10H48l-6 6M58 32H48l-6-6"/><circle class="metal" cx="32" cy="21" r="13"/><circle class="chip" cx="32" cy="21" r="10"/><circle class="light" cx="32" cy="17.5" r="3.6"/><path class="light" d="M30.4 19h3.2l1.6 8h-6.4z"/>'}
 };
 const partKinds = Object.keys(circuitParts);
-const foundParts = new Set();
+let foundParts = new Set();
+let searchedItems = new Set();
 const furnitureNames = {cabinet:'Schrank durchsuchen',cargo:'Fracht durchsuchen',console:'Konsole durchsuchen',
   table:'Tisch durchsuchen',machinery:'Maschine durchsuchen',reactor:'Reaktor durchsuchen'};
 const searchable = deck => deck.furniture.filter(item=>furnitureNames[item.kind]);
@@ -40,11 +41,11 @@ const coreFloor = vessel => vessel.start < vessel.decks.length/2 ? vessel.decks.
 const coreLocation = () => t('Stockwerk')+' '+(coreFloor(ship)+1)+' · '+t(ship.decks[coreFloor(ship)].name);
 
 function hideParts() {
-  foundParts.clear();
+  foundParts = new Set();
+  searchedItems = new Set();
   const spots = [];
   for (const [floor,deck] of ship.decks.entries()) {
     for (const item of searchable(deck)) {
-      item.searched = false;
       item.part = null;
       if (floor!==ship.start || roomAt(item,deck)!==deck.entryRoom) spots.push({item,floor,area:floor+'-'+deckSection(deck,item),order:Math.random()});
     }
@@ -74,17 +75,18 @@ function showParts(newest = null) {
 
 function nearestFurniture() {
   const deck = activeDeck(), room = roomAt(player);
-  return searchable(deck).filter(item=>!item.searched && roomAt(item)===room).map(item=>({
+  return searchable(deck).filter(item=>!searchedItems.has(item) && roomAt(item)===room).map(item=>({
     item,x:clamp(player.x,item.x-item.w/2,item.x+item.w/2),z:clamp(player.z,item.z-item.d/2,item.z+item.d/2)
   })).sort((a,b)=>distance(player,a)-distance(player,b))[0];
 }
 
 function searchFurniture(item) {
-  if (item.searched) return;
-  item.searched = true;
+  if (searchedItems.has(item)) return;
+  if (viaHost({c:'search',item:activeDeck().furniture.indexOf(item)})) return;
+  searchedItems.add(item);
   if (item.part) {
     foundParts.add(item.part);
-    showParts(item.part);
+    if (!audience) showParts(item.part);
     notice(foundParts.size===partKinds.length ? t('Alle Platinenteile gefunden! Bring sie zum Hauptcomputer: {place}.',{place:coreLocation()}) :
       t('Platinenteil gefunden: {part}. Noch {count}.',{part:t(circuitParts[item.part].name),count:partKinds.length-foundParts.size}));
   } else if (item.hasPack) {
@@ -97,7 +99,7 @@ function searchFurniture(item) {
 
 // Areas that still hide a part, as they are numbered on the ship map.
 function partSignals() {
-  return ship.decks.flatMap((deck,floor)=>searchable(deck).filter(item=>item.part && !item.searched)
+  return ship.decks.flatMap((deck,floor)=>searchable(deck).filter(item=>item.part && !searchedItems.has(item))
     .map(item=>deckSectionNumber(floor,deck,deckSection(deck,item))));
 }
 
@@ -143,6 +145,7 @@ function partsHelp(group) {
 }
 
 function takeOverCore() {
+  if (viaHost({c:'core'})) return;
   show('core',t('Hauptcomputer'));
   const board = document.createElement('div');
   board.className = 'parts-board core-board';

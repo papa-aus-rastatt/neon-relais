@@ -421,6 +421,22 @@ function renderGameHelp(content) {
   }
   wiring.append(library);
 
+  const team = section('Multiplayer');
+  const rules = document.createElement('ul');
+  rules.className = 'help-steps';
+  for (const rule of [
+    'Eine Runde fasst bis zu vier Spieler. Sie läuft auf dem Rechner des Gastgebers. Schließt er das Spiel, endet sie für alle.',
+    'Gemeinsam: Alle kämpfen gegen die Schiffsdroiden, gefundene Platinenteile zählen für alle.',
+    'Gegeneinander: Jeder sucht seine eigenen fünf Teile. Wer zuerst den Hauptcomputer übernimmt, gewinnt. Waffen treffen auch Mitspieler.',
+    'Jeder hat drei Leben. Danach schaust du den anderen zu.',
+    'Pause, Bordcomputer und Fahrstuhlfenster halten das Spiel nicht an. Im Platinenkampf bist du geschützt.'
+  ]) {
+    const item = document.createElement('li');
+    item.textContent = t(rule);
+    rules.append(item);
+  }
+  team.append(rules);
+
   const events = section('Ereignisse und Fähigkeiten',true);
   const cards = document.createElement('div');
   cards.className = 'help-cards';
