@@ -488,27 +488,60 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .parts { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: grid; justify-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 6px 10px 8px; border: 1px solid var(--edge); border-radius: 9px; background: #0b141bdd; color: var(--muted); font-size: 13px; text-align: center; pointer-events: none; }
 .parts.complete { border-color: #b9a4ff; color: #e2d8ff; }
 #parts-sockets,.parts-board { display: flex; justify-content: center; gap: 6px; }
-.part-socket { display: inline-grid; place-items: center; width: 52px; height: 36px; border: 1px dashed #4b626d; border-radius: 6px; background: #09131a; color: #3c515b; }
-.part-socket svg { width: 42px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.part-socket { display: inline-grid; place-items: center; width: 54px; height: 42px; border: 1px dashed #4b626d; border-radius: 6px; background: #09131a; color: #3c515b; }
+.part-socket svg { width: 44px; height: 33px; }
+.part-socket .base { fill: color-mix(in srgb,var(--part) 42%,#0b1a1c); stroke: var(--part); stroke-width: 1.5; }
+.part-socket .contacts { stroke: #f2cf73; stroke-width: 3.4; }
+.part-socket .trace,.part-socket .line,.part-socket .wave { fill: none; stroke: color-mix(in srgb,var(--part) 75%,#ffffff); stroke-width: 1.6; }
+.part-socket .wave { stroke-width: 2.2; stroke-linecap: round; }
+.part-socket .chip { fill: #10191f; stroke: #5d717c; }
+.part-socket .metal { fill: #aebdc6; stroke: #dfe9ee; }
+.part-socket .metal + .line { stroke: #41525c; }
+.part-socket .light,.part-socket .bolt { fill: #fff2b8; }
+.part-socket[data-found="false"] svg { filter: grayscale(1) brightness(.62); opacity: .42; }
 .part-socket[data-found="true"] { border: 1px solid var(--part); background: color-mix(in srgb,var(--part) 16%,#09131a); color: var(--part); }
 .part-socket.new { animation: part-found .7s ease-out 2; }
 .parts-board { flex-wrap: wrap; margin: 12px 0; padding: 16px 10px; border-radius: 8px; background: repeating-linear-gradient(90deg,#0d2a26 0 14px,#103029 14px 15px); }
-.parts-board .part-socket { width: 78px; height: 54px; }
-.parts-board svg { width: 62px; height: 42px; }
+.parts-board .part-socket { width: 82px; height: 64px; }
+.parts-board svg { width: 68px; height: 51px; }
 .core-board .part-socket { animation: part-insert .5s ease-out both; }
 .help-steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.5; }
 .help-steps li { margin-bottom: 6px; }
-.help-parts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; align-items: center; margin: 0; font-size: 13px; }
-.help-parts dt { display: flex; align-items: center; gap: 9px; }
-.help-parts dd { margin: 0; color: var(--muted); }
+.help-parts { display: grid; grid-template-columns: repeat(auto-fit,minmax(112px,1fr)); gap: 14px 10px; }
+.help-parts figure { margin: 0; text-align: center; }
+.help-parts .part-socket { width: 112px; height: 88px; }
+.help-parts svg { width: 94px; height: 70px; }
+.help-parts figcaption { margin-top: 5px; font-size: 13px; }
 @keyframes part-found { 50% { transform: scale(1.35); box-shadow: 0 0 18px var(--part); } }
 @keyframes part-insert { from { opacity: 0; transform: translateY(-46px) scale(1.4); } to { opacity: 1; transform: none; } }
-@media (max-width: 520px) { .part-socket { width: 42px; height: 30px; } .part-socket svg { width: 34px; height: 23px; } .parts-board .part-socket { width: 52px; height: 38px; } .parts-board svg { width: 42px; height: 28px; } }
+@media (max-width: 520px) { .part-socket { width: 44px; height: 35px; } .part-socket svg { width: 36px; height: 27px; } .parts-board .part-socket { width: 56px; height: 44px; } .parts-board svg { width: 46px; height: 35px; } }
 @media (prefers-reduced-motion: reduce) { .part-socket.new,.core-board .part-socket { animation: none; } }
 
 .game-help .help-wide { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(330px,100%),1fr)); gap: 6px 32px; align-items: start; }
 .game-help .help-wide h3 { grid-column: 1 / -1; }
 .core-board { flex-wrap: nowrap; }
-.core-board .part-socket { flex: 0 1 78px; min-width: 0; }
+.core-board .part-socket { flex: 0 1 82px; min-width: 0; }
+.core-board svg { width: 86%; }
 @media (min-width: 900px) { .game-help { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } }
 .game-help .console-data dt { white-space: nowrap; }
+.help-legend { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.game-help .help-wiring { grid-template-columns: minmax(150px,210px) minmax(0,1fr); align-items: center; gap: 10px 14px; }
+.game-help .help-wiring dt { display: block; }
+.circuit-example { display: block; width: 100%; height: auto; margin-bottom: 1px; padding: 2px 4px; border: 1px solid var(--edge); border-radius: 6px; background: #09141b; }
+.circuit-example path { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.circuit-example .wire { stroke: #33505c; }
+.circuit-example .contact,.circuit-example .field { fill: #142530; stroke: #6f8a96; stroke-width: 1.5; }
+.circuit-example .part { fill: #09141b; stroke-width: 3; stroke-linecap: round; }
+.circuit-example .flow { stroke-dasharray: 9 5; }
+.circuit-example .lit,.circuit-example .flow { opacity: 0; animation: 5s linear infinite; }
+.circuit-example .lit.long { animation-name: lit-long; } .circuit-example .lit.short { animation-name: lit-short; }
+.circuit-example .lit.latched { animation-name: lit-latched; } .circuit-example .lit.second { animation-name: lit-second; }
+.circuit-example .flow.long { animation-name: lit-long,pulse-flow; } .circuit-example .flow.short { animation-name: lit-short,pulse-flow; }
+.circuit-example .flow.latched { animation-name: lit-latched,pulse-flow; } .circuit-example .flow.second { animation-name: lit-second,pulse-flow; }
+@keyframes lit-long { 0%,6% { opacity: 0; } 8%,72% { opacity: 1; } 75%,100% { opacity: 0; } }
+@keyframes lit-short { 0%,6% { opacity: 0; } 8%,37% { opacity: 1; } 40%,100% { opacity: 0; } }
+@keyframes lit-latched { 0%,8% { opacity: 0; } 10%,97% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lit-second { 0%,36% { opacity: 0; } 38%,72% { opacity: 1; } 75%,100% { opacity: 0; } }
+@keyframes pulse-flow { to { stroke-dashoffset: -140; } }
+@media (prefers-reduced-motion: reduce) { .circuit-example .lit,.circuit-example .flow { animation: none; opacity: 1; } }
+.game-help .help-wiring strong { display: block; margin-bottom: 1px; color: var(--text); }

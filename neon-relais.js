@@ -1229,6 +1229,30 @@ function renderTitleParade(now) {
   }
 }
 
+// Animated example per component: contact on the left, control fields on the right.
+// Timing of the lit parts: long and short charge, latched, second input.
+function circuitExample(kind) {
+  const own = '#71edca', other = '#ff8f9f';
+  const wire = (path,timing,color=own) => '<path class="wire" d="'+path+'"/>'+(timing ? '<path class="flow '+timing+'" stroke="'+color+'" d="'+path+'"/>' : '');
+  const contact = (y,timing) => '<rect class="contact" x="3" y="'+(y-7)+'" width="14" height="14" rx="2"/>'+
+    (timing ? '<rect class="lit '+timing+'" fill="'+own+'" x="3" y="'+(y-7)+'" width="14" height="14" rx="2"/>' : '');
+  const field = (y,timing,color=own) => '<circle class="field" cx="173" cy="'+y+'" r="8"/>'+
+    (timing ? '<circle class="lit '+timing+'" fill="'+color+'" cx="173" cy="'+y+'" r="8"/>' : '');
+  const part = (color,path) => '<path class="part" stroke="'+color+'" d="'+path+'"/>';
+  const examples = {
+    direct:wire('M17 24h148','long')+contact(24,'long')+field(24,'long'),
+    damp:wire('M17 24h49','long')+wire('M114 24h51','short')+part('#ffce83','M66 24h9l4-10 7 20 7-20 7 20 4-10h10')+contact(24,'long')+field(24,'short'),
+    coil:wire('M17 24h49','short')+wire('M114 24h51','latched')+part('#6fd3e8','M66 24h6c0-15 10-15 10 0 0-15 10-15 10 0 0-15 10-15 10 0h12')+contact(24,'short')+field(24,'latched'),
+    split:wire('M17 24h65','long')+wire('M82 24l14-13h69','long')+wire('M82 24l14 13h69','long')+
+      '<circle class="part" stroke="#b4e68b" cx="82" cy="24" r="5"/>'+contact(24,'long')+field(11,'long')+field(37,'long'),
+    join:wire('M17 11h64','long')+wire('M17 37h64','second')+wire('M107 24h58','second')+part('#c6abff','M81 5v38h7c25 0 25-38 0-38z')+
+      contact(11,'long')+contact(37,'second')+field(24,'second'),
+    invert:wire('M17 24h53','long')+wire('M112 24h53','long',other)+part('#ff9aa8','M72 17h36l-7-7M110 31H74l7 7')+contact(24,'long')+field(24,'long',other),
+    open:wire('M17 24h50')+part('#8798a1','M67 14v20')+contact(24)+field(24)
+  };
+  return '<svg class="circuit-example" viewBox="0 0 184 48" aria-hidden="true">'+examples[kind]+'</svg>';
+}
+
 function renderGameHelp(content) {
   content.classList.add('help-content');
   const help = document.createElement('div');
@@ -1242,7 +1266,7 @@ function renderGameHelp(content) {
     return group;
   }
 
-  partsHelp(section('Platinenteile und Hauptcomputer'));
+  partsHelp(section('Aufgabe'));
 
   const controls = section('Steuerung und Kamera');
   consoleRows(controls,[
@@ -1280,27 +1304,27 @@ function renderGameHelp(content) {
 
   const wiring = section('Platinenkampf');
   const examples = {
-    direct:'Leitet den Impuls zum Kontakt.',
-    damp:'Verkürzt die Ladungsdauer.',
-    coil:'Speist den Kontakt nach dem ersten Impuls weiter.',
-    split:'Verteilt einen Impuls auf mehrere Kontakte.',
-    join:'Benötigt Impulse an beiden Eingängen.',
-    invert:'Speist den Kontakt in der Farbe der Gegenseite.',
-    open:'Ohne Verbindung. Hier kann kein Impuls abgegeben werden.'
+    direct:'Leitet den Impuls direkt zum Feld.',
+    damp:'Halbiert die Dauer: Das Feld erlischt früher.',
+    coil:'Ein Impuls genügt, danach leuchtet das Feld dauerhaft.',
+    split:'Ein Impuls versorgt mehrere Felder.',
+    join:'Das Feld leuchtet nur, solange beide Eingänge Strom haben.',
+    invert:'Das Feld erhält die Farbe der Gegenseite.',
+    open:'Endet blind. Hier kannst du keinen Impuls abgeben.'
   };
+  const legend = document.createElement('p');
+  legend.className = 'help-legend';
+  legend.textContent = t('Links dein Kontakt, rechts das Kontrollfeld. Du gewinnst, wenn am Ende die meisten Felder deine Farbe haben.');
+  wiring.append(legend);
   const library = document.createElement('dl');
   library.className = 'help-wiring';
   for (const [kind,component] of Object.entries(components)) {
     const name = document.createElement('dt');
-    const trace = document.createElement('span');
-    trace.className = 'help-trace help-trace-'+kind;
-    trace.setAttribute('aria-hidden','true');
-    const symbol = document.createElement('span');
-    symbol.textContent = component.symbol;
-    trace.append(symbol);
-    name.append(trace,t(component.name));
+    name.innerHTML = circuitExample(kind);
+    const title = document.createElement('strong');
+    title.textContent = t(component.name);
     const explanation = document.createElement('dd');
-    explanation.textContent = t(examples[kind]);
+    explanation.append(title,t(examples[kind]));
     library.append(name,explanation);
   }
   wiring.append(library);

@@ -1,17 +1,18 @@
 'use strict';
 
-// Second way to win: find five circuit parts in the furniture and take over the main computer.
+// Second way to win: find five computer boards in the furniture and take over the main computer.
+// Every board is drawn on 64 x 48 units: base, golden edge contacts, then its own chips.
 const circuitParts = {
-  damp:{name:'Drossel',color:'#ffce83',effect:'Bremst die Abwehrimpulse des Hauptcomputers.',
-    icon:'<path d="M2 16h9l3-8 6 16 6-16 6 16 3-8h11"/>'},
-  coil:{name:'Spule',color:'#6fd3e8',effect:'Hält die Platine dauerhaft unter Strom.',
-    icon:'<path d="M2 20h7c0-14 9-14 9 0 0-14 9-14 9 0 0-14 9-14 9 0h10"/>'},
-  split:{name:'Teiler',color:'#b4e68b',effect:'Verteilt den Impuls auf alle Decks.',
-    icon:'<path d="M2 16h16l10-9h18M18 16l10 9h18"/><circle cx="18" cy="16" r="3.5"/>'},
-  join:{name:'Verbinder',color:'#c6abff',effect:'Bündelt die Signale beider Leiterbahnen.',
-    icon:'<path d="M2 7h14M2 25h14M32 16h14"/><path d="M16 3v26h5c15 0 15-26 0-26z"/>'},
-  invert:{name:'Umkehrer (Converter)',color:'#ff9aa8',effect:'Dreht die Steuerung der Droiden auf deine Seite.',
-    icon:'<path d="M2 9h32l-6-6m6 6-6 6M46 23H14l6-6m-6 6 6 6"/>'}
+  cpu:{name:'Prozessor',color:'#4fd08b',
+    art:'<path class="trace" d="M8 12h12M8 20h12M8 28h12M44 12h12M44 20h12M44 28h12M26 4v6M32 4v6M38 4v6"/><rect class="chip" x="20" y="9" width="24" height="24" rx="2"/><rect class="metal" x="25" y="14" width="14" height="14" rx="1"/><path class="line" d="M29 18h6v6h-6z"/>'},
+  memory:{name:'Speicherbank',color:'#5aa2f2',
+    art:'<path class="trace" d="M6 33h52M12 27v6M25 27v6M38 27v6M51 27v6"/><rect class="chip" x="7" y="8" width="10" height="19" rx="1"/><rect class="chip" x="20" y="8" width="10" height="19" rx="1"/><rect class="chip" x="33" y="8" width="10" height="19" rx="1"/><rect class="chip" x="46" y="8" width="10" height="19" rx="1"/><path class="line" d="M9 12h6M22 12h6M35 12h6M48 12h6"/>'},
+  power:{name:'Netzteil',color:'#f0a63c',
+    art:'<path class="trace" d="M20 13h10v18H20M46 32v3M52 32v3"/><circle class="metal" cx="13" cy="13" r="6.5"/><circle class="metal" cx="13" cy="29" r="6.5"/><path class="line" d="M10 13h6M10 29h6"/><rect class="chip" x="33" y="8" width="23" height="24" rx="2"/><path class="bolt" d="M46 10l-7 11h5l-2 9 8-12h-5z"/>'},
+  radio:{name:'Funkmodul',color:'#b28bff',
+    art:'<path class="trace" d="M8 32h10V22h8M36 32h20"/><rect class="chip" x="24" y="18" width="14" height="14" rx="2"/><circle class="light" cx="31" cy="25" r="3"/><path class="wave" d="M42 28a5 5 0 0 0 0-8M46 32a11 11 0 0 0 0-16M50 36a17 17 0 0 0 0-24"/><path class="line" d="M10 8v14M10 8l-4 5M10 8l4 5"/>'},
+  key:{name:'Schlüsselchip',color:'#ff7f8f',
+    art:'<path class="trace" d="M6 10h10l6 6M6 32h10l6-6M58 10H48l-6 6M58 32H48l-6-6"/><circle class="metal" cx="32" cy="21" r="13"/><circle class="chip" cx="32" cy="21" r="10"/><circle class="light" cx="32" cy="17.5" r="3.6"/><path class="light" d="M30.4 19h3.2l1.6 8h-6.4z"/>'}
 };
 const partKinds = Object.keys(circuitParts);
 const foundParts = new Set();
@@ -19,7 +20,8 @@ const furnitureNames = {cabinet:'Schrank durchsuchen',cargo:'Fracht durchsuchen'
   table:'Tisch durchsuchen',machinery:'Maschine durchsuchen',reactor:'Reaktor durchsuchen'};
 const searchable = deck => deck.furniture.filter(item=>furnitureNames[item.kind]);
 
-const partIcon = kind => '<svg viewBox="0 0 48 32" aria-hidden="true">'+circuitParts[kind].icon+'</svg>';
+const partIcon = kind => '<svg viewBox="0 0 64 48" aria-hidden="true"><path class="base" d="M4 1h56a3 3 0 0 1 3 3v34H1V4a3 3 0 0 1 3-3z"/>'+
+  '<path class="contacts" d="M5 38v8M11 38v8M17 38v8M23 38v8M29 38v8M35 38v8M41 38v8M47 38v8M53 38v8M59 38v8"/>'+circuitParts[kind].art+'</svg>';
 
 function partSocket(kind, found) {
   const socket = document.createElement('span');
@@ -128,14 +130,14 @@ function partsHelp(group) {
     item.textContent = controlText(t(step));
     steps.append(item);
   }
-  const list = document.createElement('dl');
+  const list = document.createElement('div');
   list.className = 'help-parts';
   for (const kind of partKinds) {
-    const name = document.createElement('dt');
-    name.append(partSocket(kind,true),t(circuitParts[kind].name));
-    const effect = document.createElement('dd');
-    effect.textContent = t(circuitParts[kind].effect);
-    list.append(name,effect);
+    const figure = document.createElement('figure');
+    const name = document.createElement('figcaption');
+    name.textContent = t(circuitParts[kind].name);
+    figure.append(partSocket(kind,true),name);
+    list.append(figure);
   }
   group.append(steps,list);
 }

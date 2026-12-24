@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.66.4 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=de) · [Play Neon-Rebels v0.66.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=en)**
+**[Neon-Rebels Vers. 0.66.5 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.5&lang=de) · [Play Neon-Rebels v0.66.5 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.5&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -34,7 +34,7 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 
 ## Platinenteile und Hauptcomputer
 
-In den Möbeln jedes Schiffs sind fünf Teile versteckt: Drossel, Spule, Teiler, Verbinder und Umkehrer. Sie werden bei jedem Einsatz neu verteilt, möglichst auf verschiedene Stockwerke.
+In den Möbeln jedes Schiffs sind fünf Computerplatinen versteckt: Prozessor, Speicherbank, Netzteil, Funkmodul und Schlüsselchip. Sie werden bei jedem Einsatz neu verteilt, möglichst auf verschiedene Stockwerke.
 
 1. Öffne im Bordcomputer die Seite **Platine**. Sie nennt die Deckbereiche, in denen noch ein Teil steckt, und den Standort des Hauptcomputers.
 2. Durchsuche dort Schränke, Fracht, Tische, Konsolen, Maschinen und Reaktoren mit **E**. In Schränken liegen manchmal auch Akkupacks. Im Deckplan sind durchsuchte Möbel dunkler.

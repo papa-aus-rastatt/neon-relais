@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.66.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.4&lang=en)**
+**[Play Neon-Rebels v0.66.5 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.66.5&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -10,7 +10,7 @@ The playfield fills the browser window. **Fullscreen** hides the browser as well
 
 ## Circuit parts and main computer
 
-Five parts are hidden in the ship's furniture: attenuator, coil, splitter, combiner and converter. They move on every run, to different floors where possible.
+Five computer boards are hidden in the ship's furniture: processor, memory bank, power supply, radio module and key chip. They move on every run, to different floors where possible.
 
 1. Open the **Circuit board** page of a ship computer. It lists the deck areas that still hide a part and the location of the main computer.
 2. Search cabinets, cargo, tables, consoles, machines and reactors there with **E**. Cabinets sometimes hold battery packs too.
