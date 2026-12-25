@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.67.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=en)**
+**[Play Neon-Rebels v0.67.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.4&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 

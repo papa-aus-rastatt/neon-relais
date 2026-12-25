@@ -253,9 +253,6 @@ dialog.ship-picker-dialog { width: min(1040px, calc(100% - 18px)); }
 .droid-text-pending { opacity: 0; }
 .droid-profile h3 { margin: 0 0 8px; font-size: 15px; }
 .droid-profile .console-data { font-size: 13px; }
-.droid-abilities { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
-.droid-abilities li + li { margin-top: 5px; }
-.droid-abilities strong { color: var(--text); }
 
 .language-control { max-width: 320px; margin: 0 0 8px; }
 dialog > .language-control { margin-top: 12px; }
@@ -315,7 +312,6 @@ dialog.title-screen {
   transform: translate(-50%,var(--parade-bob,0px));
   filter: drop-shadow(20px 34px 25px #070d15a8);
 }
-.title-droid-far { bottom: 1%; width: clamp(430px,54vw,1000px); opacity: .43; filter: saturate(.62) brightness(.75); }
 .title-content {
   z-index: 1;
   width: min(100%,740px);

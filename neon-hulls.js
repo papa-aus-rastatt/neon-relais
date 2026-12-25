@@ -7,8 +7,6 @@
 // head/foot: extra room above and below the deck stack in the side view.
 // drives: [x, height fraction, width, height] of each engine.
 // surface: tint and floor pattern of the 3D decks.
-const hullUnit = 11.6*.89;
-const hullX = unit => 420.78+unit*hullUnit;
 const same = (count,halfWidth,offset=0) => Array.from({length:count},()=>[halfWidth,offset]);
 
 function hullPoly(points) {

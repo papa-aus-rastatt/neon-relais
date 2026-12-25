@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.3 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=de) · [Play Neon-Rebels v0.67.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=en)**
+**[Neon-Rebels Vers. 0.67.4 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.4&lang=de) · [Play Neon-Rebels v0.67.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.4&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -131,7 +131,13 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | Datei | Inhalt |
 | --- | --- |
 | `neon-relais.html`, `neon-relais.css` | Seite und Gestaltung |
-| `neon-relais.js` | Spielablauf, Platinenkampf, Bordcomputer und 3D-Darstellung |
+| `neon-relais.js` | Maus, Tastatur und Hauptschleife |
+| `neon-core.js` | Spielablauf: Decks, Bewegung, Feuer, Übernahme |
+| `neon-dialogs.js` | Fenster, Schiffsschnitt, Titelmenü, Schiffswahl und Fahrstuhl |
+| `neon-console.js` | Bordcomputer |
+| `neon-duel.js`, `neon-duelview.js` | Platinenkampf: Regeln und Gegner, Fenster und Animation |
+| `neon-portraits.js` | Droidengeometrie und Porträts |
+| `neon-render.js` | Kamera und 3D-Darstellung der Decks |
 | `neon-controls.js` | Tastenbelegung |
 | `neon-droids.js` | Werte, Sensorik, Bewaffnung, Trägheit und Verhalten der Droiden |
 | `neon-models.js` | 3D-Modelle und Fahrwerke der Droiden |
@@ -139,6 +145,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
 | `neon-light.js` | Neon-Grafik: Licht mit Schatten, spiegelnder Boden, Leuchten, Dunst |
+| `neon-meter.js` | Framemeter |
 | `neon-arena.js` | Mehrspieler-Simulation beim Gastgeber und Darstellung bei Mitspielern |
 | `neon-net.js` | Rundenliste, Verschlüsselung und direkte Verbindungen |
 | `neon-help.js` | Hilfe mit animierten 3D-Szenen |
