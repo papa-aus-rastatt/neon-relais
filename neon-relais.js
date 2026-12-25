@@ -3373,7 +3373,7 @@ function makeRenderer() {
   let neonOn = false;
 
   function locate(linked, names) {
-    const at = {program:linked,position:gl.getAttribLocation(linked,'position'),color:gl.getAttribLocation(linked,'color')};
+    const at = {program:linked,position:gl.getAttribLocation(linked,'position'),color:gl.getAttribLocation(linked,'color'),edges:gl.getAttribLocation(linked,'edges')};
     for (const name of names) at[name] = gl.getUniformLocation(linked,name);
     return at;
   }
@@ -3480,7 +3480,7 @@ function makeRenderer() {
       gl.uniform1f(main.standOut,1);
       drawBuffer(scene.buffer,scene.count);
       // Droids must stay easy to spot in dark corners.
-      gl.uniform1f(main.standOut,2.1);
+      gl.uniform1f(main.standOut,1.65);
       drawBuffer(dynamicBuffer,count);
     };
     draw(mirror,1,-1,neon.empty);
@@ -3516,6 +3516,139 @@ function makeRenderer() {
     gl.enable(gl.DEPTH_TEST);
     gl.useProgram(main.program);
     gl.uniform1i(main.pass,3);
+  }
+
+  // Dark, used equipment. Every piece keeps the footprint of its plain counterpart.
+  function neonFurniture(mesh, deck, {x,z,w,d,kind}) {
+    const steel = '#3a424d', black = '#171a20', pale = '#6a747f', rust = '#70402c', red = '#ff2a3a', amber = '#ffb347';
+    const seed = lightNumber(x,z), core = kind==='terminal' && deckIndex===coreFloor(ship);
+    const part = (u,y,v,width,height,depth,tint) => box(mesh,x+u,y,z+v,width,height,depth,tint);
+    // A body with sloping shoulders instead of a plain block.
+    const body = (u,y,v,width,height,depth,slope,tint) => {
+      const hw = width/2, hd = depth/2, top = y+height, low = top-slope;
+      box(mesh,x+u,y,z+v,width,height-slope,depth,tint);
+      const at = (a,b,level,cut) => [x+u+a*(hw-cut),level,z+v+b*(hd-cut)];
+      const ring = [[-1,-1],[1,-1],[1,1],[-1,1]];
+      quad(mesh,...ring.map(([a,b])=>at(a,b,top,slope*.8)),tint,1);
+      ring.forEach(([a,b],side)=>{
+        const [e,f] = ring[(side+1)%4];
+        quad(mesh,at(a,b,low,0),at(e,f,low,0),at(e,f,top,slope*.8),at(a,b,top,slope*.8),tint,[.80,.90,.72,.94][side]);
+      });
+    };
+    // A cable runs across the floor to the nearest wall.
+    const nearest = deck.walls.map(wall=>{
+      const wx = clamp(x,wall.x-wall.w/2,wall.x+wall.w/2), wz = clamp(z,wall.z-wall.d/2,wall.z+wall.d/2);
+      return {wx,wz,far:Math.hypot(wx-x,wz-z)};
+    }).sort((a,b)=>a.far-b.far)[0];
+    if (kind!=='table' && kind!=='cargo' && nearest?.far<3.4) {
+      const {wx,wz} = nearest, bend = (seed-.5)*.5;
+      for (const shift of [-.07,.05]) {
+        const mx = x+bend+shift, mz = z+bend-shift;
+        box(mesh,(mx+wx)/2,.004,mz,Math.abs(mx-wx)+.05,.035,.05,shift<0 ? '#1d2027' : '#4a2a26');
+        box(mesh,wx,.004,(mz+wz)/2,.05,.035,Math.abs(mz-wz)+.05,shift<0 ? '#1d2027' : '#4a2a26');
+      }
+    }
+    if (kind!=='table') {
+      part(0,.0,0,w+.16,.05,d+.16,black);
+      for (const u of [-1,1]) for (const v of [-1,1]) part(u*(w/2+.02),.05,v*(d/2+.02),.10,.03,.10,pale);
+    }
+    if (kind==='cargo') {
+      const tone = ['#5a3630','#39444f','#4d4a38'][Math.floor(seed*3)];
+      body(0,.06,0,w,.80,d,.07,tone);
+      for (const u of [-.46,-.23,0,.23,.46]) for (const v of [-1,1]) part(w*u,.10,v*d/2,.07,.66,.05,steel);
+      for (const u of [-1,1]) for (const v of [-1,1]) part(u*(w/2-.03),.06,v*(d/2-.03),.12,.84,.12,black);
+      part(-w*.12,.861,0,.10,.012,d*.94,black);
+      part(w*.30,.861,-.12,.34,.010,.34,'#a8761c');
+      part(w*.30,.871,-.12,.18,.008,.18,black);
+      part(w*.38,.60,d/2+.03,.14,.07,.03,red);
+      if (seed>.35) {
+        body(-w*.24,.87,d*.10,.62,.34,.50,.05,seed>.7 ? '#39444f' : '#5a3630');
+        part(-w*.24,1.02,d*.10+.26,.30,.03,.02,amber);
+      }
+    } else if (kind==='machinery') {
+      body(-w*.12,.05,0,w*.72,.72,d*.86,.12,steel);
+      for (let i=0;i<6;i++) part(-w*.38+i*.17,.76,0,.05,.13,d*.62,black);
+      body(w*.36,.05,0,w*.24,.56,d*.70,.06,rust);
+      prism(mesh,x+w*.36,.60,z-d*.16,.13,.34,pale,8);
+      prism(mesh,x+w*.36,.60,z+d*.18,.09,.22,pale,8);
+      part(w*.12,.86,-d*.16,w*.50,.09,.11,pale);
+      for (const v of [-1,1]) {
+        for (let i=0;i<4;i++) part(-w*.34+i*.20,.24,v*d*.43,.11,.30,.03,i%2 ? black : amber);
+        part(w*.14,.42,v*d*.44,.16,.16,.03,'#20242b');
+        part(w*.14,.47,v*d*.455,.06,.06,.02,red);
+      }
+    } else if (kind==='console') {
+      body(0,.05,0,w,.52,d*.80,.05,steel);
+      const slab = (from,to,width,tint,lift) => quad(mesh,[x-width/2,.60+lift,z+from],[x+width/2,.60+lift,z+from],[x+width/2,.98+lift,z+to],[x-width/2,.98+lift,z+to],tint,1);
+      part(0,.55,-d*.28,w*.96,.45,d*.22,black);
+      slab(d*.10,-d*.17,w*.92,'#20252d',0);
+      for (const [i,tint] of ['#19d3ff',red,'#19d3ff'].entries()) {
+        const middle = (i-1)*w*.30;
+        for (let line=0;line<4;line++) {
+          const length = .10+.28*lightNumber(seed,i,line), v = d*.055-line*.055, y = .60+(d*.10-v)/(d*.27)*.38+.012;
+          part(middle-.19+length/2,y,v,length,.010,.022,tint);
+        }
+      }
+      for (let i=0;i<9;i++) part(-w*.38+i*w*.095,.57,d*.24,.09,.035,.13,i===4 ? amber : '#535d69');
+      for (const u of [-1,1]) part(u*w*.47,.05,0,.08,.98,d*.50,black);
+    } else if (kind==='terminal') {
+      body(0,.05,0,w*.92,.70,d*.80,.08,steel);
+      part(0,.74,0,w*.60,.16,d*.46,black);
+      part(-w*.14,.90,0,w*.34,.36,d*.92,black);
+      quad(mesh,[x+w*.05,.95,z-d*.40],[x+w*.05,.95,z+d*.40],[x+w*.02,1.21,z+d*.40],[x+w*.02,1.21,z-d*.40],'#ffd18b',1);
+      part(-w*.14,1.262,0,w*.20,.012,d*.74,'#ffd18b');
+      for (const v of [-1,1]) {
+        part(0,.16,v*d*.41,w*.56,.42,.05,black);
+        part(0,.48,v*d*.445,w*.36,.035,.02,'#7adac3');
+      }
+      if (core) {
+        // The main computer towers above every other console and carries five sockets.
+        for (const side of [-1,1]) {
+          body(0,0,side*(d/2+.20),w+.14,2.02,.32,.10,'#2b3040');
+          for (let i=0;i<5;i++) part(0,.42+i*.28,side*(d/2+.37),w*.52,.06,.03,i%2 ? '#b9a4ff' : red);
+          part(0,2.02,side*(d/2+.20),w*.55,.04,.10,'#b9a4ff');
+        }
+        part(0,1.72,0,w*.5,.30,d+.1,'#2b3040');
+        partKinds.forEach((piece,index)=>part(0,2.02,(index-2)*d*.19,.30,.05,.16,circuitParts[piece].color));
+      }
+    } else if (kind==='cabinet') {
+      body(0,.05,0,w,1.20,d,.06,steel);
+      for (const u of [-.22,0,.22]) part(w*u,1.251,0,.07,.014,d*.62,black);
+      for (const v of [-1,1]) {
+        for (const u of [-1,1]) part(u*w*.235,.16,v*d/2,w*.43,.98,.03,'#272d36');
+        for (let i=0;i<4;i++) part(-w*.235,.28+i*.07,v*(d/2+.016),w*.30,.025,.02,black);
+        part(w*.05,.55,v*(d/2+.03),.045,.26,.05,pale);
+        part(w*.27,.92,v*(d/2+.02),.17,.10,.02,black);
+        part(w*.24,.945,v*(d/2+.032),.05,.05,.012,'#78cfe4');
+        part(w*.31,.945,v*(d/2+.032),.05,.05,.012,seed>.5 ? red : amber);
+        part(-w*.235,.96,v*(d/2+.018),w*.26,.06,.02,'#a8761c');
+      }
+    } else if (kind==='reactor') {
+      prism(mesh,x,0,z,1.12,.22,black);
+      prism(mesh,x,.22,z,.98,.16,steel);
+      prism(mesh,x,.38,z,.46,1.10,'#7fe9ff',10);
+      for (const [level,size] of [[.38,.66],[.78,.56],[1.16,.56],[1.46,.66]]) prism(mesh,x,level,z,size,.10,black,10);
+      prism(mesh,x,1.56,z,.60,.20,steel,8,0,.40);
+      for (let i=0;i<4;i++) {
+        const angle = Math.PI/4+i*Math.PI/2, px = x+Math.sin(angle)*.86, pz = z+Math.cos(angle)*.86;
+        box(mesh,px,.10,pz,.24,1.42,.30,steel,angle);
+        box(mesh,x+Math.sin(angle)*.62,1.40,z+Math.cos(angle)*.62,.14,.14,.52,pale,angle);
+        box(mesh,x+Math.sin(angle)*1.02,.70,z+Math.cos(angle)*1.02,.10,.34,.03,red,angle);
+      }
+    } else {
+      body(0,.44,0,w,.12,d,.03,steel);
+      for (const u of [-1,1]) for (const v of [-1,1]) part(u*w*.42,0,v*d*.38,.09,.45,.09,black);
+      part(0,.12,0,w*.84,.05,.07,black);
+      part(-w*.26,.561,.04,.46,.014,.32,black);
+      part(-w*.26,.576,.04,.38,.008,.24,'#19d3ff');
+      part(w*.14,.56,-d*.16,.12,.17,.12,rust);
+      part(w*.28,.56,d*.14,.26,.10,.20,'#4d4a38');
+      part(w*.30,.66,d*.14,.05,.03,.05,red);
+      for (const [u,v] of [[-.30,-.66],[.30,-.66],[0,.66]]) {
+        prism(mesh,x+w*u,0,z+d*v,.09,.30,black,6);
+        prism(mesh,x+w*u,.30,z+d*v,.21,.07,rust,8);
+      }
+    }
   }
 
   // Strips, signs, pipes, cables and vents along the walls. None of it blocks the way.
@@ -3582,16 +3715,28 @@ function makeRenderer() {
     return cachedColors.get(hex);
   }
 
-  function triangle(mesh, a, b, c, tint, light) {
+  // seams: bit 0, 1, 2 mean that the side opposite a, b, c only divides a larger surface.
+  // Each corner carries its distance to the three sides, so the shader can draw worn edges and grooves.
+  function triangle(mesh, a, b, c, tint, light, seams = 0) {
     // Two on top of the colour marks a surface that shines by itself.
     const shines = neonOn && shiningColors.has(tint);
     const [r,g,bv] = rgb(tint).map(channel => shines ? channel+2 : channel*light);
-    for (const point of [a,b,c]) mesh.push(...point, r,g,bv);
+    if (!neonOn) {
+      for (const [x,y,z] of [a,b,c]) mesh.push(x,y,z,r,g,bv,0,0,0);
+      return;
+    }
+    const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2], vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+    const area = Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);
+    const ea = area/(Math.hypot(vx-ux,vy-uy,vz-uz)+1e-9), eb = area/(Math.hypot(vx,vy,vz)+1e-9), ec = area/(Math.hypot(ux,uy,uz)+1e-9);
+    // Small facets stay smooth, otherwise round shapes would look like a wire mesh.
+    if (Math.min(ea,eb,ec)<.085) seams = 7;
+    const fa = seams&1 ? 9 : 0, fb = seams&2 ? 9 : 0, fc = seams&4 ? 9 : 0;
+    mesh.push(a[0],a[1],a[2],r,g,bv,ea+fa,fb,fc, b[0],b[1],b[2],r,g,bv,fa,eb+fb,fc, c[0],c[1],c[2],r,g,bv,fa,fb,ec+fc);
   }
 
   function quad(mesh, a, b, c, d, tint, light) {
-    triangle(mesh, a,b,c,tint,light);
-    triangle(mesh, a,c,d,tint,light);
+    triangle(mesh, a,b,c,tint,light,2);
+    triangle(mesh, a,c,d,tint,light,4);
   }
 
   function box(mesh, x, y, z, width, height, depth, tint, yaw = 0) {
@@ -3613,7 +3758,7 @@ function makeRenderer() {
       const b = yaw + (side + 1) / segments * Math.PI * 2;
       const point = (angle, r, h) => [x + Math.sin(angle)*r, h, z+Math.cos(angle)*r];
       const topA = point(a, upperRadius, y+height), topB = point(b, upperRadius, y+height);
-      triangle(mesh, [x,y+height,z], topA, topB, tint, 1);
+      triangle(mesh, [x,y+height,z], topA, topB, tint, 1, 6);
       quad(mesh, point(a,radius,y), point(b,radius,y), topB, topA, tint, .72 + .15*Math.sin(a));
     }
   }
@@ -3664,7 +3809,8 @@ function makeRenderer() {
       quad(mesh, [x-.04,.17,z-.10],[x+.35,.17,z-.10],[x-.34,.17,z+.38],[x-.16,.17,z+.07],'#b4e68b',1);
     }
     for (const {x,z,w,d,kind} of deck.furniture) {
-      if (kind === 'terminal') {
+      if (neonOn) neonFurniture(mesh,deck,{x,z,w,d,kind});
+      else if (kind === 'terminal') {
         box(mesh,x,0,z,w,1.12,d,'#9d7747');
         box(mesh,x,.76,z,w+.04,.13,d+.06,'#d4a970');
         box(mesh,x,1.12,z,w*.73,.055,d*.76,'#173440');
@@ -3718,20 +3864,24 @@ function makeRenderer() {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D,texture);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,baked.columns,baked.lines,0,gl.RGB,gl.UNSIGNED_BYTE,baked.pixels);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,baked.columns,baked.lines,0,gl.RGBA,gl.UNSIGNED_BYTE,baked.pixels);
       smoothTexture();
       light = {texture,size:baked.size};
     }
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
-    return {buffer, light, neon:neonOn, count:mesh.length / 6};
+    return {buffer, light, neon:neonOn, count:mesh.length / 9};
   }
 
   function drawBuffer(buffer, count) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.vertexAttribPointer(active.position, 3, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(active.color, 3, gl.FLOAT, false, 24, 12);
+    gl.vertexAttribPointer(active.position, 3, gl.FLOAT, false, 36, 0);
+    gl.vertexAttribPointer(active.color, 3, gl.FLOAT, false, 36, 12);
+    if (active.edges>=0) {
+      gl.vertexAttribPointer(active.edges, 3, gl.FLOAT, false, 36, 24);
+      gl.enableVertexAttribArray(active.edges);
+    }
     gl.enableVertexAttribArray(active.position);
     gl.enableVertexAttribArray(active.color);
     gl.drawArrays(gl.TRIANGLES, 0, count);
@@ -3774,7 +3924,7 @@ function makeRenderer() {
 
   function robot(mesh, body, friendly) {
     const type = levelOf(body);
-    const materials = droidMaterials(type, friendly, body.attacking);
+    const materials = neonOn ? grimMaterials(type,friendly,body.attacking) : droidMaterials(type, friendly, body.attacking);
     const {x,z,heading} = body;
     const upper = [Math.cos(heading),Math.sin(heading)];
     const hull = body.hull ?? heading;
@@ -3836,7 +3986,8 @@ function makeRenderer() {
       }
       const tint = loose ? mixHex(materials[material],'#c8fff2',Math.min(1,loose*1.6)) : materials[material];
       for (let index = 1; index < vertices.length - 1; index++) {
-        triangle(mesh, vertices[0], vertices[index], vertices[index+1], tint, loose ? 1 : light);
+        triangle(mesh, vertices[0], vertices[index], vertices[index+1], tint, loose ? 1 : light,
+          (index<vertices.length-2 ? 2 : 0)+(index>1 ? 4 : 0));
       }
     }
     if (gone) {
@@ -3989,6 +4140,12 @@ function makeRenderer() {
     }
     for (const door of doors) {
       for (const {x,z,w,d} of door.panels) {
+        if (neonOn) {
+          box(mesh,x,.05,z,w,1.12,d,'#39424e');
+          box(mesh,x,.30,z,w*.96+.03,.16,d*.96+.03,'#1b1f26');
+          box(mesh,x,.88,z,w*.94+.03,.05,d*.94+.03,ship.surface.lamp);
+          continue;
+        }
         box(mesh,x,.05,z,w,1.12,d,'#647c88');
         box(mesh,x,.85,z,w*.98,.045,d*.98,'#a8c9cd');
       }
@@ -4044,7 +4201,7 @@ function makeRenderer() {
     shots.filter(shot=>!shot.tray).forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);
-    if (neonOn) drawNeon(view,scene,mesh.length/6,pilots,w,h);
+    if (neonOn) drawNeon(view,scene,mesh.length/9,pilots,w,h);
     else {
       active = classic;
       gl.useProgram(program);
@@ -4054,7 +4211,7 @@ function makeRenderer() {
       gl.uniformMatrix4fv(classic.viewProjection,false,view.matrix);
       gl.uniform1f(classic.opacity,1);
       drawBuffer(scene.buffer,scene.count);
-      drawBuffer(dynamicBuffer,mesh.length/6);
+      drawBuffer(dynamicBuffer,mesh.length/9);
     }
     updateDroidTooltip(view, obstacles, world.clientWidth, world.clientHeight);
     if (arena) updateNameTags(view.matrix,world.clientWidth,world.clientHeight);
@@ -4071,10 +4228,10 @@ function makeRenderer() {
     for (const body of [...visibleFoes,...pilots]) droidShadow(shadows,body,platforms);
     gl.enable(gl.BLEND);
     gl.depthMask(false);
-    gl.uniform1f(active.opacity,.30);
+    gl.uniform1f(active.opacity,neonOn ? .42 : .30);
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadows),gl.DYNAMIC_DRAW);
-    drawBuffer(dynamicBuffer,shadows.length / 6);
+    drawBuffer(dynamicBuffer,shadows.length / 9);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     // A ring shows the reach of every parcel that is about to go off.
@@ -4096,11 +4253,11 @@ function makeRenderer() {
     gl.depthMask(false);
     gl.uniform1f(active.opacity,.11);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cones),gl.DYNAMIC_DRAW);
-    drawBuffer(dynamicBuffer,cones.length / 6);
+    drawBuffer(dynamicBuffer,cones.length / 9);
     if (outlines.length) {
       gl.uniform1f(active.opacity,.72+.23*Math.sin(missionTime*8));
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(outlines),gl.DYNAMIC_DRAW);
-      drawBuffer(dynamicBuffer,outlines.length / 6);
+      drawBuffer(dynamicBuffer,outlines.length / 9);
     }
     gl.depthMask(true);
     gl.disable(gl.BLEND);

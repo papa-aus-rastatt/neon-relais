@@ -18,7 +18,7 @@ Auf dem Deck richtet der Spieler den Droiden mit dessen modellabhängiger Wendig
 
 ## Grafikstil
 
-Dunkle Cyberpunk-Industrie: kräftiges Neonlicht in wechselnden Farben, Schattenkanten, nasse spiegelnde Böden, Schmutz, Rohre, Schilder mit erfundenen Zeichen, Dunst und tief unten liegende Lichter. Droiden, Sichtkegel, Pfützen und Warnringe bleiben jederzeit gut erkennbar. Eine klassische, schnellere Darstellung bleibt wählbar. Eigene Motive verwenden, nichts aus anderen Spielen übernehmen.
+Dunkle Cyberpunk-Industrie: kräftiges Neonlicht in wechselnden Farben, Schattenkanten, nasse spiegelnde Böden, Schmutz, Rohre, Schilder mit erfundenen Zeichen, Dunst und tief unten liegende Lichter. Gegenstände und Droiden bestehen aus demselben dunklen, abgenutzten Metall mit Kanten, Fugen, Kabeln und wenigen harten Leuchtakzenten. Droiden, Sichtkegel, Pfützen und Warnringe bleiben jederzeit gut erkennbar. Eine klassische, schnellere Darstellung bleibt wählbar. Eigene Motive verwenden, nichts aus anderen Spielen übernehmen.
 
 ## Multiplayer
 

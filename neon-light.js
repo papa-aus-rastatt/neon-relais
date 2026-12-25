@@ -12,11 +12,11 @@ try {
 }
 
 const shaftColors = ['#a3dcff','#ffce83','#c6abff','#90e5b3','#ff9aa8','#b1adee','#f5e488'];
-const signColors = ['#ff2f92','#19d3ff','#ff7a2e','#9a5bff','#24f0b4'];
+const signColors = ['#ff2f92','#19d3ff','#ff7a2e','#9a5bff','#ff2a3a'];
 // Everything painted in one of these colours shines by itself.
 const shiningColors = new Set([...signColors,...shaftColors,'#73ffe0','#ffd18b','#7adac3','#7fe9ff','#b9a4ff','#b4e68b','#78cfe4','#a5e1f6',
   '#5fd8ff','#d6f2ff','#fff1aa','#edfff8','#4fc3ff','#b8f0ff','#a7ffe6','#ffc2a3','#ff9348','#fff2b0','#ff9c59','#fff5a9','#ffae61',
-  '#ffc177','#8dffe0','#ffd15c','#ff4b3a','#ff816d']);
+  '#ffc177','#8dffe0','#ffd15c','#ff4b3a','#ff816d','#ffb347','#ff5a2a','#ff2030','#24f0b4']);
 
 const lightNumber = (...values) => Math.abs(Math.sin(values.reduce((sum,value,index)=>sum+value*(12.9898+index*65.233),1.7))*43758.5453)%1;
 const colorChannels = hex => [1,3,5].map(at=>Number.parseInt(hex.slice(at,at+2),16)/255);
@@ -24,12 +24,15 @@ const colorChannels = hex => [1,3,5].map(at=>Number.parseInt(hex.slice(at,at+2),
 const neonVertex = `
   attribute vec3 position;
   attribute vec3 color;
+  attribute vec3 edges;
   uniform mat4 viewProjection;
   uniform float mirrored;
   varying vec3 shade;
   varying vec3 world;
+  varying vec3 rims;
   varying float depth;
   void main() {
+    rims = edges;
     gl_Position = viewProjection * vec4(position.x, position.y*mirrored, position.z, 1.0);
     depth = gl_Position.w;
     shade = color;
@@ -43,6 +46,7 @@ const neonFragment = `
   precision highp float;
   varying vec3 shade;
   varying vec3 world;
+  varying vec3 rims;
   varying float depth;
   uniform float opacity;
   uniform int pass;
@@ -98,10 +102,13 @@ const neonFragment = `
     vec3 toEye = normalize(eye-world);
     vec3 normal = normalize(cross(dFdx(world),dFdy(world)));
     if (dot(normal,toEye)<0.0) normal = -normal;
+    vec3 own = base;
     base = pow(base,vec3(1.35));
 
     vec2 spot = (world.xz+normal.xz*.32)/mapSize+.5;
-    vec3 neon = texture2D(lightMap,spot).rgb*2.4*mix(1.0,.55,clamp(world.y/1.5,0.0,1.0));
+    vec4 baked = texture2D(lightMap,spot);
+    float rim = min(rims.x,min(rims.y,rims.z));
+    vec3 neon = baked.rgb*2.4*mix(1.0,.55,clamp(world.y/1.5,0.0,1.0));
     vec3 shine = vec3(0);
     for (int i=0;i<${DYNAMIC_LIGHTS};i++) {
       vec3 way = lampSpot[i].xyz-world;
@@ -119,19 +126,33 @@ const neonFragment = `
       float scratch = smoothstep(.80,.95,noise(vec2(world.x*1.7+world.z*9.0,world.z*1.1-world.x*2.0)));
       float wet = smoothstep(.44,.60,cloud(world.xz*.42+3.7));
       base *= mix(.45,1.15,dirt)+scratch*.18;
+      base *= mix(.55,1.0,smoothstep(0.0,.05,rim));
       result = base*(ambient+neon*1.25)*(1.0-.45*wet);
       vec2 ripple = (vec2(noise(world.xz*7.0+time*.25),noise(world.zx*7.0-time*.2))-.5)*mix(.030,.007,wet);
       vec3 seen = texture2D(mirror,gl_FragCoord.xy/screen+ripple).rgb;
       result += seen*mix(.14,.78,wet)+neon*wet*.045;
+      // Dirt and darkness gather where something stands on the floor.
+      result *= mix(.22,1.0,baked.a);
     } else {
-      float dirt = cloud(vec2(world.x+world.z,world.y*2.0-world.x)*1.9);
-      base *= mix(.72,1.10,dirt);
-      base *= mix(.62,1.0,smoothstep(0.0,.45,world.y));
-      result = base*(ambient+neon*1.15)+shine*.35;
-      // Edges facing away from the camera catch the coloured light around them.
-      result += neon*base*pow(1.0-max(dot(normal,toEye),0.0),3.0)*1.2;
+      bool droid = standOut>1.5;
+      float dirt = droid ? .72 : cloud(vec2(world.x+world.z,world.y*2.0-world.x)*1.9);
+      base *= mix(.60,1.12,dirt);
+      if (!droid) base *= mix(.45,1.0,smoothstep(0.0,.50,world.y));
+      // Grooves run along the edges, and the edges themselves are worn down to bare metal.
+      float fine = max(.004,fwidth(rim)*1.2);
+      base *= mix(droid ? .62 : .42,1.0,smoothstep(fine,fine*2.0+.006,abs(rim-.050)));
+      float worn = 1.0-smoothstep(.010,.018+fine,rim);
+      worn *= droid ? .30 : smoothstep(.34,.62,cloud(world.xz*3.1+world.y*4.0));
+      float glancing = pow(1.0-max(dot(normal,toEye),0.0),3.0);
+      vec3 bounce = reflect(-toEye,normal);
+      vec3 around = texture2D(lightMap,spot+bounce.xz*1.5/mapSize).rgb*2.4;
+      result = base*(ambient+neon*1.15)+shine*.45;
+      // Metal picks up the colour of the lamps around it.
+      result += around*(.055+.45*glancing);
+      result += worn*(neon*.30+around*.20+ambient*.30);
+      if (droid) result += glancing*vec3(.10,.12,.16);
     }
-    if (shines) result = base*1.5+.16;
+    if (shines) result = own*own*1.9+.10;
     float mist = cloud(world.xz*.35+vec2(time*.05,-time*.03));
     if (!shines) result += neon*mist*.05;
     result = mix(result,vec3(.018,.016,.040),smoothstep(12.0,40.0,depth)*.75);
@@ -167,6 +188,19 @@ const glowFragment = `
     gl_FragColor = vec4(sum*strength,1.0);
   }
 `;
+
+// Droids wear the same dark metal as the ship. Paint is worn, only eyes and lamps shine.
+const grimCache = new Map();
+function grimMaterials(type, friendly, attacking) {
+  const key = type.level+'|'+friendly+'|'+Boolean(attacking);
+  if (!grimCache.has(key)) {
+    const plain = droidMaterials(type,friendly,attacking);
+    grimCache.set(key,{armor:'#313944',metal:'#666f7a',dark:'#181b22',glow:friendly ? plain.glow : '#ff5a2a',
+      paint:mixHex(plain.paint,'#20242c',friendly ? .25 : .62),accent:mixHex(plain.accent,'#20242c',.58),
+      light:friendly ? '#edfff8' : attacking ? '#ff2030' : '#ffb347'});
+  }
+  return grimCache.get(key);
+}
 
 const zoneBounds = zone => zone.bounds ?? [zone.x<0 ? -13 : 0,zone.z<0 ? -11 : 0,zone.x<0 ? 0 : 13,zone.z<0 ? 0 : 11];
 
@@ -254,8 +288,20 @@ function bakeLight(deck, lights) {
       }
     }
   }
-  const pixels = new Uint8Array(columns*lines*3);
-  for (let i=0;i<sum.length;i++) pixels[i] = 255*Math.min(1,sum[i]/1.2);
+  // The fourth channel darkens the floor next to walls and furniture.
+  const pixels = new Uint8Array(columns*lines*4).fill(255);
+  for (let i=0;i<columns*lines;i++) for (let c=0;c<3;c++) pixels[i*4+c] = 255*Math.min(1,sum[i*3+c]/1.2);
+  const spread = .55;
+  for (const [l,t,r,b] of boxes) {
+    const c0 = Math.max(0,Math.floor((l-spread+width/2)*LIGHT_TEXELS)), c1 = Math.min(columns-1,Math.ceil((r+spread+width/2)*LIGHT_TEXELS));
+    const l0 = Math.max(0,Math.floor((t-spread+height/2)*LIGHT_TEXELS)), l1 = Math.min(lines-1,Math.ceil((b+spread+height/2)*LIGHT_TEXELS));
+    for (let line=l0;line<=l1;line++) for (let column=c0;column<=c1;column++) {
+      const px = (column+.5)/LIGHT_TEXELS-width/2, pz = (line+.5)/LIGHT_TEXELS-height/2;
+      const away = Math.hypot(Math.max(l-px,0,px-r),Math.max(t-pz,0,pz-b));
+      const at = (line*columns+column)*4+3;
+      pixels[at] = Math.min(pixels[at],255*Math.min(1,away/spread)**.7);
+    }
+  }
   return {columns,lines,pixels,size:[width,height]};
 }
 
