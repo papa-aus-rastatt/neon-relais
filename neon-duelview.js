@@ -218,96 +218,46 @@ function openDuel(target = nearestFoe(2.15,true)) {
   tickDuel(game.started);
 }
 
-function drawDeadEnd(ctx, x, y, direction, length, tint) {
-  const end = x + direction * length;
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'butt';
-  ctx.strokeStyle = tint;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(end, y);
-  ctx.moveTo(end, y - 5);
-  ctx.lineTo(end, y + 5);
-  ctx.stroke();
-  ctx.fillStyle = '#09141b';
-  ctx.fillRect(end - 2, y - 2, 4, 4);
-  ctx.strokeRect(end - 2, y - 2, 4, 4);
-}
-
-function drawCoilMarker(ctx, x, y, direction, tint, active) {
-  ctx.fillStyle = '#09141b';
-  ctx.fillRect(x - 9, y - 7, 18, 14);
-  ctx.fillStyle = tint;
-  ctx.beginPath();
-  ctx.moveTo(x + direction * 7, y);
-  ctx.lineTo(x - direction * 2, y - 5);
-  ctx.lineTo(x - direction * 2, y - 2);
-  ctx.lineTo(x - direction * 7, y - 2);
-  ctx.lineTo(x - direction * 7, y + 2);
-  ctx.lineTo(x - direction * 2, y + 2);
-  ctx.lineTo(x - direction * 2, y + 5);
-  ctx.closePath();
-  if (active) {
-    ctx.shadowColor = tint;
-    ctx.shadowBlur = 7;
-  }
-  ctx.fill();
-  ctx.shadowBlur = 0;
-}
-
 function drawTrace(ctx,tint,powered,points,flowOffset = null) {
   ctx.strokeStyle = tint;
-  ctx.lineWidth = powered ? 2 : 1;
+  ctx.lineWidth = powered ? 3 : 1.6;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
   points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
   ctx.stroke();
   if (!powered || flowOffset === null) return;
 
   ctx.save();
-  ctx.setLineDash([9,17]);
+  ctx.setLineDash([9,5]);
   ctx.lineDashOffset = flowOffset;
-  ctx.lineWidth = 2.8;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#eafff5c2';
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = '#eafff5a8';
   ctx.shadowColor = tint;
   ctx.shadowBlur = 5;
   ctx.stroke();
   ctx.restore();
 }
 
-function drawJunction(ctx, x, y, direction, size, tint) {
-  const branch = x + direction * 5;
-  ctx.fillStyle = '#09141b';
-  ctx.fillRect(x - 9, y - 8, 18, 16);
-  ctx.strokeStyle = tint;
-  ctx.lineWidth = 1.3;
-  for (let index = 0; index < size; index++) {
-    const branchY = y + (index - (size - 1) / 2) * 5;
-    ctx.beginPath();
-    ctx.moveTo(x - direction * 7, y);
-    ctx.lineTo(x - direction * 2, y);
-    ctx.lineTo(branch, branchY);
-    ctx.lineTo(x + direction * 8, branchY);
-    ctx.stroke();
+// Draws a component in the size of the board. Idle parts stay dim, working ones glow.
+function drawComponent(ctx, name, x, y, direction, scale, active, scaleY = scale) {
+  const {color,path} = componentArt[name];
+  const drawing = new Path2D();
+  drawing.addPath(new Path2D(path),new DOMMatrix([direction*scale,0,0,scaleY,x,y]));
+  ctx.save();
+  if (name==='split' || name==='join') {
+    ctx.fillStyle = '#0d1b23';
+    ctx.fill(drawing);
   }
-  ctx.fillStyle = tint;
-  ctx.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
-}
-
-function drawConverter(ctx, x, y, direction, input, output) {
-  ctx.fillStyle = '#09141b';
-  ctx.fillRect(x - 10, y - 8, 20, 16);
-  for (const [sign,tint] of [[-direction,input],[direction,output]]) {
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    ctx.moveTo(x, y - 6);
-    ctx.lineTo(x + sign * 8, y);
-    ctx.lineTo(x, y + 6);
-    ctx.closePath();
-    ctx.fill();
+  ctx.globalAlpha = active ? 1 : .72;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.6,2.6*scale);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  if (active) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
   }
-  ctx.fillStyle = '#09141b';
-  ctx.fillRect(x - 1, y - 5, 2, 10);
+  ctx.stroke(drawing);
+  ctx.restore();
 }
 
 function teslaStrength(fields) {
@@ -450,8 +400,12 @@ function drawCircuit(game, fields, time) {
     const color = palette[side];
     const contacts = team.contacts.getBoundingClientRect();
     const startX = (side === 'left' ? contacts.right : contacts.left) - canvasLeft;
-    const endX = middle + sign * lamp * .65;
+    const endX = middle + sign * lamp * .56;
     const componentX = startX + (endX - startX) * .4;
+    // The symbols follow the height of a row and shrink on narrow boards.
+    const scale = Math.min(step/31,Math.abs(endX-startX)/150,1.25);
+    const parts = [];
+    const place = (name,x,atY,active,scaleY) => parts.push([name,x,atY,-sign,scale,active,scaleY]);
     const trace = (tint,powered,points) => {
       const flowOffset = motion ? Math.abs(points[0][0]-startX)-time*92 : null;
       drawTrace(ctx,tint,powered,points,flowOffset);
@@ -461,7 +415,8 @@ function drawCircuit(game, fields, time) {
     rows.forEach(({port, row, active}) => {
       if (!port.fields.length) {
         const length = clamp(Math.abs(endX - startX) * .17, 7, 30);
-        drawDeadEnd(ctx, startX, y(row), -sign, length, '#667e82');
+        trace(componentArt.open.color+'88',false,[[startX,y(row)],[startX-sign*length,y(row)]]);
+        place('open',startX-sign*length,y(row),false);
         return;
       }
       const restColor = color + '64';
@@ -476,25 +431,26 @@ function drawCircuit(game, fields, time) {
         for (const input of [row, port.mate]) {
           const lit = portPowered(team.ports[input], time);
           trace(lit ? color : restColor, lit, [
-            [startX, y(input)], [componentX + sign * 22, y(input)], [componentX, centerY]
+            [startX, y(input)], [componentX + sign * componentArt.join.half * scale, y(input)]
           ]);
         }
         trace(active ? color : restColor, active, [
-          [componentX, centerY], [endX + sign * 22, y(port.fields[0])], [endX, y(port.fields[0])]
+          [componentX - sign * componentArt.join.half * scale, centerY], [endX + sign * 22, y(port.fields[0])], [endX, y(port.fields[0])]
         ]);
-        drawJunction(ctx, componentX, centerY, sign, 2, active ? color : '#a9b5b5');
+        place('join',componentX,centerY,active,step/26);
         return;
       }
 
-      trace(incomingColor, powered, [[startX, y(row)], [componentX, y(row)]]);
+      const gap = ['damp','coil','invert'].includes(port.component) ? componentArt[port.component].half*scale : 0;
+      const outX = componentX - sign * gap;
+      trace(incomingColor, powered, [[startX, y(row)], [componentX + sign * gap, y(row)]]);
       const wireColor = active ? outputColor : restColor;
-      const markerColor = active ? color : '#a9b5b5';
       const [first, second, third] = port.fields;
       if (third !== undefined) {
         const secondNodeX = componentX + (endX - componentX) * .49;
         const secondNodeY = (y(second) + y(third)) / 2;
         const bend = Math.min(20, Math.abs(endX - secondNodeX) * .4);
-        trace(wireColor, active, [[componentX, y(row)], [endX, y(first)]]);
+        trace(wireColor, active, [[outX, y(row)], [endX, y(first)]]);
         trace(wireColor, active, [
           [componentX, y(row)], [secondNodeX + sign * bend, secondNodeY], [secondNodeX, secondNodeY]
         ]);
@@ -503,43 +459,38 @@ function drawCircuit(game, fields, time) {
             [secondNodeX, secondNodeY], [endX + sign * bend, y(field)], [endX, y(field)]
           ]);
         }
-        drawJunction(ctx, secondNodeX, secondNodeY, -sign, 2, markerColor);
+        place('split',secondNodeX,secondNodeY,active);
       } else {
         for (const field of port.fields) {
           const bend = field === row ? 0 : 24;
           trace(wireColor, active, [
-            [componentX, y(row)], [endX + sign * bend, y(field)], [endX, y(field)]
+            [outX, y(row)], [endX + sign * bend, y(field)], [endX, y(field)]
           ]);
         }
       }
-      if (port.component === 'split') {
-        drawJunction(ctx, componentX, y(row), -sign, 2, markerColor);
-      } else if (isConverter) {
-        drawConverter(ctx, componentX, y(row), -sign, color, outputColor);
-      } else if (port.component === 'coil') {
-        drawCoilMarker(ctx, componentX, y(row), -sign, markerColor, active);
-      } else if (port.component === 'damp') {
-        ctx.fillStyle = '#09141b';
-        ctx.fillRect(componentX - 6, y(row) - 6, 12, 12);
-        ctx.fillStyle = markerColor;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = 'bold 11px monospace';
-        ctx.fillText(components.damp.symbol, componentX, y(row));
-      }
+      if (port.component!=='direct') place(port.component,componentX,y(row),powered || active);
     });
+    for (const part of parts) drawComponent(ctx,...part);
   }
   fields.forEach((field, row) => {
-    const top = y(row) - lamp / 2;
-    const halfWidth = lamp * .65;
-    ctx.fillStyle = field === 'contested' ? palette.left : palette[field];
-    ctx.fillRect(middle - halfWidth, top, halfWidth, lamp);
-    ctx.fillStyle = field === 'contested' ? palette.right : palette[field];
-    ctx.fillRect(middle, top, halfWidth, lamp);
+    const radius = lamp*.56;
+    const half = (tint,from) => {
+      ctx.fillStyle = tint;
+      ctx.beginPath();
+      ctx.arc(middle,y(row),radius,from,from+Math.PI);
+      ctx.fill();
+    };
+    half(field === 'contested' ? palette.left : palette[field],Math.PI/2);
+    half(field === 'contested' ? palette.right : palette[field],-Math.PI/2);
+    ctx.strokeStyle = '#0d1b23';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(middle,y(row),radius,0,Math.PI*2);
     if (field === 'contested') {
-      ctx.fillStyle = '#10232a';
-      ctx.fillRect(middle - .6, top, 1.2, lamp);
+      ctx.moveTo(middle,y(row)-radius);
+      ctx.lineTo(middle,y(row)+radius);
     }
+    ctx.stroke();
   });
 }
 

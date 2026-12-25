@@ -12,13 +12,23 @@ const charges = level => 3 + Math.floor(level / 100);
 const sides = ['left', 'right'];
 const opposite = side => side === 'left' ? 'right' : 'left';
 const components = {
-  direct: {symbol:'—', name:'Leitung'},
-  damp: {symbol:'½', name:'Drossel'},
-  coil: {symbol:'▸', name:'Spule'},
-  split: {symbol:'⑂', name:'Teiler'},
-  join: {symbol:'&', name:'Verbinder'},
-  invert: {symbol:'⇄', name:'Umkehrer (Converter)'},
-  open: {symbol:'×', name:'Blindkontakt'}
+  direct: {name:'Leitung'},
+  damp: {name:'Drossel'},
+  coil: {name:'Spule'},
+  split: {name:'Teiler'},
+  join: {name:'Verbinder'},
+  invert: {name:'Umkehrer (Converter)'},
+  open: {name:'Blindkontakt'}
+};
+// One drawing per component for the duel and the help. The current enters on the left, half is the
+// distance from the middle to the wires.
+const componentArt = {
+  damp:{color:'#ffce83',half:24,path:'M-24 0h9l4-10 7 20 7-20 7 20 4-10h10'},
+  coil:{color:'#6fd3e8',half:24,path:'M-24 0h6c0-15 10-15 10 0 0-15 10-15 10 0 0-15 10-15 10 0h12'},
+  split:{color:'#b4e68b',half:5,path:'M5 0a5 5 0 1 1-10 0a5 5 0 1 1 10 0'},
+  join:{color:'#c6abff',half:13,path:'M-13-19v38h7c25 0 25-38 0-38z'},
+  invert:{color:'#ff9aa8',half:20,path:'M-18-7h36l-7-7M18 7h-36l7 7'},
+  open:{color:'#8798a1',half:0,path:'M0-10v20'}
 };
 // A block owns consecutive rows, including the empty rows needed by branches.
 const circuitBlocks = {
