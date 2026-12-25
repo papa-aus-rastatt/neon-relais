@@ -394,7 +394,11 @@ function renderGameHelp(content) {
     button.setAttribute('aria-label',t(label));
   }
   windowGroup.append(camera);
-  consoleRows(windowGroup,[['Esc',t('Pause')],[t('Vollbild'),t('Knopf oben rechts')]]);
+  consoleRows(windowGroup,[['Esc',t('Pause')],[t('Vollbild'),t('Knopf oben rechts')],...Object.entries(viewNames).map(([mode,name])=>[mode,t(name)])]);
+  const viewHint = document.createElement('p');
+  viewHint.className = 'help-legend';
+  viewHint.textContent = t('In den Ansichten 4 und 5 dreht die Maus den Droiden, die linke Maustaste feuert. Rote Pfeile zeigen alarmierte Droiden außerhalb des Bildes.');
+  windowGroup.append(viewHint);
 
   stage(section('Bewegen'),helpTopics.move);
   const takeover = section('Übernehmen');

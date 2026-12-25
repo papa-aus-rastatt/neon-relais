@@ -1,6 +1,16 @@
 'use strict';
 
 const english = {
+  "Ansicht": "View",
+  "Sicht": "View",
+  "im Spiel mit den Tasten 1 bis 5": "keys 1 to 5 in the game",
+  "Nur Karte": "Map only",
+  "In den Ansichten 4 und 5 dreht die Maus den Droiden, die linke Maustaste feuert. Rote Pfeile zeigen alarmierte Droiden außerhalb des Bildes.": "In views 4 and 5 the mouse turns the droid and the left button fires. Red arrows show alarmed droids outside the picture.",
+  "Karte und kleines 3D-Fenster": "Map and small 3D window",
+  "Halb und halb": "Half and half",
+  "Großes 3D-Fenster und kleine Karte": "Large 3D window and small map",
+  "Nur 3D-Sicht": "3D view only",
+  "Klick fängt die Maus": "Click to capture the mouse",
   "Rangfolge": "Rank",
   "Niedrigere Nummern": "Lower numbers",
   "Ein niedrigerer Droide lässt dich in Ruhe": "A lower droid leaves you alone",

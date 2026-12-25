@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.8 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.8&lang=de) · [Play Neon-Rebels v0.67.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.8&lang=en)**
+**[Neon-Rebels Vers. 0.67.9 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.9&lang=de) · [Play Neon-Rebels v0.67.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.9&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -26,6 +26,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 | E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen). Die Übernahme zündet einen kurzen Blitz nach vorn, etwa so lang wie dein Droide. Er muss den Gegner erreichen. |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |
+| 1 – 5 | Ansicht wechseln |
 | F | Framemeter ein- oder ausblenden |
 | Esc | Pause öffnen oder weiterspielen |
 
@@ -38,6 +39,18 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Kisten, Schränke, Maschinen und Droiden bestehen aus demselben dunklen, abgenutzten Metall. Alle Droiden außer Funke zeigen ihre Mechanik: Achsen, Kolben, Schläuche, Antennen, Lüftungsschlitze und Wartungsklappen. Ihre Nummer ist oben aufgemalt und von hinten lesbar. Die Augen der Gegner leuchten bernsteinfarben und beim Angriff rot. Ruckelt das Bild, senkt das Spiel im Neon-Stil die Auflösung selbst.
 
 Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
+
+### Ansichten
+
+| Taste | Ansicht |
+| --- | --- |
+| 1 | Nur Karte |
+| 2 | Karte und kleines 3D-Fenster |
+| 3 | Halb und halb |
+| 4 | Großes 3D-Fenster und kleine Karte |
+| 5 | Nur 3D-Sicht |
+
+Die 3D-Sicht zeigt das Deck aus den Augen deines Droiden. In den Ansichten 1 bis 3 zielst du wie gewohnt auf der Karte. In 4 und 5 dreht die Maus den Droiden und die linke Maustaste feuert. Der erste Klick fängt die Maus, **Esc** gibt sie frei und öffnet die Pause. Der kleine Ring neben dem Fadenkreuz zeigt, wohin sich ein träger Droide noch dreht. Rote Pfeile weisen auf alarmierte Droiden außerhalb des Bildes. Das Spiel merkt sich die Ansicht, im Multiplayer wählt jeder seine eigene.
 
 Das **Framemeter** schaltest du im Spiel mit **F** oder in den Optionen ein. Es zeigt Bilder pro Sekunde, mittlere und längste Bildzeit der letzten 120 Bilder, die Rechenzeit des Spielcodes und die Auflösung. Die weiße Linie im Diagramm steht für 60 Bilder pro Sekunde.
 
@@ -161,6 +174,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |
 | `neon-light.js` | Neon-Grafik: Licht mit Schatten, spiegelnder Boden, Leuchten, Dunst |
+| `neon-views.js` | Die fünf Ansichten und die Steuerung in der 3D-Sicht |
 | `neon-meter.js` | Framemeter |
 | `neon-arena.js` | Mehrspieler-Simulation beim Gastgeber und Darstellung bei Mitspielern |
 | `neon-net.js` | Rundenliste, Verschlüsselung und direkte Verbindungen |

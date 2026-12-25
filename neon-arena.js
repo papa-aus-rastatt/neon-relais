@@ -743,8 +743,9 @@ function updateSquad() {
   }));
 }
 
-function updateNameTags(matrix, width, height) {
+function updateNameTags(matrix, {x:left,y:top,w:width,h:height}) {
   const tags = $('#name-tags');
+  Object.assign(tags.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
   const shown = state==='play' ? mates().filter(({body})=>canSeeDroid(player,body)) : [];
   while (tags.children.length>shown.length) tags.lastChild.remove();
   while (tags.children.length<shown.length) tags.append(document.createElement('span'));

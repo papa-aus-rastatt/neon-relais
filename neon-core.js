@@ -648,7 +648,7 @@ function tickShip(dt) {
 }
 
 function pilotInput() {
-  return {keys,yaw:camera.yaw,pointer:aimWithPointer,aim:pointerAim()};
+  return {keys,yaw:camera.yaw,pointer:aimWithPointer || steersByEye(),aim:pointerAim()};
 }
 
 // Returns whether the droid is slipping and cannot be controlled.

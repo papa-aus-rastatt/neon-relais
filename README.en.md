@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.67.8 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.8&lang=en)**
+**[Play Neon-Rebels v0.67.9 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.9&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -22,6 +22,8 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. Crates, cabinets, machines and droids share the same dark, worn metal. Every droid except Spark shows its mechanics: joints, pistons, hoses, aerials, vents and hatches. Its number is painted on top and reads from behind. Enemy eyes glow amber and turn red when they attack. If the picture stutters, the neon look lowers its resolution by itself.
 
 **Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
+
+Keys **1** to **5** switch the **view**: map only, map and small 3D window, half and half, large 3D window and small map, 3D view only. The 3D view shows the deck through your droid's eyes. In views 1 to 3 you aim on the map as usual. In views 4 and 5 the mouse turns the droid and the left button fires. The first click captures the mouse, **Esc** releases it and opens the pause menu. A small ring beside the crosshair shows where a slow droid is still turning. Red arrows point to alarmed droids outside the picture. The game remembers your view, and in multiplayer everyone picks their own.
 
 Press **F** in the game or use the options to show the **frame meter**. It lists frames per second, mean and longest frame time of the last 120 frames, script time and resolution. The white line in the graph marks 60 frames per second.
 
@@ -54,6 +56,7 @@ Choose **English** or **Deutsch** from **Main menu → Options**. The browser re
 | E | Interact with the nearest available target. A takeover fires a short bolt ahead, about as long as your droid. It has to reach the enemy. |
 | Drag and scroll | Rotate, tilt and zoom the camera |
 | Q / R | Rotate the camera |
+| 1 – 5 | Switch the view |
 | F | Show or hide the frame meter |
 | Esc | Pause or resume |
 
@@ -139,6 +142,7 @@ Powered symbols glow and idle ones are dimmed. The help and the duel use the sam
 | `neon-portraits.js` | Droid geometry and portraits |
 | `neon-render.js` | Camera and 3D picture of the decks |
 | `neon-light.js` | Neon graphics: light with shadows, reflecting floor, glow, haze |
+| `neon-views.js` | The five views and the controls of the 3D view |
 | `neon-meter.js` | Frame meter |
 | `neon-controls.js` | Key bindings |
 | `neon-droids.js` | Values, sensors, weapons, inertia and behavior of the droids |

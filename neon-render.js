@@ -46,10 +46,11 @@ function droidUnderPointer(origin, direction, robots, obstacles) {
 }
 
 function cameraBasis() {
+  const {yaw,pitch,zoom} = mapCamera();
   const target = [player.x,.32,player.z];
-  const horizontal = Math.cos(camera.pitch) * camera.zoom;
-  const eye = [target[0]+Math.sin(camera.yaw)*horizontal,
-    target[1]+Math.sin(camera.pitch)*camera.zoom,target[2]+Math.cos(camera.yaw)*horizontal];
+  const horizontal = Math.cos(pitch) * zoom;
+  const eye = [target[0]+Math.sin(yaw)*horizontal,
+    target[1]+Math.sin(pitch)*zoom,target[2]+Math.cos(yaw)*horizontal];
   const back = normalize(eye.map((value, index) => value - target[index]));
   const right = normalize(vectorCross([0,1,0],back));
   const up = vectorCross(back,right);
@@ -64,15 +65,17 @@ function pointerRay(view,point,width,height) {
 
 // The direction from the droid to whatever lies under the mouse pointer.
 function pointerAim() {
-  if (!aimWithPointer || !hoverPoint || !world.clientWidth || !world.clientHeight) return null;
+  if (steersByEye()) return angleDelta(0,look.yaw);
+  const point = aimWithPointer && hoverPoint && mapPoint(hoverPoint);
+  if (!point?.w || !point.h) return null;
   const view = cameraBasis();
-  const ray = pointerRay(view,hoverPoint,world.clientWidth,world.clientHeight);
+  const ray = pointerRay(view,point,point.w,point.h);
   const bodies = [...foes(),...(arena?.versus ? mates().map(mate=>mate.body) : [])];
   const target = droidUnderPointer(view.eye,ray,bodies.filter(foe=>canSeeDroid(player,foe)),sightObstacles());
   if (ray[1]>=0 && !target) return null;
   const depth = ray[1]<0 ? (.42-view.eye[1])/ray[1] : 0;
-  const point = target ?? {x:view.eye[0]+ray[0]*depth,z:view.eye[2]+ray[2]*depth};
-  return distance(player,point)>.10 ? aimAt(player,point) : null;
+  const spot = target ?? {x:view.eye[0]+ray[0]*depth,z:view.eye[2]+ray[2]*depth};
+  return distance(player,spot)>.10 ? aimAt(player,spot) : null;
 }
 
 // Collects corners of nine numbers each and keeps its memory from picture to picture.
@@ -162,7 +165,7 @@ function makeRenderer() {
       return linked;
     };
     try {
-      const main = locate(build(neonVertex,neonFragment),['viewProjection','opacity','mirrored','pass','eye','screen','mapSize','time','standOut','lightMap','mirror','lampSpot','lampColor']);
+      const main = locate(build(neonVertex,neonFragment),['viewProjection','opacity','mirrored','pass','eye','screen','origin','mapSize','time','standOut','lightMap','mirror','lampSpot','lampColor']);
       const glow = build(glowVertex,glowFragment);
       const corners = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER,corners);
@@ -171,7 +174,7 @@ function makeRenderer() {
       gl.bindTexture(gl.TEXTURE_2D,empty);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
       return {main,glow,corners,empty,corner:gl.getAttribLocation(glow,'corner'),
-        source:gl.getUniformLocation(glow,'source'),stride:gl.getUniformLocation(glow,'stride'),strength:gl.getUniformLocation(glow,'strength'),targets:null};
+        source:gl.getUniformLocation(glow,'source'),stride:gl.getUniformLocation(glow,'stride'),strength:gl.getUniformLocation(glow,'strength'),targets:{}};
     } catch (error) {
       console.warn(error);
       return null;
@@ -203,22 +206,24 @@ function makeRenderer() {
     return {width,height,texture,frame,depth};
   }
 
-  function neonTargets(w, h) {
-    if (neon.targets?.w===w && neon.targets.h===h) return neon.targets;
-    for (const {texture,frame,depth} of neon.targets?.list ?? []) {
+  // Map and 3D window each keep their own set of intermediate pictures.
+  function neonTargets(slot, w, h) {
+    const known = neon.targets[slot];
+    if (known?.w===w && known.h===h) return known;
+    for (const {texture,frame,depth} of known?.list ?? []) {
       gl.deleteTexture(texture);
       gl.deleteFramebuffer(frame);
       if (depth) gl.deleteRenderbuffer(depth);
     }
     const part = share => [Math.max(1,Math.round(w*share)),Math.max(1,Math.round(h*share))];
     const [mirror,glow,blur] = [makeTarget(...part(.5),true),makeTarget(...part(.25),true),makeTarget(...part(.25),false)];
-    neon.targets = {w,h,mirror,glow,blur,list:[mirror,glow,blur]};
-    return neon.targets;
+    return neon.targets[slot] = {w,h,mirror,glow,blur,list:[mirror,glow,blur]};
   }
 
   // Draws the scene three times: as mirror image, as picture and only what shines.
-  function drawNeon(view, scene, count, pilots, w, h) {
-    const {main} = neon, {mirror,glow,blur} = neonTargets(w,h);
+  function drawNeon(view, scene, roof, count, pilots, {slot,x:left,y:low,w,h}) {
+    const {main} = neon, {mirror,glow,blur} = neonTargets(slot,w,h);
+    const aimAtWindow = target => target ? gl.viewport(0,0,target.width,target.height) : gl.viewport(left,low,w,h);
     gl.useProgram(main.program);
     active = main;
     gl.uniformMatrix4fv(main.viewProjection,false,view.matrix);
@@ -242,15 +247,19 @@ function makeRenderer() {
     const draw = (target,pass,flip,reflection) => {
       texture(1,reflection);
       gl.bindFramebuffer(gl.FRAMEBUFFER,target?.frame ?? null);
-      gl.viewport(0,0,target?.width ?? w,target?.height ?? h);
+      aimAtWindow(target);
+      gl.uniform2f(main.origin,target ? 0 : left,target ? 0 : low);
       gl.clearColor(...(pass===2 ? [0,0,0] : [.012,.012,.028]),1);
+      if (!target) gl.enable(gl.SCISSOR_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.disable(gl.SCISSOR_TEST);
       gl.uniform1i(main.pass,pass);
       gl.uniform1f(main.mirrored,flip);
       gl.uniform3f(main.eye,view.eye[0],view.eye[1]*flip,view.eye[2]);
       gl.uniform2f(main.screen,target?.width ?? w,target?.height ?? h);
       gl.uniform1f(main.standOut,1);
       drawBuffer(scene.buffer,scene.count);
+      if (roof) drawBuffer(roof.buffer,roof.count);
       // Droids must stay easy to spot in dark corners.
       gl.uniform1f(main.standOut,2.0);
       drawBuffer(dynamicBuffer,count);
@@ -263,7 +272,7 @@ function makeRenderer() {
     const smear = (from,to,x,y,strength) => {
       texture(1,from.texture);
       gl.bindFramebuffer(gl.FRAMEBUFFER,to?.frame ?? null);
-      gl.viewport(0,0,to?.width ?? w,to?.height ?? h);
+      aimAtWindow(to);
       gl.uniform2f(neon.stride,x/from.width,y/from.height);
       gl.uniform1f(neon.strength,strength);
       gl.bindBuffer(gl.ARRAY_BUFFER,neon.corners);
@@ -649,6 +658,38 @@ function makeRenderer() {
     return {buffer, light, neon:neonOn, count:mesh.length / 9};
   }
 
+  // Upper walls and ceiling. Only the view from inside needs them, the map looks through.
+  function roofing(deck) {
+    const mesh = new CornerBatch(60000), low = 1.38, top = 2.25;
+    const {tint,lamp} = ship.surface, width = deck.halfWidth ?? 13;
+    const wall = mixHex('#40535c',tint,.45), panel = mixHex('#38444e',tint,.35), beam = neonOn ? '#262c36' : mixHex('#2c3943',tint,.3);
+    for (const {x,z,w,d} of deck.walls) {
+      box(mesh,x,low,z,w,top-low,d,wall);
+      box(mesh,x,top-.22,z,w+.16,.09,d+.16,beam);
+    }
+    for (const {x,z,w,d} of deck.doorways) {
+      box(mesh,x,1.44,z,w+.10,top-1.44,d+.10,beam);
+      box(mesh,x,1.415,z,w+.12,.03,d+.12,lamp);
+    }
+    for (let x=-width;x<width;x+=2) for (let z=-11;z<11;z+=2) box(mesh,x+1,top,z+1,1.98,.08,1.98,panel);
+    for (let x=-width+2;x<width;x+=4) box(mesh,x,top-.13,0,.16,.13,22,beam);
+    for (const [index,zone] of deck.zones.entries()) {
+      const [left,upper,right,lower] = zoneBounds(zone);
+      const across = right-left>lower-upper, length = across ? right-left : lower-upper;
+      const count = Math.max(1,Math.round(length/3.4));
+      for (let i=0;i<count;i++) {
+        const along = -length/2+length*(i+.5)/count;
+        const x = (left+right)/2+(across ? along : 0), z = (upper+lower)/2+(across ? 0 : along);
+        box(mesh,x,top-.07,z,across ? 1.5 : .34,.07,across ? .34 : 1.5,beam);
+        if (lightNumber(index,i,7)>.12) box(mesh,x,top-.085,z,across ? 1.3 : .12,.02,across ? .12 : 1.3,lamp);
+      }
+    }
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,mesh.used,gl.STATIC_DRAW);
+    return {buffer,count:mesh.length/9};
+  }
+
   function drawBuffer(buffer, count) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.vertexAttribPointer(active.position, 3, gl.FLOAT, false, 36, 0);
@@ -662,9 +703,8 @@ function makeRenderer() {
     gl.drawArrays(gl.TRIANGLES, 0, count);
   }
 
-  function cameraView(aspect) {
-    const {eye,right,up,back,focal} = cameraBasis();
-    const near = .15, far = 100;
+  function cameraView(aspect, {eye,right,up,back,focal}, near = .15) {
+    const far = 100;
     const depth = (far + near) / (near - far);
     const matrix = new Float32Array([
       right[0]*focal/aspect,up[0]*focal,back[0]*depth,-back[0],
@@ -676,16 +716,18 @@ function makeRenderer() {
     return {matrix, eye, right, up, back, focal};
   }
 
-  function updateDroidTooltip(view, obstacles, width, height) {
+  function updateDroidTooltip(view, rect, obstacles) {
     const tooltip = $('#droid-tooltip');
-    if (!hoverPoint || state !== 'play') {
+    const byEye = steersByEye();
+    const point = byEye ? {x:rect.w/2,y:rect.h/2} : hoverPoint && {x:hoverPoint.x-rect.x,y:hoverPoint.y-rect.y};
+    if (!point || state !== 'play') {
       tooltip.hidden = true;
       return;
     }
-    const {x,y} = hoverPoint;
-    const ray = pointerRay(view,{x,y},width,height);
+    const x = point.x+rect.x, y = point.y+rect.y, width = world.clientWidth, height = world.clientHeight;
+    const ray = pointerRay(view,point,rect.w,rect.h);
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
-    const robots = player.hp > 0 ? [player, ...visibleFoes] : visibleFoes;
+    const robots = player.hp > 0 && !byEye ? [player, ...visibleFoes] : visibleFoes;
     const picked = droidUnderPointer(view.eye, ray, robots, obstacles);
     tooltip.hidden = !picked;
     if (!picked) return;
@@ -824,14 +866,14 @@ function makeRenderer() {
     }
     if (!friendly && missionTime < body.fleeUntil) {
       const markY = droidModelHeights.get(type.level) + lift + .24;
-      box(mesh,x,markY,z,.07,.07,.07,'#ffd15c',camera.yaw);
-      box(mesh,x,markY+.11,z,.08,.22,.08,'#ffd15c',camera.yaw);
+      box(mesh,x,markY,z,.07,.07,.07,'#ffd15c',billboardYaw);
+      box(mesh,x,markY+.11,z,.08,.22,.08,'#ffd15c',billboardYaw);
     }
     if (!friendly && body.hp < type.hp) {
       const width = .77 * body.hp / type.hp;
       const barY = droidModelHeights.get(type.level) + lift + .09;
-      box(mesh,x,barY,z,.80,.058,.10,'#2b3541',camera.yaw);
-      box(mesh,x,barY+.06,z,width,.045,.095,materials.paint,camera.yaw);
+      box(mesh,x,barY,z,.80,.058,.10,'#2b3541',billboardYaw);
+      box(mesh,x,barY+.06,z,width,.045,.095,materials.paint,billboardYaw);
     }
   }
 
@@ -933,6 +975,8 @@ function makeRenderer() {
   }
 
   const scenery = new Map();
+  let billboardYaw = 0;
+  const overlays = Object.fromEntries(['shadows','cones','alarmCones','outlines'].map(name=>[name,gl.createBuffer()]));
   const batches = Object.fromEntries(['mesh','shadows','cones','alarmCones','outlines'].map(name=>[name,new CornerBatch()]));
   return function render() {
     watchSpeed();
@@ -943,13 +987,14 @@ function makeRenderer() {
       world.width = w;
       world.height = h;
     }
-    const view = cameraView(w/h);
+    billboardYaw = mapCamera().yaw;
     const obstacles = sightObstacles();
     neonOn = Boolean(neon) && graphicsStyle==='neon';
     const deck = activeDeck();
     if (scenery.get(deck)?.neon!==neonOn) {
       const old = scenery.get(deck);
       if (old) gl.deleteBuffer(old.buffer);
+      if (old?.roof) gl.deleteBuffer(old.roof.buffer);
       if (old?.light) gl.deleteTexture(old.light.texture);
       scenery.set(deck,architecture(deck));
     }
@@ -980,8 +1025,8 @@ function makeRenderer() {
       box(mesh,wreck.x,.275,wreck.z,.52,.06,.10,'#91566a',.6);
       if (wreck.repairer?.repair) {
         const progress = clamp(1-(wreck.repairer.repair.readyAt-missionTime)/REPAIR_TIME,0,1);
-        box(mesh,wreck.x,.43,wreck.z,.77,.038,.07,'#253f39',camera.yaw);
-        box(mesh,wreck.x,.475,wreck.z,.77*progress,.035,.065,'#b4e68b',camera.yaw);
+        box(mesh,wreck.x,.43,wreck.z,.77,.038,.07,'#253f39',billboardYaw);
+        box(mesh,wreck.x,.475,wreck.z,.77*progress,.035,.065,'#b4e68b',billboardYaw);
       }
     }
     for (const mine of deck.mines) {
@@ -1015,31 +1060,21 @@ function makeRenderer() {
     const visibleFoes = foes().filter(foe => canSeeDroid(player,foe));
     visibleFoes.forEach(foe => robot(mesh,foe,false));
     const pilots = [...mates().map(mate=>mate.body).filter(body=>canSeeDroid(player,body)),...(player.hp>0 ? [player] : [])];
-    for (const body of pilots) {
+    const drawPilot = body => {
       robot(mesh,body,body.paint ?? true);
       if (body.zap || body.bound) transferBolt(mesh,body);
-    }
+    };
+    pilots.filter(body=>body!==player).forEach(drawPilot);
     for (const shot of shots.filter(shot=>shot.tray)) {
       prism(mesh,shot.x,.62,shot.z,.23,.035,'#c3d2da',8,missionTime*16);
       box(mesh,shot.x+Math.sin(missionTime*16)*.1,.655,shot.z+Math.cos(missionTime*16)*.1,.08,.10,.08,'#e8574f');
     }
     shots.filter(shot=>!shot.tray).forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
+    // The own droid comes last, the view through its eyes leaves it out.
+    const withoutSelf = mesh.length/9;
+    if (pilots.includes(player)) drawPilot(player);
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
     gl.bufferData(gl.ARRAY_BUFFER,mesh.used,gl.DYNAMIC_DRAW);
-    if (neonOn) drawNeon(view,scene,mesh.length/9,pilots,w,h);
-    else {
-      active = classic;
-      gl.useProgram(program);
-      gl.viewport(0,0,w,h);
-      gl.clearColor(.027,.047,.063,1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(classic.viewProjection,false,view.matrix);
-      gl.uniform1f(classic.opacity,1);
-      drawBuffer(scene.buffer,scene.count);
-      drawBuffer(dynamicBuffer,mesh.length/9);
-    }
-    updateDroidTooltip(view, obstacles, world.clientWidth, world.clientHeight);
-    if (arena) updateNameTags(view.matrix,world.clientWidth,world.clientHeight);
     const shadows = batches.shadows.empty();
     for (const {x,z,until} of deck.puddles) {
       const size = .50*Math.min(1,(until-missionTime)/4);
@@ -1051,17 +1086,8 @@ function makeRenderer() {
     }
     const platforms = shaftsAt(deckIndex).map(shaft=>shaftStop(shaft).platform);
     for (const body of [...visibleFoes,...pilots]) droidShadow(shadows,body,platforms);
-    gl.enable(gl.BLEND);
-    gl.depthMask(false);
-    gl.uniform1f(active.opacity,neonOn ? .42 : .30);
-    gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER,shadows.used,gl.DYNAMIC_DRAW);
-    drawBuffer(dynamicBuffer,shadows.length / 9);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
     // A ring shows the reach of every parcel that is about to go off.
     const ticking = deck.mines.filter(mine=>mine.parcel && mine.fuse-missionTime<1.6);
-    if (!visibleFoes.length && !ticking.length) return;
     const cones = batches.cones.empty(), alarmCones = batches.alarmCones.empty(), outlines = batches.outlines.empty();
     for (const {x,z} of ticking) {
       alarmOutline(outlines,Array.from({length:41},(_,i)=>[x+Math.sin(i*Math.PI/20)*PARCEL_BLAST,.05,z+Math.cos(i*Math.PI/20)*PARCEL_BLAST]));
@@ -1075,22 +1101,57 @@ function makeRenderer() {
         triangle(alarm ? alarmCones : cones, center, rim[index - 1], rim[index], alarm ? '#ff2a1f' : '#ffffff', 1);
       }
     }
-    gl.enable(gl.BLEND);
-    gl.depthMask(false);
-    gl.uniform1f(active.opacity,.11);
-    gl.bufferData(gl.ARRAY_BUFFER,cones.used,gl.DYNAMIC_DRAW);
-    drawBuffer(dynamicBuffer,cones.length / 9);
-    if (alarmCones.length) {
-      gl.uniform1f(active.opacity,.24);
-      gl.bufferData(gl.ARRAY_BUFFER,alarmCones.used,gl.DYNAMIC_DRAW);
-      drawBuffer(dynamicBuffer,alarmCones.length / 9);
+    for (const [name,batch] of Object.entries({shadows,cones,alarmCones,outlines})) {
+      gl.bindBuffer(gl.ARRAY_BUFFER,overlays[name]);
+      gl.bufferData(gl.ARRAY_BUFFER,batch.used,gl.DYNAMIC_DRAW);
     }
-    if (outlines.length) {
-      gl.uniform1f(active.opacity,.72+.23*Math.sin(missionTime*8));
-      gl.bufferData(gl.ARRAY_BUFFER,outlines.used,gl.DYNAMIC_DRAW);
-      drawBuffer(dynamicBuffer,outlines.length / 9);
-    }
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
+
+    // Draws one of the two pictures into its part of the playfield.
+    const paint = (slot, rect, basis, near, roof, count) => {
+      const left = Math.round(rect.x*scale), wide = Math.round(rect.w*scale), high = Math.round(rect.h*scale);
+      const frame = {slot,x:left,y:h-Math.round(rect.y*scale)-high,w:wide,h:high};
+      const view = cameraView(wide/high,basis,near);
+      gl.scissor(frame.x,frame.y,wide,high);
+      if (neonOn) drawNeon(view,scene,roof,count,pilots,frame);
+      else {
+        active = classic;
+        gl.useProgram(program);
+        gl.viewport(frame.x,frame.y,wide,high);
+        gl.enable(gl.SCISSOR_TEST);
+        gl.clearColor(.027,.047,.063,1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.uniformMatrix4fv(classic.viewProjection,false,view.matrix);
+        gl.uniform1f(classic.opacity,1);
+        drawBuffer(scene.buffer,scene.count);
+        if (roof) drawBuffer(roof.buffer,roof.count);
+        drawBuffer(dynamicBuffer,count);
+      }
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      for (const [name,batch,opacity] of [['shadows',shadows,neonOn ? .42 : .30],['cones',cones,.11],['alarmCones',alarmCones,.24],
+        ['outlines',outlines,.72+.23*Math.sin(missionTime*8)]]) {
+        if (!batch.length) continue;
+        gl.uniform1f(active.opacity,opacity);
+        drawBuffer(overlays[name],batch.length/9);
+      }
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      return view;
+    };
+    const {map,eye} = viewLayout();
+    const byEye = steersByEye(), views = {};
+    const showMap = () => { if (map) views.map = paint('map',map,cameraBasis(),.15,null,mesh.length/9); };
+    const showEye = () => {
+      if (!eye) return;
+      scene.roof ??= roofing(deck);
+      views.eye = paint('eye',eye,eyeBasis(),.05,scene.roof,withoutSelf);
+    };
+    // The smaller picture lies on top of the larger one.
+    for (const show of byEye ? [showEye,showMap] : [showMap,showEye]) show();
+    const [main,rect] = byEye ? [views.eye,eye] : [views.map,map];
+    updateDroidTooltip(main,rect,obstacles);
+    if (arena) updateNameTags(main.matrix,rect);
+    updateEyeFrame();
   };
 }

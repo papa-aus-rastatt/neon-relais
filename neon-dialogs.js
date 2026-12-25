@@ -5,6 +5,7 @@
 function show(next, title) {
   $('#field-game-over')?.remove();
   state = next;
+  releaseMouse();
   keys.clear();
   modal.className = next === 'duel' ? 'duel' :
     ['ship-selection','lift','console'].includes(next) ? 'ship-dialog' : '';
@@ -601,7 +602,7 @@ function showTitlePage(page = 'menu', focus = true) {
         hud();
         showTitlePage('options',false);
       }));
-      content.append(graphicsControl(()=>showTitlePage('options',false)),frameMeterControl(),controlsPanel());
+      content.append(graphicsControl(()=>showTitlePage('options',false)),viewControl(),frameMeterControl(),controlsPanel());
     }
     if (page==='help') renderGameHelp(content);
     if (page==='host') createRoundPage(content);

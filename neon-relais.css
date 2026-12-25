@@ -544,7 +544,7 @@ dialog.computer-dialog { width: min(780px, calc(100% - 18px)); }
 .squad { position: absolute; top: 12px; right: 12px; margin: 0; padding: 8px 11px; list-style: none; background: #0b141be8; border-radius: 6px; font: 650 12px/1.6 ui-monospace,monospace; pointer-events: none; }
 .squad[hidden] { display: none; }
 .squad .out { opacity: .5; }
-.name-tags { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.name-tags { position: absolute; overflow: hidden; pointer-events: none; }
 .name-tags span { position: absolute; top: 0; left: 0; padding: 1px 6px; border-radius: 4px; background: #0b141bbd; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .name-tags span[hidden] { display: none; }
 @media (max-width: 580px) { .squad { top: 52px; right: 8px; padding: 5px 8px; font-size: 11px; } }
@@ -584,3 +584,18 @@ dialog.round-browser { width: min(860px, calc(100% - 18px)); }
 .frame-meter strong { font-size: 15px; }
 .frame-meter canvas { width: 120px; height: 32px; }
 .frame-meter small { color: #b9c8d0; font-size: 11px; white-space: pre-line; }
+
+/* View through the droid's eyes */
+#world.steering { cursor: none; }
+.view-border { position: absolute; border: 2px solid #46616d; border-radius: 4px; box-shadow: 0 0 0 1px #050b12, 0 6px 26px #000a; pointer-events: none; }
+.eye { position: absolute; overflow: hidden; pointer-events: none; background: repeating-linear-gradient(0deg,#0000 0 2px,#0000000f 2px 3px); }
+.eye::before { content: ""; position: absolute; inset: 9px; opacity: .75; background: linear-gradient(var(--player),var(--player)) 0 0/18px 2px,linear-gradient(var(--player),var(--player)) 0 0/2px 18px,linear-gradient(var(--player),var(--player)) 100% 0/18px 2px,linear-gradient(var(--player),var(--player)) 100% 0/2px 18px,linear-gradient(var(--player),var(--player)) 0 100%/18px 2px,linear-gradient(var(--player),var(--player)) 0 100%/2px 18px,linear-gradient(var(--player),var(--player)) 100% 100%/18px 2px,linear-gradient(var(--player),var(--player)) 100% 100%/2px 18px; background-repeat: no-repeat; }
+.eye::after { content: ""; position: absolute; inset: 0; background: #b9fff0; opacity: calc(var(--fade,0)*.9); }
+.eye b { position: absolute; left: 18px; bottom: 15px; color: var(--player); font: 650 11px ui-monospace,monospace; letter-spacing: .04em; text-shadow: 0 1px 3px #000; }
+.eye em { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); padding: 5px 10px; border-radius: 6px; background: #0b141bd9; color: var(--text); font-size: 13px; font-style: normal; }
+.crosshair,.wish,.dangers { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.crosshair::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; background: linear-gradient(#eafff5,#eafff5) 50% 0/2px 8px,linear-gradient(#eafff5,#eafff5) 50% 100%/2px 8px,linear-gradient(#eafff5,#eafff5) 0 50%/8px 2px,linear-gradient(#eafff5,#eafff5) 100% 50%/8px 2px; background-repeat: no-repeat; filter: drop-shadow(0 0 2px #000); }
+.wish::before { content: ""; position: absolute; left: -7px; top: -7px; width: 11px; height: 11px; border: 2px solid #ffba83; border-radius: 50%; }
+.dangers i { position: absolute; left: -11px; top: -9px; width: 0; height: 0; border: 11px solid #0000; border-top: 0; border-bottom: 18px solid #ff3b30; transform-origin: 11px 9px; filter: drop-shadow(0 0 5px #ff3b30); }
+.eye [hidden],.eye[hidden],.view-border[hidden] { display: none; }
+.view-control { max-width: 620px !important; }

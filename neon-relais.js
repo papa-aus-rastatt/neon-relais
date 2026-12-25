@@ -8,17 +8,32 @@ function adjustCamera(yaw = 0, pitch = 0, zoom = 0) {
   camera.zoom = clamp(camera.zoom + zoom, 6, 31);
 }
 
+function turnView(side) {
+  if (steersByEye()) look.yaw -= side*.35;
+  else adjustCamera(side*.22);
+}
+
 let drag = null;
 let hoverPoint = null;
 let aimWithPointer = false;
 
 world.addEventListener('pointerdown', event => {
   if (state !== 'play' || event.button !== 0 || drag) return;
+  if (steersByEye() && event.pointerType!=='touch') {
+    // The first click only catches the mouse, every further one fires.
+    if (look.locked || !world.requestPointerLock || look.refused) keys.add('Space');
+    else catchMouse();
+    return;
+  }
   hoverPoint = null;
   drag = {id:event.pointerId, x:event.clientX, y:event.clientY};
   world.setPointerCapture(event.pointerId);
 });
 world.addEventListener('pointermove', event => {
+  if (look.locked) {
+    if (state==='play') moveLook(event.movementX,event.movementY);
+    return;
+  }
   if (!drag) {
     if (event.pointerType!=='touch' && state==='play') {
       hoverPoint = {x:event.offsetX,y:event.offsetY};
@@ -27,6 +42,12 @@ world.addEventListener('pointermove', event => {
     return;
   }
   if (drag.id !== event.pointerId) return;
+  if (steersByEye()) {
+    moveLook((event.clientX-drag.x)*1.6,(event.clientY-drag.y)*1.6);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    return;
+  }
   adjustCamera((event.clientX - drag.x) * .007, (event.clientY - drag.y) * .006);
   drag.x = event.clientX;
   drag.y = event.clientY;
@@ -34,6 +55,7 @@ world.addEventListener('pointermove', event => {
 world.addEventListener('pointerleave', () => { hoverPoint = null; });
 for (const type of ['pointerup','pointercancel','lostpointercapture']) {
   world.addEventListener(type, event => {
+    if (steersByEye()) keys.delete('Space');
     if (drag?.id === event.pointerId) drag = null;
   });
 }
@@ -142,8 +164,12 @@ window.addEventListener('keydown', event => {
       event.preventDefault();
       triggerEvent();
     }
-    if (action === 'KeyQ') adjustCamera(-.22);
-    if (action === 'KeyR') adjustCamera(.22);
+    if (action === 'KeyQ') turnView(-1);
+    if (action === 'KeyR') turnView(1);
+    if (/^(Digit|Numpad)[1-5]$/.test(action)) {
+      setView(Number(action.at(-1)));
+      notice(t('Ansicht')+' '+viewMode+' · '+t(viewNames[viewMode]));
+    }
     if (action === 'KeyF') showFrameMeter(!frameMeter.on);
   }
 });
@@ -166,7 +192,7 @@ document.querySelectorAll('[data-key]').forEach(button => {
     if (state !== 'play') return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
-    if (event.pointerType==='touch') aimWithPointer = false;
+    if (event.pointerType==='touch' && !steersByEye()) aimWithPointer = false;
     keys.add(button.dataset.key);
   });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
@@ -195,12 +221,14 @@ function boot() {
     return;
   }
   showFrameMeter(frameMeter.on);
+  setView(viewMode);
   showTitlePage();
   let previous = performance.now();
   function frame(now) {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
     const begun = performance.now();
+    tickLook(dt);
     if (arena) tickArena(now);
     else if (state === 'play') tickShip(dt);
     if (state === 'beam') tickBeam(dt);

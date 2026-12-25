@@ -52,6 +52,7 @@ const neonFragment = `
   uniform int pass;
   uniform vec3 eye;
   uniform vec2 screen;
+  uniform vec2 origin;
   uniform vec2 mapSize;
   uniform float time;
   uniform float standOut;
@@ -129,7 +130,7 @@ const neonFragment = `
       base *= mix(.55,1.0,smoothstep(0.0,.05,rim));
       result = base*(ambient+neon*1.25)*(1.0-.45*wet);
       vec2 ripple = (vec2(noise(world.xz*7.0+time*.25),noise(world.zx*7.0-time*.2))-.5)*mix(.030,.007,wet);
-      vec3 seen = texture2D(mirror,gl_FragCoord.xy/screen+ripple).rgb;
+      vec3 seen = texture2D(mirror,(gl_FragCoord.xy-origin)/screen+ripple).rgb;
       result += seen*mix(.14,.78,wet)+neon*wet*.045;
       // Dirt and darkness gather where something stands on the floor.
       result *= mix(.22,1.0,baked.a);
@@ -157,7 +158,7 @@ const neonFragment = `
     if (!shines) result += neon*mist*.05;
     result = mix(result,vec3(.018,.016,.040),smoothstep(12.0,40.0,depth)*.75);
     if (pass==0) {
-      vec2 centre = gl_FragCoord.xy/screen-.5;
+      vec2 centre = (gl_FragCoord.xy-origin)/screen-.5;
       result = 1.0-exp(-result*2.15);
       result = mix(vec3(dot(result,vec3(.3,.55,.15))),result,1.18);
       result *= 1.0-dot(centre,centre)*.75;
