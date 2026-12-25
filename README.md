@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.4 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.4&lang=de) · [Play Neon-Rebels v0.67.4 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.4&lang=en)**
+**[Neon-Rebels Vers. 0.67.5 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.5&lang=de) · [Play Neon-Rebels v0.67.5 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.5&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -78,7 +78,7 @@ Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an.
 
 ## Droiden und Sonderfähigkeiten
 
-Die Gegner haben einen sichtbaren Sichtkegel. Reichweite (4,5 bis 12 m) und Blickwinkel (45° bis 150°) hängen von ihrer Sensorik ab. Der Kegel ist weiß und durchsichtig, solange sie nichts bemerken. Im Alarm läuft eine rote Umrandung um den Kegel. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
+Die Gegner haben einen sichtbaren Sichtkegel. Reichweite (4,5 bis 12 m) und Blickwinkel (45° bis 150°) hängen von ihrer Sensorik ab. Der Kegel ist weiß und durchsichtig, solange sie nichts bemerken. Im Alarm färbt er sich rot, und eine rote Umrandung läuft um ihn. Droiden mit einer niedrigeren Nummer als dein aktuelles Chassis lösen keinen Alarm aus und greifen dich nicht an. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
 
 ### Fortbewegung
 

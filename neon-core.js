@@ -596,7 +596,7 @@ function reportDeckProgress() {
 function aimAt(from, to) { return Math.atan2(to.x - from.x, to.z - from.z); }
 
 function seesPlayer(foe) {
-  return missionTime>=foe.retreatUntil && (!arena || crew().includes(player)) && distance(foe, player) < levelOf(foe).sightRange && canSeeDroid(foe,player) &&
+  return missionTime>=foe.retreatUntil && !outranks(player,foe) && (!arena || crew().includes(player)) && distance(foe, player) < levelOf(foe).sightRange && canSeeDroid(foe,player) &&
     Math.abs(angleDelta(foe.heading, aimAt(foe, player))) <= levelOf(foe).sightHalf &&
     visible(foe, player);
 }

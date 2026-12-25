@@ -407,7 +407,7 @@ function snapshotFor(member) {
       flags(body.cloaked,body.zap,body.zap?.target,body.bound),round2(body.slipUntil),round2(charge?.until ?? 0),
       round2(body.repair?.readyAt ?? 0),body.minesPlaced,round2(body.mineReadyAt),round2(until ?? 0)]),
     d:deck.foes.map(foe=>[foeId(foe),foe.type,round2(foe.x),round2(foe.z),round2(foe.heading),round2(foe.hp),round2(dissolved(foe)),
-      flags(foe.attacking,foe.cloaked,missionTime<foe.retreatUntil,missionTime<foe.fleeUntil,missionTime<foe.trayBack)]),
+      flags(foe.attacking,foe.cloaked,missionTime<foe.retreatUntil,missionTime<foe.fleeUntil,missionTime<foe.trayBack,alarmed(foe))]),
     b:deck.blasts.map(({x,z,until,duration,strike,reach,friendly,parcel})=>[round2(x),round2(z),round3(until),duration ?? 0,
       strike===undefined ? null : round2(strike),reach ?? 0,flags(friendly,parcel)]),
     i:deck.mines.map(({x,z,friendly,parcel,armAt,fuse})=>[round2(x),round2(z),flags(friendly,parcel),round2(armAt),round2(fuse ?? 0)]),
@@ -619,7 +619,7 @@ function applyFrames() {
     }
     const next = b.f===a.f && b.d.find(other=>other[0]===id) || row;
     Object.assign(foe,{type,hp,fade,attacking:Boolean(bits&1),cloaked:Boolean(bits&2),retreatUntil:bits&4 ? Infinity : 0,
-      fleeUntil:bits&8 ? Infinity : 0,trayBack:bits&16 ? Infinity : 0});
+      fleeUntil:bits&8 ? Infinity : 0,trayBack:bits&16 ? Infinity : 0,alarm:Boolean(bits&32)});
     glide(foe,[x,z,heading],next.slice(2,5),part);
     return foe;
   });

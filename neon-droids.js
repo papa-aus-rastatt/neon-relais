@@ -36,7 +36,10 @@ const inertia = {
   1:0, 123:.22, 145:.30, 207:.24, 296:.16, 302:.30, 368:.30, 415:.34, 476:.12, 512:.08, 612:.10, 614:.09, 640:.38,
   683:.24, 729:.55, 734:.36, 742:.34, 821:.40, 852:.30, 910:.16, 999:.18
 };
-const alarmed = foe => foe.attacking || missionTime < foe.fleeUntil || Boolean(foe.lastKnown) && missionTime < foe.searchUntil;
+// Droids respect every higher number. They raise no alarm about it.
+const outranks = (body,foe) => levelOf(body).level > levelOf(foe).level;
+// Guests in a round get the answer from the host.
+const alarmed = foe => foe.alarm ?? (foe.attacking || missionTime < foe.fleeUntil && !foe.quiet || Boolean(foe.lastKnown) && missionTime < foe.searchUntil);
 const weaponOf = body => levelOf(body).weapon;
 const PARCEL_FUSE = 5;
 const PARCEL_BLAST = 2.6;
@@ -94,7 +97,7 @@ function resetDroidBehavior(body) {
   Object.assign(body, {
     lastKnown:null, searchUntil:0, route:null, transit:null, stillTime:0, cloaked:false,
     revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0,
-    fleeUntil:0, fleeGoal:null, alarmReadyAt:0, trayBack:0,
+    fleeUntil:0, fleeGoal:null, quiet:false, alarmReadyAt:0, trayBack:0,
     slipUntil:0, slipReadyAt:0, drift:null, wetFrom:null, wipeUntil:0, wipeReadyAt:0, zap:null,
     velocityX:0, velocityZ:0, roll:0, thrust:0, thrustTime:0, arriveUntil:0
   });
@@ -430,9 +433,10 @@ function flee(foe) {
   foe.fleeGoal = refuges.reduce((best,point)=>worth(point)>worth(best) ? point : best);
   foe.fleeUntil = missionTime+4;
   if (weaponOf(foe)?.wipe) startWiping(foe);
-  if (missionTime < foe.alarmReadyAt) return;
+  foe.quiet = outranks(player,foe);
+  if (foe.quiet || missionTime < foe.alarmReadyAt) return;
   foe.alarmReadyAt = missionTime+7;
-  const helpers = foes().filter(other=>fights(other) && !other.attacking && distance(other,foe)<11);
+  const helpers = foes().filter(other=>fights(other) && !other.attacking && !outranks(player,other) && distance(other,foe)<11);
   for (const other of helpers) {
     other.lastKnown = {x:player.x,z:player.z};
     other.searchUntil = missionTime+levelOf(other).searchTime;
@@ -452,6 +456,8 @@ function tickDroids(dt) {
     const spotted = seesPlayer(foe);
     foe.attacking = fights(foe) && spotted;
     if (spotted && !fights(foe)) flee(foe);
+    const pilots = crew();
+    if (pilots.length && pilots.every(body=>outranks(body,foe))) foe.lastKnown = null;
     if (foe.attacking) {
       foe.transit = null;
       foe.lastKnown = {x:player.x,z:player.z};

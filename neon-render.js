@@ -993,16 +993,17 @@ function makeRenderer() {
     // A ring shows the reach of every parcel that is about to go off.
     const ticking = deck.mines.filter(mine=>mine.parcel && mine.fuse-missionTime<1.6);
     if (!visibleFoes.length && !ticking.length) return;
-    const cones = [], outlines = [];
+    const cones = [], alarmCones = [], outlines = [];
     for (const {x,z} of ticking) {
       alarmOutline(outlines,Array.from({length:41},(_,i)=>[x+Math.sin(i*Math.PI/20)*PARCEL_BLAST,.05,z+Math.cos(i*Math.PI/20)*PARCEL_BLAST]));
     }
     for (const foe of visibleFoes) {
       const rim = sightFan(foe, obstacles);
       const center = [foe.x, .041, foe.z];
-      if (alarmed(foe)) alarmOutline(outlines,[center,...rim,center]);
+      const alarm = alarmed(foe);
+      if (alarm) alarmOutline(outlines,[center,...rim,center]);
       for (let index = 1; index < rim.length; index++) {
-        triangle(cones, center, rim[index - 1], rim[index], '#ffffff', 1);
+        triangle(alarm ? alarmCones : cones, center, rim[index - 1], rim[index], alarm ? '#ff2a1f' : '#ffffff', 1);
       }
     }
     gl.enable(gl.BLEND);
@@ -1010,6 +1011,11 @@ function makeRenderer() {
     gl.uniform1f(active.opacity,.11);
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cones),gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,cones.length / 9);
+    if (alarmCones.length) {
+      gl.uniform1f(active.opacity,.24);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(alarmCones),gl.DYNAMIC_DRAW);
+      drawBuffer(dynamicBuffer,alarmCones.length / 9);
+    }
     if (outlines.length) {
       gl.uniform1f(active.opacity,.72+.23*Math.sin(missionTime*8));
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(outlines),gl.DYNAMIC_DRAW);
