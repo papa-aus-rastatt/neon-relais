@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.67.6 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.6&lang=en)**
+**[Play Neon-Rebels v0.67.7 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.7&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -19,7 +19,7 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 
 ## Graphics
 
-Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. Crates, cabinets, machines and droids share the same dark, worn metal. Enemy eyes glow amber and turn red when they attack. If the picture stutters, the neon look lowers its resolution by itself.
+Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. Crates, cabinets, machines and droids share the same dark, worn metal. Every droid except Spark shows its mechanics: joints, pistons, hoses, aerials, vents and hatches. Its number is painted on top and reads from behind. Enemy eyes glow amber and turn red when they attack. If the picture stutters, the neon look lowers its resolution by itself.
 
 **Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
 
@@ -131,6 +131,7 @@ Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and
 | `neon-controls.js` | Key bindings |
 | `neon-droids.js` | Values, sensors, weapons, inertia and behavior of the droids |
 | `neon-models.js` | 3D models and undercarriages |
+| `neon-tech.js` | Droid mechanics: joints, pistons, hoses, hatches, numbers |
 | `neon-parts.js` | Circuit parts, furniture search and main computer |
 | `neon-ships.js`, `neon-hulls.js` | Ships, decks, rooms and lifts, hull shapes and colors |
 | `neon-arena.js`, `neon-net.js` | Multiplayer simulation, round list and connections |

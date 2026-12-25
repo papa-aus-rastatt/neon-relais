@@ -195,7 +195,7 @@ function grimMaterials(type, friendly, attacking) {
   const key = type.level+'|'+friendly+'|'+Boolean(attacking);
   if (!grimCache.has(key)) {
     const plain = droidMaterials(type,friendly,attacking);
-    grimCache.set(key,{armor:'#313944',metal:'#666f7a',dark:'#181b22',glow:friendly ? plain.glow : '#ff5a2a',
+    grimCache.set(key,{armor:'#313944',metal:'#666f7a',dark:'#181b22',stencil:'#aab4ba',glow:friendly ? plain.glow : '#ff5a2a',
       paint:mixHex(plain.paint,'#20242c',friendly ? .25 : .62),accent:mixHex(plain.accent,'#20242c',.58),
       light:friendly ? '#edfff8' : attacking ? '#ff2030' : '#ffb347'});
   }

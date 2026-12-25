@@ -3,8 +3,10 @@
 // Droid geometry and the portraits shown in windows.
 
 function droidPartFaces(part) {
-  const [x,y,z,w,h,d,taper,material,leg,{shift:[shiftX,shiftZ] = [0,0],spin,tray,round} = {}] = part;
-  const outline = round ? Array.from({length:12},(_,i)=>[.5*Math.sin(i*Math.PI/6-Math.PI),.5*Math.cos(i*Math.PI/6-Math.PI)]).reverse() : [[-.32,-.5],[.32,-.5],[.5,-.32],[.5,.32],[.32,.5],[-.32,.5],[-.5,.32],[-.5,-.32]];
+  const [x,y,z,w,h,d,taper,material,leg,{shift:[shiftX,shiftZ] = [0,0],spin,tray,round,plain,rod:line} = {}] = part;
+  if (line) return rodFaces(line,{material,leg});
+  const outline = round ? Array.from({length:12},(_,i)=>[.5*Math.sin(i*Math.PI/6-Math.PI),.5*Math.cos(i*Math.PI/6-Math.PI)]).reverse() :
+    plain ? [[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]] : [[-.32,-.5],[.32,-.5],[.5,-.32],[.5,.32],[.32,.5],[-.32,.5],[-.5,.32],[-.5,-.32]];
   const ring = (height, scale, dx, dz) => outline.map(([u,v]) => [x+dx+u*w*scale, height, z+dz+v*d*scale]);
   const bottom = ring(y, 1, 0, 0), top = ring(y+h, taper, shiftX, shiftZ);
   const faces = [
@@ -15,7 +17,7 @@ function droidPartFaces(part) {
     const next = (index+1) % bottom.length;
     faces.push({
       points:[point,bottom[next],top[next],top[index]], material, leg, spin, tray,
-      light:round ? .76+.17*Math.sin(index*Math.PI/6) : [.58,.65,.76,.85,.93,.76,.67,.59][index]
+      light:round ? .76+.17*Math.sin(index*Math.PI/6) : plain ? [.58,.76,.93,.67][index] : [.58,.65,.76,.85,.93,.76,.67,.59][index]
     });
   });
   return faces;
@@ -80,25 +82,36 @@ function droidTrackFaces(mount, distance) {
   return faces;
 }
 
-const droidModels = new Map(droidParts.map(([level, parts]) => [
+// The plain shapes decide about height and radius, the mechanical details only about the looks.
+const droidShapes = new Map(droidParts.map(([level, parts]) => [
   level, parts.flatMap((part,index)=>
     droidPartFaces(part).map(face=>({...face,base:index<(chassisParts.get(level) ?? 0)}))).concat((wheelMounts.get(level) ?? []).flatMap(droidWheelFaces))
 ]));
+const droidModels = new Map(droidParts.map(([level, parts]) => {
+  if (!droidTech.has(level)) return [level,droidShapes.get(level)];
+  const panels = parts.flatMap((part,index)=>panelFaces(part,droidPartFaces(part),level+index*7)
+    .map(face=>({...face,base:index<(chassisParts.get(level) ?? 0)})));
+  return [level,[...droidShapes.get(level),...panels,...droidTech.get(level).flatMap(droidPartFaces),...stencilFaces(level,parts)]];
+}));
 const droidPortraits = new Map([...droidModels].map(([level, faces]) => [
   level, trackMounts.has(level) ? faces.concat(droidTrackFaces(trackMounts.get(level),0)) : faces
 ]));
 
-const droidModelHeights = new Map([...droidPortraits].map(([level, faces]) => [
+const droidSizes = new Map([...droidShapes].map(([level, faces]) => [
+  level, trackMounts.has(level) ? faces.concat(droidTrackFaces(trackMounts.get(level),0)) : faces
+]));
+
+const droidModelHeights = new Map([...droidSizes].map(([level, faces]) => [
   level, Math.max(...faces.flatMap(face => face.points.map(([,y]) => y)))
 ]));
 
-const droidModelRadii = new Map([...droidPortraits].map(([level, faces]) => [
+const droidModelRadii = new Map([...droidSizes].map(([level, faces]) => [
   level, Math.max(...faces.flatMap(face => face.points.map(([x,,z]) => Math.hypot(x,z))))
 ]));
 
 function droidMaterials(type, friendly = false, attacking = false) {
   return {
-    armor:'#4d6373', metal:'#93a9b4', dark:'#2f404d', glow:'#5fd8ff',
+    armor:'#4d6373', metal:'#93a9b4', dark:'#2f404d', glow:'#5fd8ff', stencil:'#e4ecef',
     accent:accentColors[type.level], paint:typeof friendly==='string' ? friendly : friendly ? '#71edca' : type.color,
     light:friendly ? '#edfff8' : attacking ? '#fff1aa' : '#d6f2ff'
   };

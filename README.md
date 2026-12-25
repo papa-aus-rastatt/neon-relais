@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.6 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.6&lang=de) · [Play Neon-Rebels v0.67.6 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.6&lang=en)**
+**[Neon-Rebels Vers. 0.67.7 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.7&lang=de) · [Play Neon-Rebels v0.67.7 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.7&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -35,7 +35,7 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 
 ## Grafik
 
-Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Kisten, Schränke, Maschinen und Droiden bestehen aus demselben dunklen, abgenutzten Metall. Die Augen der Gegner leuchten bernsteinfarben und beim Angriff rot. Ruckelt das Bild, senkt das Spiel im Neon-Stil die Auflösung selbst.
+Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Kisten, Schränke, Maschinen und Droiden bestehen aus demselben dunklen, abgenutzten Metall. Alle Droiden außer Funke zeigen ihre Mechanik: Achsen, Kolben, Schläuche, Antennen, Lüftungsschlitze und Wartungsklappen. Ihre Nummer ist oben aufgemalt und von hinten lesbar. Die Augen der Gegner leuchten bernsteinfarben und beim Angriff rot. Ruckelt das Bild, senkt das Spiel im Neon-Stil die Auflösung selbst.
 
 Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
 
@@ -144,6 +144,7 @@ Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).
 | `neon-controls.js` | Tastenbelegung |
 | `neon-droids.js` | Werte, Sensorik, Bewaffnung, Trägheit und Verhalten der Droiden |
 | `neon-models.js` | 3D-Modelle und Fahrwerke der Droiden |
+| `neon-tech.js` | Mechanik der Droiden: Gelenke, Kolben, Schläuche, Klappen, Nummern |
 | `neon-parts.js` | Platinenteile, Möbelsuche und Hauptcomputer |
 | `neon-ships.js` | Schiffe, Decks, Räume und Fahrstühle |
 | `neon-hulls.js` | Silhouetten, Deckmaße und Farben der Schiffe |

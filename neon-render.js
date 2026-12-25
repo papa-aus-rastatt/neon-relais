@@ -45,13 +45,6 @@ function droidUnderPointer(origin, direction, robots, obstacles) {
   return picked;
 }
 
-function vectorCross(a,b) { return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]; }
-function dot(a,b) { return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
-function normalize(vector) {
-  const length = Math.hypot(...vector);
-  return vector.map(value => value / length);
-}
-
 function cameraBasis() {
   const target = [player.x,.32,player.z];
   const horizontal = Math.cos(camera.pitch) * camera.zoom;
@@ -80,6 +73,29 @@ function pointerAim() {
   const depth = ray[1]<0 ? (.42-view.eye[1])/ray[1] : 0;
   const point = target ?? {x:view.eye[0]+ray[0]*depth,z:view.eye[2]+ray[2]*depth};
   return distance(player,point)>.10 ? aimAt(player,point) : null;
+}
+
+// Collects corners of nine numbers each and keeps its memory from picture to picture.
+class CornerBatch {
+  constructor(room = 4096) {
+    this.data = new Float32Array(room);
+    this.length = 0;
+  }
+  push(a,b,c,d,e,f,g,h,i) {
+    if (this.length+9>this.data.length) {
+      const larger = new Float32Array(this.data.length*2);
+      larger.set(this.data);
+      this.data = larger;
+    }
+    const {data,length:at} = this;
+    data[at] = a; data[at+1] = b; data[at+2] = c; data[at+3] = d; data[at+4] = e; data[at+5] = f; data[at+6] = g; data[at+7] = h; data[at+8] = i;
+    this.length = at+9;
+  }
+  empty() {
+    this.length = 0;
+    return this;
+  }
+  get used() { return this.data.subarray(0,this.length); }
 }
 
 function makeRenderer() {
@@ -236,7 +252,7 @@ function makeRenderer() {
       gl.uniform1f(main.standOut,1);
       drawBuffer(scene.buffer,scene.count);
       // Droids must stay easy to spot in dark corners.
-      gl.uniform1f(main.standOut,1.65);
+      gl.uniform1f(main.standOut,2.0);
       drawBuffer(dynamicBuffer,count);
     };
     draw(mirror,1,-1,neon.empty);
@@ -476,7 +492,8 @@ function makeRenderer() {
   function triangle(mesh, a, b, c, tint, light, seams = 0) {
     // Two on top of the colour marks a surface that shines by itself.
     const shines = neonOn && shiningColors.has(tint);
-    const [r,g,bv] = rgb(tint).map(channel => shines ? channel+2 : channel*light);
+    const [red,green,blue] = rgb(tint);
+    const r = shines ? red+2 : red*light, g = shines ? green+2 : green*light, bv = shines ? blue+2 : blue*light;
     if (!neonOn) {
       for (const [x,y,z] of [a,b,c]) mesh.push(x,y,z,r,g,bv,0,0,0);
       return;
@@ -487,7 +504,9 @@ function makeRenderer() {
     // Small facets stay smooth, otherwise round shapes would look like a wire mesh.
     if (Math.min(ea,eb,ec)<.085) seams = 7;
     const fa = seams&1 ? 9 : 0, fb = seams&2 ? 9 : 0, fc = seams&4 ? 9 : 0;
-    mesh.push(a[0],a[1],a[2],r,g,bv,ea+fa,fb,fc, b[0],b[1],b[2],r,g,bv,fa,eb+fb,fc, c[0],c[1],c[2],r,g,bv,fa,fb,ec+fc);
+    mesh.push(a[0],a[1],a[2],r,g,bv,ea+fa,fb,fc);
+    mesh.push(b[0],b[1],b[2],r,g,bv,fa,eb+fb,fc);
+    mesh.push(c[0],c[1],c[2],r,g,bv,fa,fb,ec+fc);
   }
 
   function quad(mesh, a, b, c, d, tint, light) {
@@ -520,7 +539,7 @@ function makeRenderer() {
   }
 
   function architecture(deck) {
-    const mesh = [];
+    const mesh = new CornerBatch(200000);
     const halfWidth = deck.halfWidth ?? 13;
     const {tint,lamp,floor} = ship.surface;
     shiningColors.add(lamp);
@@ -626,7 +645,7 @@ function makeRenderer() {
     }
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh.used, gl.STATIC_DRAW);
     return {buffer, light, neon:neonOn, count:mesh.length / 9};
   }
 
@@ -678,6 +697,57 @@ function makeRenderer() {
     tooltip.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
   }
 
+  // The triangles of a model in its own coordinates, grouped by what moves together. Colours and edge
+  // distances never change, so every frame only has to place the corners.
+  const droidTemplates = new Map();
+  function droidTemplate(level, materials, key) {
+    const name = level+'|'+key+'|'+neonOn;
+    if (!droidTemplates.has(name)) {
+      const groups = new Map();
+      for (const {points,material,light,leg,wheel,spin,base,tray} of droidModels.get(level)) {
+        const id = [leg,wheel?.radius,wheel?.y,wheel?.z,spin,base,tray].join();
+        if (!groups.has(id)) groups.set(id,{leg,wheel,rotor:spin,onHull:base,tray,corners:new CornerBatch(512)});
+        polygon(groups.get(id).corners,points,materials[material],light);
+      }
+      droidTemplates.set(name,[...groups.values()].map(group=>({...group,corners:group.corners.used.slice()})));
+    }
+    return droidTemplates.get(name);
+  }
+
+  function polygon(mesh, vertices, tint, light) {
+    for (let index = 1; index < vertices.length - 1; index++) {
+      triangle(mesh, vertices[0], vertices[index], vertices[index+1], tint, light,
+        (index<vertices.length-2 ? 2 : 0)+(index>1 ? 4 : 0));
+    }
+  }
+
+  function placeTemplate(mesh, body, template, legs, distance, upper, base, lift) {
+    for (const {leg,wheel,rotor,onHull,tray,corners} of template) {
+      if (tray && missionTime < body.trayBack) continue;
+      const [c,s] = onHull ? base : upper, pose = legs[leg];
+      const angle = wheel ? distance/wheel.radius : rotor ? missionTime*rotor[2] : 0;
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      for (let at=0;at<corners.length;at+=9) {
+        let u = corners[at], y = corners[at+1], v = corners[at+2];
+        if (wheel) {
+          const height = y-wheel.y, depth = v-wheel.z;
+          y = wheel.y+ca*height-sa*depth;
+          v = wheel.z+sa*height+ca*depth;
+        } else if (pose) {
+          const height = y-pose.hipY, depth = v-pose.hipZ;
+          y = pose.hipY+height*pose.c+depth*pose.s+pose.lift;
+          v = pose.hipZ+depth*pose.c-height*pose.s;
+        }
+        if (rotor) {
+          const du = u-rotor[0], dv = v-rotor[1];
+          u = rotor[0]+ca*du+sa*dv;
+          v = rotor[1]-sa*du+ca*dv;
+        }
+        mesh.push(body.x+c*u+s*v,y+lift,body.z-s*u+c*v,corners[at+3],corners[at+4],corners[at+5],corners[at+6],corners[at+7],corners[at+8]);
+      }
+    }
+  }
+
   function robot(mesh, body, friendly) {
     const type = levelOf(body);
     const materials = neonOn ? grimMaterials(type,friendly,body.attacking) : droidMaterials(type, friendly, body.attacking);
@@ -690,7 +760,9 @@ function makeRenderer() {
     const distance = travel?.total ?? 0;
     const legs = droidLegPoses(droidLegRigs.get(type.level), travel);
     const mount = trackMounts.get(type.level);
-    let faces = droidModels.get(type.level);
+    const gone = dissolved(body);
+    let faces = gone ? droidModels.get(type.level) : [];
+    if (!gone) placeTemplate(mesh,body,droidTemplate(type.level,materials,friendly+'|'+Boolean(body.attacking)),legs,distance,upper,base,lift);
     if (mount !== undefined) {
       let track = renderedTracks.get(body);
       if (track?.distance !== distance || track.mount !== mount) {
@@ -700,7 +772,6 @@ function makeRenderer() {
       faces = faces.concat(track.faces);
     }
     const wheelAngles = new Map();
-    const gone = dissolved(body);
     const modelHeight = droidModelHeights.get(type.level);
     for (const [faceIndex,{points, material, light, leg, wheel, spin:rotor, base:onHull, tray}] of faces.entries()) {
       // Every facet leaves on its own, starting at the feet.
@@ -741,10 +812,7 @@ function makeRenderer() {
         for (const vertex of vertices) for (const axis of [0,1,2]) vertex[axis] = centre[axis]+(vertex[axis]-centre[axis])*(1-loose)+drift[axis];
       }
       const tint = loose ? mixHex(materials[material],'#c8fff2',Math.min(1,loose*1.6)) : materials[material];
-      for (let index = 1; index < vertices.length - 1; index++) {
-        triangle(mesh, vertices[0], vertices[index], vertices[index+1], tint, loose ? 1 : light,
-          (index<vertices.length-2 ? 2 : 0)+(index>1 ? 4 : 0));
-      }
+      polygon(mesh,vertices,tint,loose ? 1 : light);
     }
     if (gone) {
       for (let i=0;i<22;i++) {
@@ -865,6 +933,7 @@ function makeRenderer() {
   }
 
   const scenery = new Map();
+  const batches = Object.fromEntries(['mesh','shadows','cones','alarmCones','outlines'].map(name=>[name,new CornerBatch()]));
   return function render() {
     watchSpeed();
     const scale = Math.min(devicePixelRatio || 1, graphicsStyle==='neon' ? detail : 2);
@@ -885,7 +954,7 @@ function makeRenderer() {
       scenery.set(deck,architecture(deck));
     }
     const scene = scenery.get(deck);
-    const mesh = [];
+    const mesh = batches.mesh.empty();
     for (const shaft of shaftsAt(deckIndex)) {
       const {x,z} = shaftStop(shaft).platform;
       const color = stopEnabled(shaft,deckIndex) ? shaftColor(shaft) : '#637784';
@@ -956,7 +1025,7 @@ function makeRenderer() {
     }
     shots.filter(shot=>!shot.tray).forEach(shot => box(mesh,shot.x,.42,shot.z,.075,.075,.38,shot.friendly ? '#a7ffe6' : '#ffc2a3',shot.angle));
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,mesh.used,gl.DYNAMIC_DRAW);
     if (neonOn) drawNeon(view,scene,mesh.length/9,pilots,w,h);
     else {
       active = classic;
@@ -971,7 +1040,7 @@ function makeRenderer() {
     }
     updateDroidTooltip(view, obstacles, world.clientWidth, world.clientHeight);
     if (arena) updateNameTags(view.matrix,world.clientWidth,world.clientHeight);
-    const shadows = [];
+    const shadows = batches.shadows.empty();
     for (const {x,z,until} of deck.puddles) {
       const size = .50*Math.min(1,(until-missionTime)/4);
       const rim = Array.from({length:10},(_,i)=>{
@@ -986,14 +1055,14 @@ function makeRenderer() {
     gl.depthMask(false);
     gl.uniform1f(active.opacity,neonOn ? .42 : .30);
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(shadows),gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,shadows.used,gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,shadows.length / 9);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     // A ring shows the reach of every parcel that is about to go off.
     const ticking = deck.mines.filter(mine=>mine.parcel && mine.fuse-missionTime<1.6);
     if (!visibleFoes.length && !ticking.length) return;
-    const cones = [], alarmCones = [], outlines = [];
+    const cones = batches.cones.empty(), alarmCones = batches.alarmCones.empty(), outlines = batches.outlines.empty();
     for (const {x,z} of ticking) {
       alarmOutline(outlines,Array.from({length:41},(_,i)=>[x+Math.sin(i*Math.PI/20)*PARCEL_BLAST,.05,z+Math.cos(i*Math.PI/20)*PARCEL_BLAST]));
     }
@@ -1009,16 +1078,16 @@ function makeRenderer() {
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     gl.uniform1f(active.opacity,.11);
-    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(cones),gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,cones.used,gl.DYNAMIC_DRAW);
     drawBuffer(dynamicBuffer,cones.length / 9);
     if (alarmCones.length) {
       gl.uniform1f(active.opacity,.24);
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(alarmCones),gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER,alarmCones.used,gl.DYNAMIC_DRAW);
       drawBuffer(dynamicBuffer,alarmCones.length / 9);
     }
     if (outlines.length) {
       gl.uniform1f(active.opacity,.72+.23*Math.sin(missionTime*8));
-      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(outlines),gl.DYNAMIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER,outlines.used,gl.DYNAMIC_DRAW);
       drawBuffer(dynamicBuffer,outlines.length / 9);
     }
     gl.depthMask(true);
