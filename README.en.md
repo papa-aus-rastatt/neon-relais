@@ -43,7 +43,7 @@ The game runs on the host's computer and the other players connect to it directl
 
 ## Controls
 
-The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** for language, graphics, frame meter and controls, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. **Multiplayer** opens the round browser.
+The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** for language, graphics, view, frame meter and controls, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. **Multiplayer** opens the round browser.
 
 Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice. **Options → Controls** lets you change every key. The table lists the defaults.
 

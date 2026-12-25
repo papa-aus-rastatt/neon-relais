@@ -11,7 +11,7 @@ Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Es gibt zwei W
 
 ## Spielen
 
-Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält Sprache, Grafik, Framemeter und Tastenbelegung, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. **Multiplayer** öffnet den Rundenbrowser.
+Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält Sprache, Grafik, Ansicht, Framemeter und Tastenbelegung, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. **Multiplayer** öffnet den Rundenbrowser.
 
 Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl. Unter **Optionen → Steuerung** kannst du alle Tasten neu belegen. Die Tabelle zeigt die Standardtasten.
 

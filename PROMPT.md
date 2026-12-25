@@ -4,7 +4,7 @@ Entwickle den bestehenden Browserprototyp als eigenständiges Spiel weiter. Para
 
 ## Startbildschirm
 
-Zeige die 3D-Droiden im Hintergrund in Großaufnahme und lass sie am Menü vorbeiziehen. Berücksichtige die Browsereinstellung für reduzierte Bewegung. Das Hauptmenü enthält **Single Player**, **Multiplayer**, **Optionen**, **Hilfe** und **Ende**. Single Player führt zur Schiffsauswahl. Optionen bietet Sprachwahl, Grafikstil (Neon oder Klassisch), Framemeter (Taste F) und die freie Tastenbelegung (Standard: WASD, E und Leertaste), Hilfe erklärt die Steuerung und das X oben rechts öffnet den Abschlussbildschirm. Multiplayer öffnet die Rundenliste.
+Zeige die 3D-Droiden im Hintergrund in Großaufnahme und lass sie am Menü vorbeiziehen. Berücksichtige die Browsereinstellung für reduzierte Bewegung. Das Hauptmenü enthält **Single Player**, **Multiplayer**, **Optionen**, **Hilfe** und **Ende**. Single Player führt zur Schiffsauswahl. Optionen bietet Sprachwahl, Grafikstil (Neon oder Klassisch), Ansicht (Tasten 1 bis 5), Framemeter (Taste F) und die freie Tastenbelegung (Standard: WASD, E und Leertaste), Hilfe erklärt die Steuerung und das X oben rechts öffnet den Abschlussbildschirm. Multiplayer öffnet die Rundenliste.
 
 ## Sprachen
 
