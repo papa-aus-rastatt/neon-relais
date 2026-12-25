@@ -125,6 +125,18 @@ Nach einer Übernahme zeigt das HUD die verbleibende Wirtszeit. Ein Modell der S
 2. **Feuerfenster, 20 Sekunden.** Wähle mit **W / S** oder **↑ / ↓** einen Kontakt und feuere mit der **Leertaste**. Klick und Touch feuern direkt. Die KI versucht, alle Schüsse innerhalb des Feuerfensters abzugeben. Die verbleibenden Schüsse stehen auf beiden Seiten als Patronen. Die Farbfüllung zeigt die Restladung des Kontakts. Normale Impulse halten 15 Sekunden, gedrosselte 7,5 Sekunden. Leuchtimpulse zeigen den Energiefluss. Bei einer Spule entlädt sich der Eingangsimpuls, während der Ausgang weiter Strom liefert. Umkehrer speisen die Gegenseite. **Flucht** bricht das Duell ohne Wertung ab und gibt dir eine Sekunde Vorsprung vor dem Gegner.
 3. **Entladung und Wertung.** Wenn beide Seiten dasselbe Feld speisen, leuchtet es zweifarbig. Ein Feld behält seine letzte eindeutige Seitenfarbe. Gewertet wird nach Ablauf aller endlichen Ladungen. Du gewinnst nur mit mehr Feldern als die KI. Die Platine bleibt unter „Übernommen“ oder „Abgewehrt“ sichtbar. Spulenausgänge bleiben bis zur Bestätigung per Taste oder über **Weiter** animiert. Bei „Abgewehrt“ explodiert dein gesteuerter Droide kurz. War es 001, erscheint „Spielende“ direkt im Spielfeld.
 
+| Bauteil | Zeichen | Wirkung |
+| --- | --- | --- |
+| Leitung | Gerade Linie | Leitet den Impuls direkt zum Feld |
+| Drossel | Gelbe Zickzacklinie | Halbiert die Dauer des Impulses |
+| Spule | Blaue Bögen | Ein Impuls genügt, danach bleibt das Feld bis zum Rundenende versorgt |
+| Teiler | Grüner Ring | Ein Impuls versorgt zwei oder drei Felder |
+| Verbinder | Violettes Tor | Das Feld leuchtet nur, solange beide Eingänge Strom haben |
+| Umkehrer | Zwei rote Gegenpfeile | Das Feld erhält die Farbe der Gegenseite |
+| Blindkontakt | Grauer Querstrich | Endet blind, hier lässt sich kein Impuls abgeben |
+
+Unter Strom leuchten die Zeichen, sonst sind sie gedämpft. Hilfe und Platinenkampf verwenden dieselben Zeichen. Die Kontrollfelder sind rund, umkämpfte Felder zeigen beide Farben je zur Hälfte.
+
 Die Porträts beider Droiden bewegen sich während des Duells, zucken bei jedem Schuss und reagieren auf das Ergebnis.
 
 Die Regeln und Designvorgaben stehen in [PROMPT.md](PROMPT.md).

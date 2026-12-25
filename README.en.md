@@ -114,6 +114,18 @@ Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and
 2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The AI tries to spend all its shots before the firing window closes. Cartridge icons show how many shots each side has left. The colored fill shows each contact’s remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Light pulses show the direction of energy flow. A coil input discharges normally while its output stays powered. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
 3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. The board remains visible and latched coils keep animating until you press a key or select **Continue**. After a failed takeover, the droid you were controlling briefly explodes. If it was 001, the animated **Game over** appears directly in the playfield.
 
+| Component | Symbol | Effect |
+| --- | --- | --- |
+| Wire | Straight line | Carries the pulse straight to the node |
+| Attenuator | Yellow zigzag | Halves the duration of the pulse |
+| Coil | Blue loops | One pulse is enough to power the node until the end of the round |
+| Splitter | Green ring | One pulse powers two or three nodes |
+| Combiner | Purple gate | The node is powered only while both inputs are |
+| Converter | Two red opposing arrows | The node gets the color of the other side |
+| Dead end | Gray crossbar | Leads nowhere and takes no pulse |
+
+Powered symbols glow and idle ones are dimmed. The help and the duel use the same symbols. Nodes are round, and contested ones show half of each color.
+
 ## Files
 
 | File | Contents |
