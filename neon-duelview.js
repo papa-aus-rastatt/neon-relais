@@ -44,6 +44,7 @@ function escapeDuel(game) {
   Object.assign(game.target,{
     retreatUntil:missionTime+1,attacking:false,lastKnown:null,route:null,searchUntil:missionTime
   });
+  provoke(game.target,player);
   duel = null;
   resume();
   notice(t('Flucht gelungen. Du hast eine Sekunde Vorsprung.'));

@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.5 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.5&lang=de) · [Play Neon-Rebels v0.67.5 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.5&lang=en)**
+**[Neon-Rebels Vers. 0.67.6 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.6&lang=de) · [Play Neon-Rebels v0.67.6 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.6&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -81,7 +81,7 @@ Im Fahrstuhl klickst du ein Stockwerk direkt auf der Karte oder in der Liste an.
 
 ## Droiden und Sonderfähigkeiten
 
-Die Gegner haben einen sichtbaren Sichtkegel. Reichweite (4,5 bis 12 m) und Blickwinkel (45° bis 150°) hängen von ihrer Sensorik ab. Der Kegel ist weiß und durchsichtig, solange sie nichts bemerken. Im Alarm färbt er sich rot, und eine rote Umrandung läuft um ihn. Droiden mit einer niedrigeren Nummer als dein aktuelles Chassis lösen keinen Alarm aus und greifen dich nicht an. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
+Die Gegner haben einen sichtbaren Sichtkegel. Reichweite (4,5 bis 12 m) und Blickwinkel (45° bis 150°) hängen von ihrer Sensorik ab. Der Kegel ist weiß und durchsichtig, solange sie nichts bemerken. Im Alarm färbt er sich rot, und eine rote Umrandung läuft um ihn. Droiden mit einer niedrigeren Nummer als dein aktuelles Chassis lösen keinen Alarm aus und lassen dich in Ruhe, bis du sie angreifst. Wer getroffen wird, wehrt sich: Bewaffnete Droiden suchen den Schützen und feuern zurück, auch bei einem Treffer von hinten. Unbewaffnete fliehen und rufen Hilfe. Droiden mit niedrigerer Nummer beruhigen sich, wenn sie dich 20 Sekunden lang nicht gesehen haben und nicht getroffen wurden. Fahre mit der Maus über einen Droiden, um Namen und Stärke zu sehen. Nach Sichtverlust suchen Droiden je nach Level unterschiedlich lange an der letzten bekannten Position. Ab Level 500 können sie einem beobachteten Deckwechsel über eingeschaltete Fahrstuhlhalte folgen.
 
 ### Fortbewegung
 
@@ -103,7 +103,7 @@ Die Bewaffnung passt zur Aufgabe des Droiden.
 | Nahkampf | Greifer (302), Dreifuß (476), Lanze (612), Bastion (640), Koloss (742), Schatten (852), Werkarm (910) |
 | Laser und Kanonen | Wächter (368), Kadett (614), Sentinal (683), Raupe (729), Orbit (821), Kommando (999) |
 
-Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen, wenn ihre Nummer nicht niedriger ist als deine. Mit niedrigerer Nummer fliehen sie nur bei einem Treffer und rufen keine Hilfe. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Der Kurier wirft seine Bombenpakete auf der Flucht ab. Sie explodieren nach fünf Sekunden und blinken dabei immer schneller. Kommt ihnen ein Gegner des Kuriers zu nahe, zünden sie schon nach knapp einer Sekunde. Kurz vorher zeigt ein roter Ring die Reichweite. Die Explosion trifft alle im Umkreis von 2,6 Metern, auch den Kurier selbst. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
+Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen, wenn ihre Nummer nicht niedriger ist als deine. Mit niedrigerer Nummer tun sie das erst, wenn du sie angreifst. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Der Kurier wirft seine Bombenpakete auf der Flucht ab. Sie explodieren nach fünf Sekunden und blinken dabei immer schneller. Kommt ihnen ein Gegner des Kuriers zu nahe, zünden sie schon nach knapp einer Sekunde. Kurz vorher zeigt ein roter Ring die Reichweite. Die Explosion trifft alle im Umkreis von 2,6 Metern, auch den Kurier selbst. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
 
 Besonders starke Waffen können ein schwächeres Chassis mit einem Treffer ausschalten. Der Bastion-Schild reduziert eingehenden Schaden um 90 Prozent. Besonders schnelle Chassis wenden langsamer.
 

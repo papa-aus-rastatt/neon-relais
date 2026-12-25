@@ -1,6 +1,11 @@
 'use strict';
 
 const english = {
+  "Rangfolge": "Rank",
+  "Niedrigere Nummern": "Lower numbers",
+  "Ein niedrigerer Droide lässt dich in Ruhe": "A lower droid leaves you alone",
+  "Du greifst ihn an": "You attack it",
+  "Jetzt wehrt er sich": "Now it fights back",
   "Framemeter": "Frame meter",
   "Framemeter einschalten": "Show frame meter",
   "Framemeter ausschalten": "Hide frame meter",

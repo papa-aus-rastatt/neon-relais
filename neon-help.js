@@ -319,6 +319,16 @@ const helpEvents = [
     s.droid(145,.2+run*1.7,.4-run*1.1,seen ? LEFT+ramp(time,1.7,2)*Math.PI : LEFT,{mark:seen});
     s.droid(368,4.3-help*2.9,1,LEFT);
     s.say(time<1.5 ? 'KeyW' : null,t(time<1.5 ? 'Ein Droide ohne Waffe sieht dich' : 'Er flieht und ruft bewaffnete Droiden'));
+  }}],
+  ['Rangfolge','Niedrigere Nummern',{length:7,keys:['KeyW','Space'],play(s,time) {
+    const x = -2.8+ramp(time,.1,1.9)*1.5, hit = time>3.1, turned = ramp(time,3.1,3.8), back = time-4.2;
+    s.droid(614,x,.3,RIGHT,{friendly:true,walk:time<1.9 ? 1 : 0,hp:back>.5 ? .75 : 1});
+    s.droid(368,1.9,.3,LEFT+(hit ? Math.sin(turned*Math.PI)*.35 : 0),{hp:hit ? .6 : 1,mark:hit});
+    const shot = time-2.6;
+    if (shot>0 && shot<.5) s.over(()=>s.line([[-.9+shot*5.2,.47,.3],[-.5+shot*5.2,.47,.3]],'#a7ffe6',8));
+    if (back>0 && back<.5) s.over(()=>s.line([[1.4-back*5.2,.47,.3],[1.0-back*5.2,.47,.3]],'#ffc2a3',8));
+    s.say(time<1.9 ? 'KeyW' : time>2.4 && time<2.9 ? 'Space' : null,
+      t(time<2.4 ? 'Ein niedrigerer Droide lässt dich in Ruhe' : time<3.1 ? 'Du greifst ihn an' : 'Jetzt wehrt er sich'));
   }}]
 ];
 

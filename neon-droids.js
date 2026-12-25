@@ -36,8 +36,21 @@ const inertia = {
   1:0, 123:.22, 145:.30, 207:.24, 296:.16, 302:.30, 368:.30, 415:.34, 476:.12, 512:.08, 612:.10, 614:.09, 640:.38,
   683:.24, 729:.55, 734:.36, 742:.34, 821:.40, 852:.30, 910:.16, 999:.18
 };
-// Droids respect every higher number. They raise no alarm about it.
-const outranks = (body,foe) => levelOf(body).level > levelOf(foe).level;
+const PROVOKED_TIME = 20;
+// Droids respect every higher number and raise no alarm about it, unless it has attacked them.
+const outranks = (body,foe) => levelOf(body).level > levelOf(foe).level &&
+  !(foe.provoker===body && missionTime < foe.provokedUntil);
+
+// Whoever is attacked defends itself, even against an attacker it has not seen.
+function provoke(foe, attacker) {
+  if (!isPilot(attacker) || isPilot(foe)) return;
+  foe.provoker = attacker;
+  foe.provokedUntil = missionTime+PROVOKED_TIME;
+  foe.patrolPause = 0;
+  if (!fights(foe)) return;
+  foe.lastKnown = {x:attacker.x,z:attacker.z};
+  foe.searchUntil = missionTime+levelOf(foe).searchTime;
+}
 // Guests in a round get the answer from the host.
 const alarmed = foe => foe.alarm ?? (foe.attacking || missionTime < foe.fleeUntil && !foe.quiet || Boolean(foe.lastKnown) && missionTime < foe.searchUntil);
 const weaponOf = body => levelOf(body).weapon;
@@ -97,7 +110,7 @@ function resetDroidBehavior(body) {
   Object.assign(body, {
     lastKnown:null, searchUntil:0, route:null, transit:null, stillTime:0, cloaked:false,
     revealedUntil:0, patrolPause:0, patrolRoom:body.home, repair:null, retreatUntil:0,
-    fleeUntil:0, fleeGoal:null, quiet:false, alarmReadyAt:0, trayBack:0,
+    fleeUntil:0, fleeGoal:null, quiet:false, provoker:null, provokedUntil:0, alarmReadyAt:0, trayBack:0,
     slipUntil:0, slipReadyAt:0, drift:null, wetFrom:null, wipeUntil:0, wipeReadyAt:0, zap:null,
     velocityX:0, velocityZ:0, roll:0, thrust:0, thrustTime:0, arriveUntil:0
   });
@@ -120,7 +133,7 @@ function canSeeDroid(observer, body) {
   return !body.cloaked || distance(observer,body) < 1.65;
 }
 
-function damageDroid(body,amount) {
+function damageDroid(body, amount, attacker = null) {
   const pending = [[body,amount]];
   let lastBlast = 0, destroyedFoe = false;
   for (const [target,damage] of pending) {
@@ -128,7 +141,14 @@ function damageDroid(body,amount) {
     target.hp = Math.max(0,target.hp-damage*(1-levelOf(target).shield));
     revealDroid(target);
     if (target.hp>0) {
-      if (!isPilot(target) && !fights(target)) flee(target);
+      provoke(target,attacker);
+      if (!isPilot(target) && !fights(target)) {
+        // It runs from whoever hit it, not from the player who happens to be simulated.
+        const simulated = player;
+        if (isPilot(attacker)) player = attacker;
+        flee(target);
+        player = simulated;
+      }
       continue;
     }
     cancelRepair(target);
@@ -181,7 +201,7 @@ function tickMines() {
       droidBlast(mine);
       deck.blasts.push({x:mine.x,z:mine.z,parcel:true,until:missionTime+.32});
       for (const body of [...crew(),...foes()]) {
-        if (distance(body,mine) < PARCEL_BLAST && visible(mine,body)) damageDroid(body,mine.damage);
+        if (distance(body,mine) < PARCEL_BLAST && visible(mine,body)) damageDroid(body,mine.damage,mine.owner);
         if (state !== 'play') return;
       }
       continue;
@@ -190,7 +210,7 @@ function tickMines() {
     deck.mines.splice(index,1);
     deck.blasts.push({...mine,until:missionTime+.32});
     for (const body of opponents) {
-      if (distance(body,mine) < 1.8 && visible(mine,body)) damageDroid(body,72);
+      if (distance(body,mine) < 1.8 && visible(mine,body)) damageDroid(body,72,mine.owner);
       if (state !== 'play') return;
     }
   }
@@ -458,6 +478,7 @@ function tickDroids(dt) {
     if (spotted && !fights(foe)) flee(foe);
     const pilots = crew();
     if (pilots.length && pilots.every(body=>outranks(body,foe))) foe.lastKnown = null;
+    if (spotted && foe.provoker===player) foe.provokedUntil = missionTime+PROVOKED_TIME;
     if (foe.attacking) {
       foe.transit = null;
       foe.lastKnown = {x:player.x,z:player.z};

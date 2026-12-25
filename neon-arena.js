@@ -285,6 +285,7 @@ function finishArenaDuel(member, {won,summary,flee}) {
   if (!foes().includes(target)) return;
   if (flee) {
     Object.assign(target,{retreatUntil:missionTime+1,attacking:false,lastKnown:null,route:null,searchUntil:missionTime});
+    provoke(target,player);
     notice(()=>t('Flucht gelungen. Du hast eine Sekunde Vorsprung.'));
   } else settleDuel(target,Boolean(won),String(summary).slice(0,12));
 }

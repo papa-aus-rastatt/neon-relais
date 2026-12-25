@@ -566,7 +566,7 @@ function fire(body, friendly) {
     const target = targetsOf(friendly,body).filter(other => distance(body,other) < weapon.reach &&
       Math.abs(angleDelta(body.heading,aimAt(body,other))) < .75 && visible(body,other))
       .sort((a,b) => distance(body,a)-distance(body,b))[0];
-    if (target) damageDroid(target,type.damage);
+    if (target) damageDroid(target,type.damage,body);
     return;
   }
   if (weapon.tray) body.trayBack = missionTime+type.reload;
@@ -717,7 +717,7 @@ function tickShots(dt) {
       const hit = targetsOf(shot.friendly,shot.owner).find(body => distance(shot,body) < (shot.friendly ? .44 : .42));
       if (!hit) continue;
       expired = true;
-      damageDroid(hit,shot.damage);
+      damageDroid(hit,shot.damage,shot.owner);
     }
     if (expired) shots.splice(index, 1);
     if (state !== 'play') break;
