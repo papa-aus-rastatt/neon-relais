@@ -11,7 +11,7 @@ Erkunde 20 Raumschiffe mit 5 bis 22 Deckbereichen in Low-Poly-3D. Es gibt zwei W
 
 ## Spielen
 
-Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält die Sprachwahl, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. **Multiplayer** öffnet die Liste der Spielrunden.
+Hinter dem Startmenü ziehen die 3D-Droiden in Großaufnahme vorbei. **Single Player** öffnet die Schiffsauswahl. Dort wählst du mit **W / S**, **↑ / ↓** oder per Klick und betrittst das Schiff mit **Enter**. **Optionen** enthält Sprache, Grafik, Framemeter und Tastenbelegung, **Hilfe** zeigt Aufgabe, Kamera, Bewegung, Übernahme, Platinenbauteile und Fähigkeiten in eigenen Blöcken mit animierten Szenen und das **X** oben rechts öffnet den Abschlussbildschirm. **Multiplayer** öffnet den Rundenbrowser.
 
 Wähle **Deutsch** oder **English** im **Hauptmenü → Optionen**. Der Browser speichert deine Auswahl. Unter **Optionen → Steuerung** kannst du alle Tasten neu belegen. Die Tabelle zeigt die Standardtasten.
 
@@ -26,6 +26,7 @@ Klonen oder das Repository als ZIP herunterladen und entpacken. Öffne anschlie�
 | E | Nächstes Ereignis auslösen (Bordcomputer, Fahrstuhl, Übernahme oder Schrank durchsuchen). Die Übernahme zündet einen kurzen Blitz nach vorn, etwa so lang wie dein Droide. Er muss den Gegner erreichen. |
 | Maus ziehen, Mausrad | Kamera drehen, neigen und zoomen |
 | Q / R | Kamera drehen |
+| F | Framemeter ein- oder ausblenden |
 | Esc | Pause öffnen oder weiterspielen |
 
 Auf Touch-Geräten erscheinen Tasten für Bewegung, Feuer und Ereignisse. Eine Anzeige im Spielfeld nennt das Ereignis, das **E** gerade auslöst.
@@ -34,7 +35,9 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 
 ## Grafik
 
-Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
+Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Kisten, Schränke, Maschinen und Droiden bestehen aus demselben dunklen, abgenutzten Metall. Die Augen der Gegner leuchten bernsteinfarben und beim Angriff rot. Ruckelt das Bild, senkt das Spiel im Neon-Stil die Auflösung selbst.
+
+Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
 
 Das **Framemeter** schaltest du im Spiel mit **F** oder in den Optionen ein. Es zeigt Bilder pro Sekunde, mittlere und längste Bildzeit der letzten 120 Bilder, die Rechenzeit des Spielcodes und die Auflösung. Die weiße Linie im Diagramm steht für 60 Bilder pro Sekunde.
 
@@ -100,7 +103,7 @@ Die Bewaffnung passt zur Aufgabe des Droiden.
 | Nahkampf | Greifer (302), Dreifuß (476), Lanze (612), Bastion (640), Koloss (742), Schatten (852), Werkarm (910) |
 | Laser und Kanonen | Wächter (368), Kadett (614), Sentinal (683), Raupe (729), Orbit (821), Kommando (999) |
 
-Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Der Kurier wirft seine Bombenpakete auf der Flucht ab. Sie explodieren nach fünf Sekunden und blinken dabei immer schneller. Kommt ihnen ein Gegner des Kuriers zu nahe, zünden sie schon nach knapp einer Sekunde. Kurz vorher zeigt ein roter Ring die Reichweite. Die Explosion trifft alle im Umkreis von 2,6 Metern, auch den Kurier selbst. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
+Funke ist eine kleine schwebende Kugel und kann andere Droiden nur übernehmen. Gegner ohne Kampfwaffe schlagen Alarm und fliehen, wenn ihre Nummer nicht niedriger ist als deine. Mit niedrigerer Nummer fliehen sie nur bei einem Treffer und rufen keine Hilfe. Ein gelbes Ausrufezeichen kennzeichnet sie dabei. Der Kurier wirft seine Bombenpakete auf der Flucht ab. Sie explodieren nach fünf Sekunden und blinken dabei immer schneller. Kommt ihnen ein Gegner des Kuriers zu nahe, zünden sie schon nach knapp einer Sekunde. Kurz vorher zeigt ein roter Ring die Reichweite. Die Explosion trifft alle im Umkreis von 2,6 Metern, auch den Kurier selbst. Mit einem Schuss kannst du Pakete aus der Ferne sprengen.
 
 Besonders starke Waffen können ein schwächeres Chassis mit einem Treffer ausschalten. Der Bastion-Schild reduziert eingehenden Schaden um 90 Prozent. Besonders schnelle Chassis wenden langsamer.
 

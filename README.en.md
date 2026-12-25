@@ -19,7 +19,9 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 
 ## Graphics
 
-Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. **Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
+Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. Crates, cabinets, machines and droids share the same dark, worn metal. Enemy eyes glow amber and turn red when they attack. If the picture stutters, the neon look lowers its resolution by itself.
+
+**Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
 
 Press **F** in the game or use the options to show the **frame meter**. It lists frames per second, mean and longest frame time of the last 120 frames, script time and resolution. The white line in the graph marks 60 frames per second.
 
@@ -39,7 +41,7 @@ The game runs on the host's computer and the other players connect to it directl
 
 ## Controls
 
-The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** to change the language, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. **Multiplayer** opens the list of game rounds.
+The title screen features a parade of full-size 3D droids. Choose **Single Player** to select a ship with **W / S**, **↑ / ↓** or a click and board it with **Enter**, **Options** for language, graphics, frame meter and controls, **Help** for animated examples of the controls, camera and circuit components, or the **X** in the top-right corner to open the quit screen. **Multiplayer** opens the round browser.
 
 Choose **English** or **Deutsch** from **Main menu → Options**. The browser remembers your choice. **Options → Controls** lets you change every key. The table lists the defaults.
 
@@ -52,6 +54,7 @@ Choose **English** or **Deutsch** from **Main menu → Options**. The browser re
 | E | Interact with the nearest available target. A takeover fires a short bolt ahead, about as long as your droid. It has to reach the enemy. |
 | Drag and scroll | Rotate, tilt and zoom the camera |
 | Q / R | Rotate the camera |
+| F | Show or hide the frame meter |
 | Esc | Pause or resume |
 
 Touch devices have movement, fire and interaction buttons. To play offline, download the repository and open [neon-relais.html](neon-relais.html) with the CSS and JavaScript files in the same folder. The browser needs WebGL.
@@ -64,6 +67,7 @@ Each ship has its own deck layouts, crew and lift network. Some journeys require
 
 - **Ship** colors each entire area according to its highest-level active droid. Empty areas are blue. Threat colors are cyan (classes 1–2), green (3–4), yellow (5–6), orange (7–8) and red (9). The current floor is outlined. Hover over a floor in the list to see the available lift route. Click a shaft to toggle the entire lift. An offline shaft and all its stops appear gray.
 - **Deck** shows moving droids, lifts, terminals, charging pads, lockers and open or closed doors. Hover over a marker to identify it.
+- **Circuit board** shows the parts you have found, signals of the missing ones and the location of the main computer.
 - **Robots** shows the rotating models on the current deck, including your own chassis. Use **← / →** to browse the models and drag to turn them. The scrollable table reveals class, drive, weapons and features letter by letter.
 
 In the lift, click a floor on the map or in the list. With the keyboard, select it with **W / S** or **↑ / ↓** and travel with **Enter**, **E** or **Space**. The map animates the route. Your droid dissolves as it leaves and is put together again on the destination deck. The same goes for pursuers.
@@ -88,7 +92,19 @@ Enemies have a visible sight cone. Its range (4.5 to 12 m) and angle (45° to 15
 | Close combat | 302, 476, 612, 640, 742, 852, 910 |
 | Lasers and cannons | 368, 614, 683, 729, 821, 999 |
 
-Spark is a small floating ball that can only take over other droids. Enemies without a combat weapon raise the alarm and run. The courier drops parcel bombs while fleeing. They explode after five seconds, blinking faster and faster, or just under a second after an opponent of the courier gets too close. A red ring shows the blast radius shortly before. The blast hits everyone within 2.6 meters, including the courier. A shot sets it off from a distance.
+Spark is a small floating ball that can only take over other droids. Enemies without a combat weapon raise the alarm and run, unless their number is lower than yours. With a lower number they only run when hit and call no help. The courier drops parcel bombs while fleeing. They explode after five seconds, blinking faster and faster, or just under a second after an opponent of the courier gets too close. A red ring shows the blast radius shortly before. The blast hits everyone within 2.6 meters, including the courier. A shot sets it off from a distance.
+
+### Special abilities
+
+- **Hunters** patrol every room of the deck.
+- **Cloakers** hide while standing still. They become visible up close, when moving, firing or being hit.
+- **Technicians** can switch lifts back on and use charging pads.
+- **Miners** can place up to three in-game proximity charges per droid.
+- **Repair droids** can restore a droid at a wreck within 30 seconds.
+
+Droids from level 600 can have up to two abilities, from level 900 up to three. In a miner chassis, press **E** to place a charge when nothing else is closer. In a repair chassis, **E** starts the repair at a wreck.
+
+### Host burnout
 
 Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and Commando (999) lasts 80 seconds. When the timer runs out, you return to Spark (001) with its saved integrity. The host’s self-destruction cannot damage Spark. The outlined energy bar beneath the playfield shows whichever is lower: chassis integrity or remaining host charge. Droids destroyed by gunfire explode and can damage nearby droids. Losing your chassis to gunfire ends the mission. Each floor has a charging pad. Drive onto it and stay there to restore integrity and host time at a fixed rate. An empty battery takes 15 seconds to fill, and a half-full battery takes 7.5 seconds. Search cabinets with **E** to find battery packs. Each pack adds ten seconds of capacity and carries over when you switch hosts or return to Spark.
 
@@ -97,5 +113,28 @@ Captured hosts burn out faster at higher levels. Level 500 lasts 160 seconds and
 1. **Orient for up to 15 seconds.** The twelve nodes alternate between the two side colors, six each. Choose a side with **A / D**, **← / →**, or the side buttons. The left side is preselected. Droids are shown at the outer edges, with their names and levels alongside them. Cartridges replace the side labels when the firing window opens. The left and right colors stay fixed. Two Tesla coils show the score. The stronger arc pushes the sparks toward the losing coil and overloads it at the end of the round. Select **Begin** or press **Space** to skip the countdown.
 2. **Fire for 20 seconds.** Choose a contact with **W / S** or **↑ / ↓**, then fire with **Space**. You can also click or tap a contact. The AI tries to spend all its shots before the firing window closes. Cartridge icons show how many shots each side has left. The colored fill shows each contact’s remaining charge. Standard charges last 15 seconds and attenuated ones last 7.5. Light pulses show the direction of energy flow. A coil input discharges normally while its output stays powered. Converters power the opposing side. **Escape** aborts the duel without scoring and gives you a one-second head start.
 3. **Wait for scoring.** A node remembers its last uncontested side. The side with more nodes wins. A tie repels the takeover. The board remains visible and latched coils keep animating until you press a key or select **Continue**. After a failed takeover, the droid you were controlling briefly explodes. If it was 001, the animated **Game over** appears directly in the playfield.
+
+## Files
+
+| File | Contents |
+| --- | --- |
+| `neon-relais.html`, `neon-relais.css` | Page and styling |
+| `neon-relais.js` | Mouse, keyboard and main loop |
+| `neon-core.js` | Game flow: decks, movement, fire, takeover |
+| `neon-dialogs.js` | Windows, ship cutaway, title menu, ship selection and lift |
+| `neon-console.js` | Ship computer |
+| `neon-duel.js`, `neon-duelview.js` | Circuit duel: rules and opponent, window and animation |
+| `neon-portraits.js` | Droid geometry and portraits |
+| `neon-render.js` | Camera and 3D picture of the decks |
+| `neon-light.js` | Neon graphics: light with shadows, reflecting floor, glow, haze |
+| `neon-meter.js` | Frame meter |
+| `neon-controls.js` | Key bindings |
+| `neon-droids.js` | Values, sensors, weapons, inertia and behavior of the droids |
+| `neon-models.js` | 3D models and undercarriages |
+| `neon-parts.js` | Circuit parts, furniture search and main computer |
+| `neon-ships.js`, `neon-hulls.js` | Ships, decks, rooms and lifts, hull shapes and colors |
+| `neon-arena.js`, `neon-net.js` | Multiplayer simulation, round list and connections |
+| `neon-help.js` | Help with animated 3D scenes |
+| `neon-i18n.js` | Translations |
 
 The German [design specification](PROMPT.md) lists the detailed rules. [FreedroidClassic](https://github.com/ReinhardPrix/FreedroidClassic) is a reference for circuit duels.
