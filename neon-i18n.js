@@ -1,6 +1,13 @@
 'use strict';
 
 const english = {
+  "Framemeter": "Frame meter",
+  "Framemeter einschalten": "Show frame meter",
+  "Framemeter ausschalten": "Hide frame meter",
+  "{count} Bilder/s": "{count} frames/s",
+  "Bildzeit {mean} ms, längste {worst} ms": "Frame time {mean} ms, longest {worst} ms",
+  "Rechenzeit {work} ms": "Script time {work} ms",
+  "Auflösung {size} ({share} %)": "Resolution {size} ({share} %)",
   "Grafik": "Graphics",
   "Neon": "Neon",
   "Klassisch (schneller)": "Classic (faster)",

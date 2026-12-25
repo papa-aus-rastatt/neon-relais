@@ -4,7 +4,8 @@
 const keyActions = [
   ['KeyW','Vorwärts'], ['KeyA','Links'], ['KeyS','Rückwärts'], ['KeyD','Rechts'],
   ['KeyE','Interagieren und übernehmen'], ['Space','Waffe einsetzen'],
-  ['KeyQ','Kamera nach links'], ['KeyR','Kamera nach rechts']
+  ['KeyQ','Kamera nach links'], ['KeyR','Kamera nach rechts'],
+  ['KeyF','Framemeter']
 ];
 const controlsStorageKey = 'neon-relais-controls';
 const reservedKeys = new Set(['Enter','NumpadEnter','Tab','CapsLock','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight','F5','F11','F12']);

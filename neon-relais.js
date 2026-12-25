@@ -1330,7 +1330,7 @@ function showTitlePage(page = 'menu', focus = true) {
         hud();
         showTitlePage('options',false);
       }));
-      content.append(graphicsControl(()=>showTitlePage('options',false)),controlsPanel());
+      content.append(graphicsControl(()=>showTitlePage('options',false)),frameMeterControl(),controlsPanel());
     }
     if (page==='help') renderGameHelp(content);
     if (page==='host') createRoundPage(content);
@@ -4406,6 +4406,7 @@ window.addEventListener('keydown', event => {
     }
     if (action === 'KeyQ') adjustCamera(-.22);
     if (action === 'KeyR') adjustCamera(.22);
+    if (action === 'KeyF') showFrameMeter(!frameMeter.on);
   }
 });
 window.addEventListener('keyup', event => keys.delete(actionOf(event)));
@@ -4455,11 +4456,13 @@ function boot() {
     paragraph(t(error.message));
     return;
   }
+  showFrameMeter(frameMeter.on);
   showTitlePage();
   let previous = performance.now();
   function frame(now) {
     const dt = clamp((now - previous) / 1000, 0, .04);
     previous = now;
+    const begun = performance.now();
     if (arena) tickArena(now);
     else if (state === 'play') tickShip(dt);
     if (state === 'beam') tickBeam(dt);
@@ -4472,6 +4475,7 @@ function boot() {
     if (state === 'battle-end-blast') tickBattleEnd(dt);
     if (state.startsWith('title') && state!=='title-multi') renderTitleParade(now);
     else render();
+    measureFrame(now,performance.now()-begun);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

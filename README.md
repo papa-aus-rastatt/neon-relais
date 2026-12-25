@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Neon-Rebels Vers. 0.67.2 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.2&lang=de) · [Play Neon-Rebels v0.67.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.2&lang=en)**
+**[Neon-Rebels Vers. 0.67.3 spielen · Deutsch](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=de) · [Play Neon-Rebels v0.67.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=en)**
 
 [Lokale Testversion öffnen](http://127.0.0.1:8766/neon-relais.html) · [English documentation](README.en.md)
 
@@ -35,6 +35,8 @@ Das Spielfeld füllt das Browserfenster. **Vollbild** blendet auch den Browser a
 ## Grafik
 
 Die Decks erscheinen als dunkle Industrieanlage mit Neonlicht, Schatten, nassem spiegelndem Boden, Leuchtschein und Dunst. Unter **Optionen > Grafik** lässt sich auf **Klassisch (schneller)** umschalten. Diese einfachere Darstellung eignet sich für schwächere Rechner.
+
+Das **Framemeter** schaltest du im Spiel mit **F** oder in den Optionen ein. Es zeigt Bilder pro Sekunde, mittlere und längste Bildzeit der letzten 120 Bilder, die Rechenzeit des Spielcodes und die Auflösung. Die weiße Linie im Diagramm steht für 60 Bilder pro Sekunde.
 
 ## Multiplayer
 

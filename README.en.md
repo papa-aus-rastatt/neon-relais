@@ -1,6 +1,6 @@
 # Neon-Relais
 
-**[Play Neon-Rebels v0.67.2 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.2&lang=en)**
+**[Play Neon-Rebels v0.67.3 · English](https://papa-aus-rastatt.github.io/neon-relais/neon-relais.html?v=0.67.3&lang=en)**
 
 [German documentation](README.md) · [Local test build](http://127.0.0.1:8766/neon-relais.html)
 
@@ -20,6 +20,8 @@ Five computer boards are hidden in the ship's furniture: processor, memory bank,
 ## Graphics
 
 Decks appear as a dark industrial complex with neon light, shadows, wet reflecting floors, glow and haze. **Options > Graphics** switches to **Classic (faster)**, a simpler look for slower computers.
+
+Press **F** in the game or use the options to show the **frame meter**. It lists frames per second, mean and longest frame time of the last 120 frames, script time and resolution. The white line in the graph marks 60 frames per second.
 
 ## Multiplayer
 

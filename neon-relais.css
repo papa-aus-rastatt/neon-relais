@@ -582,3 +582,9 @@ dialog.round-browser { width: min(860px, calc(100% - 18px)); }
   .round-table th:nth-child(n+4) { width: 23%; }
   .round-table td small { display: block; }
 }
+
+.frame-meter { position: absolute; top: 54px; left: 12px; display: grid; gap: 4px; padding: 8px 10px; border-radius: 6px; background: #0b141be8; color: var(--text); font: 12px/1.45 ui-monospace,monospace; pointer-events: none; }
+.frame-meter[hidden] { display: none; }
+.frame-meter strong { font-size: 15px; }
+.frame-meter canvas { width: 120px; height: 32px; }
+.frame-meter small { color: #b9c8d0; font-size: 11px; white-space: pre-line; }
